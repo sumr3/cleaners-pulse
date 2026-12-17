@@ -147,6 +147,11 @@ nav button[aria-current=true] svg{opacity:1}
 @media(min-width:900px){.swipe{display:none}}
 table.ppl input{width:auto}table.ppl td{white-space:nowrap}.btnlike{border:1px solid var(--line);border-radius:8px;padding:0 12px;min-height:36px;font-size:14px;background:var(--card)}
 .brand .bt,.bt2{display:inline-flex;flex-direction:column;line-height:1.1}.dgb{font:600 10px/1.2 Inter,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:light-dark(#8e5c72,#d9a9bf);margin-top:2px}
+.wheel{position:relative;width:220px;height:240px;margin:12px auto 0}.wheel svg{display:block;margin-top:16px;will-change:transform}
+.wptr{position:absolute;left:50%;top:0;transform:translateX(-50%);width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-top:22px solid #203b31;z-index:2;filter:drop-shadow(0 1px 1px rgba(0,0,0,.2))}
+.whub{position:absolute;left:50%;top:126px;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;background:#203b31;color:#fff;font:700 13px/54px Inter,sans-serif;text-align:center;letter-spacing:.08em;border:3px solid #fff;box-shadow:0 0 0 2px #203b31}
+.wheel.spin svg{animation:wspin .55s linear infinite}@keyframes wspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.wheel.spin svg{animation-duration:3s}}
 .hide{display:none}
 @media(min-width:900px){.hero{grid-template-columns:1.1fr .9fr}}
 </style>
@@ -226,6 +231,7 @@ table.ppl input{width:auto}table.ppl td{white-space:nowrap}.btnlike{border:1px s
   <div class="card"><h3>When to pull from SMRT</h3>
    <label for="sched">Automatic pulls</label><select id="sched"><option value="weekly">Weekly, after payroll closes</option><option value="daily">Daily (overnight)</option><option value="monthly">Monthly (1st of the month)</option><option value="manual">Off: I'll use Pull now</option></select>
    <div class="row"><button class="p" type="button" id="pullnow">Pull now</button><span id="pmsg" class="note">Last pulled: never</span></div>
+   <div id="wheel" class="wheel hide" aria-hidden="true"><div class="wptr"></div><svg id="wsvg" viewBox="-110 -110 220 220" width="220" height="220"></svg><div class="whub">PULL</div></div>
    <p class="note">Pull now grabs the latest complete week for every connected report. Fewer pulls = fewer API calls to SMRT.</p></div>
   <div class="card"><h3>Progress</h3><div class="big" id="sprog">0 of 0</div><p class="note">reports connected</p><div class="bar"><i id="sbar" style="width:0"></i></div></div>
  </div>
@@ -403,10 +409,11 @@ function showSrc(k,dn){const s=SRC[k],d=D.find(x=>x.n===dn);let r=s.r.slice();
 $('v-dash').addEventListener('click',e=>{if(e.target.id==='srcx'){$('srcbox').classList.add('hide');return}const b=e.target.closest('.src');if(b)showSrc(b.dataset.s,b.dataset.d)});
 
 $('pullnow').onclick=async()=>{if(!S.demo&&sb&&S.company){if(S.role!=='owner'){$('pmsg').textContent='Only the owner can pull.';return}
-  $('pmsg').textContent='Spinning up your numbers… this can take a minute.';const {data,error}=await sb.functions.invoke('pos-pull',{body:{company_id:S.company.id}});
-  if(error||data?.error){let m=data?.error||error.message;try{const j=await error.context.json();m=j.error||m}catch(e){}$('pmsg').textContent='Pull failed: '+m;return}
+  $('pmsg').textContent='Spinning up your numbers… this can take a minute.';wheelStart();$('pullnow').disabled=true;const t0=Date.now();const {data,error}=await sb.functions.invoke('pos-pull',{body:{company_id:S.company.id}});await new Promise(r=>setTimeout(r,Math.max(0,1500-(Date.now()-t0))));
+  if(error||data?.error){let m=data?.error||error.message;try{const j=await error.context.json();m=j.error||m}catch(e){}await wheelLand('Wrinkle!');$('pullnow').disabled=false;$('pmsg').textContent='Wrinkle! Pull failed: '+m;return}
+  await wheelLand(data.errors.length?'Wrinkle!':'Fresh press!');$('pullnow').disabled=false;
   const t=new Date();$('pmsg').innerHTML=`Fresh off the press: week of ${esc(data.week.start)} · ${t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}<br>${data.done.map(esc).join('<br>')}${data.errors.length?'<br><span class="bad">'+data.errors.map(esc).join('<br>')+'</span>':''}${data.newPeople.length?`<br><b>New people:</b> ${data.newPeople.map(esc).join(', ')} (add their rates on People and pay)`:''}${data.unmapped.length?`<br><b>Labor codes with no department:</b> ${data.unmapped.map(esc).join(', ')} (add them in Setup)`:''}`;return}
-const c=Object.values(S.codes||{}).filter(Boolean).length;if(!$('key').value){$('pmsg').textContent='Add your API key first.';return}if(!c){$('pmsg').textContent='Connect at least one report first.';return}const t=new Date();$('pmsg').textContent=`Pulled ${c} report${c>1?'s':''} (simulated) · ${t.toLocaleDateString()} ${t.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`};
+$('pullnow').disabled=true;$('pmsg').textContent='Spinning up your numbers…';wheelStart();await new Promise(r=>setTimeout(r,1500));await wheelLand('Fresh press!');$('pullnow').disabled=false;const t=new Date();$('pmsg').textContent=`Fresh off the press! (Demo: sample numbers, nothing pulled) · ${t.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`};
 $('sched').onchange=()=>{const v=$('sched').value;$('pmsg').textContent=v==='manual'?'Automatic pulls off. Use Pull now.':'Schedule saved: '+$('sched').selectedOptions[0].text};
 
 const PDEPTS=['Laundry','Dry Press','Counter','Routes'];
@@ -603,6 +610,20 @@ $('sub').onclick=()=>{S.sub=!S.sub;$('bst').textContent=S.sub?'Active (test mode
 const d=new Date();$('uw').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 document.querySelectorAll('.brand').forEach(b=>{b.style.cursor='pointer';b.title='Dashboard';b.setAttribute('role','link');b.tabIndex=0;b.onclick=()=>{if(S.user)go('dash')};b.onkeydown=e=>{if(e.key==='Enter'&&S.user)go('dash')}});
 go('signin');
+/* The pull wheel: spins while the pull runs, lands on the result. */
+const WSEG=['Fresh press!','Hours','No starch','Sales','Pressed','Pieces','Wrinkle!','Don\u2019t go broke'];
+(function(){const n=WSEG.length,r=104,cols=['#203b31','#e6eee8','#8e5c72','#f6ecef'],tx=['#fff','#203b31','#fff','#8e5c72'];let g='';
+ WSEG.forEach((t,i)=>{const a0=(i/n)*2*Math.PI-Math.PI/2-Math.PI/n,a1=a0+2*Math.PI/n,x0=r*Math.cos(a0),y0=r*Math.sin(a0),x1=r*Math.cos(a1),y1=r*Math.sin(a1),mid=(i*360/n),ci=t==='Wrinkle!'?2:i%2===0?0:1;
+  g+=`<path d="M0 0L${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z" fill="${cols[ci]}" stroke="#fff" stroke-width="2"/><text transform="rotate(${mid-90}) translate(68 0)" text-anchor="middle" dominant-baseline="middle" font-family="Inter,sans-serif" font-size="${t.length>11?8:9.5}" font-weight="700" fill="${tx[ci]}">${esc(t)}</text>`});
+ g+=`<circle r="${r}" fill="none" stroke="#203b31" stroke-width="4"/>`;for(let k=0;k<n*2;k++){const a=k*Math.PI/n-Math.PI/2;g+=`<circle cx="${(r-5)*Math.cos(a)}" cy="${(r-5)*Math.sin(a)}" r="2.2" fill="#f6ecef"/>`}
+ $('wsvg').innerHTML=g})();
+let wAngle=0;
+function wheelStart(){const w=$('wheel');w.classList.remove('hide');const sv=$('wsvg');sv.style.transition='none';sv.style.transform='';w.classList.add('spin')}
+function wheelLand(label){return new Promise(res=>{const w=$('wheel'),sv=$('wsvg');const m=getComputedStyle(sv).transform;let cur=0;if(m&&m!=='none'){const v=m.match(/matrix\(([^)]+)\)/);if(v){const [a,b]=v[1].split(',').map(Number);cur=Math.atan2(b,a)*180/Math.PI}}
+ w.classList.remove('spin');sv.style.transition='none';sv.style.transform=`rotate(${cur}deg)`;void sv.getBoundingClientRect();
+ const i=Math.max(0,WSEG.indexOf(label)),n=WSEG.length,target=-(i*360/n)+(Math.random()*16-8);let end=target;while(end<cur+1080)end+=360;
+ const slow=matchMedia('(prefers-reduced-motion: reduce)').matches;sv.style.transition=`transform ${slow?0.6:3.2}s cubic-bezier(.12,.75,.18,1)`;sv.style.transform=`rotate(${end}deg)`;setTimeout(res,slow?650:3250)})}
+
 /* People and pay rates */
 let PP=null,PDEL=[];
 const deptNames=()=>S.demo?PDEPTS:(S.depts||[]).map(d=>d.n);
