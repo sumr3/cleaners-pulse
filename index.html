@@ -152,6 +152,10 @@ table.ppl input{width:auto}table.ppl td{white-space:nowrap}.btnlike{border:1px s
 .whub{position:absolute;left:50%;top:126px;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;background:#203b31;color:#fff;font:700 13px/54px Inter,sans-serif;text-align:center;letter-spacing:.08em;border:3px solid #fff;box-shadow:0 0 0 2px #203b31}
 .wheel.spin svg{animation:wspin .55s linear infinite}@keyframes wspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.wheel.spin svg{animation-duration:3s}}
+.feat{margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}.feat h3{font-size:20px}
+.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}@media(max-width:899px){.fgrid{grid-template-columns:minmax(0,1fr)}}
+.fcard{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--card);display:flex;flex-direction:column;gap:4px}.fcard b{color:var(--g);font-size:15px}.fcard span{font-size:14px;color:var(--mute);line-height:1.45}
+.fchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.fchips span{font-size:13px;padding:5px 10px;border-radius:999px;background:light-dark(#e6eee8,#24332b);color:light-dark(#203b31,#dfe8e2);font-weight:600}
 .hide{display:none}
 @media(min-width:900px){.hero{grid-template-columns:1.1fr .9fr}}
 </style>
@@ -171,6 +175,19 @@ table.ppl input{width:auto}table.ppl td{white-space:nowrap}.btnlike{border:1px s
    <div class="row"><button class="p" type="submit">Email me a sign-in link</button></div>
    <p class="note" id="simsg">We email you a one-time link. No password to remember.</p>
    <div class="row" style="border-top:1px solid var(--line);padding-top:14px"><button type="button" id="demo">Take it for a spin (sample data)</button></div></form>
+ </div>
+ <div class="feat">
+  <h3>Built for dry cleaners. See where every labor dollar goes.</h3>
+  <p class="note" style="margin-top:4px">Your POS knows your sales. Your payroll knows your wages. Clean Pulse puts them side by side, so you get one clear picture of the week before the money's gone.</p>
+  <div class="fgrid">
+   <div class="fcard"><b>Labor % by department and store</b><span>Laundry, pressing, counter, routes, each against its own goal. Know which store is costing you.</span></div>
+   <div class="fcard"><b>Pieces per labor hour</b><span>See plant productivity week to week, without counting tickets by hand.</span></div>
+   <div class="fcard"><b>Overtime, caught early</b><span>Who's heading past 40, and which labor code it lands on.</span></div>
+   <div class="fcard"><b>Click any number for the math</b><span>Every total shows where it came from, down to each clock-in. No more "where did this come from?"</span></div>
+   <div class="fcard"><b>What-if planning</b><span>Try a raise, a new hire or cutting hours, and see the labor % before you commit.</span></div>
+   <div class="fcard"><b>Managers see only their department</b><span>Give your plant or store managers their own view. Pay stays hidden unless you say so.</span></div>
+  </div>
+  <div class="fchips"><span>Unlimited stores</span><span>Unlimited employees</span><span>Unlimited departments</span><span>Works with SMRT</span><span>Any payroll system</span><span>CSV upload for any POS</span></div>
  </div>
  <p class="note tm" style="margin-top:24px;font-size:12px">SMRT is a trademark of SMRT Systems. Clean Pulse is an independent tool and is not affiliated with or endorsed by SMRT Systems.</p>
 </section>
