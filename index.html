@@ -310,8 +310,8 @@ const S={user:null,view:'signin',sub:false,stores:[{n:'Main St',t:'Store + plant
  got:{hours:true,pieces:true,sales:true,pay:false}};
 
 const R=[
- {k:'hours',n:'TOOLKIT - Hours by Labor Code Weekly',why:'Hours and overtime by department',req:true,
-  p:w=>`Create a saved report (KPI) named "TOOLKIT - Hours by Labor Code Weekly".
+ {k:'hours',n:'CLEAN PULSE - Hours by Labor Code Weekly',why:'Hours and overtime by department',req:true,
+  p:w=>`Create a saved report (KPI) named "CLEAN PULSE - Hours by Labor Code Weekly".
 One row per employee, per labor code, per week.
 Weeks start on ${w}.
 Columns, in this order: Week Start Date, Employee Name, Employee ID, Labor Code, Regular Hours, Overtime Hours, Total Hours.
@@ -319,43 +319,43 @@ Include every store and every labor code. Include employees who clocked in even 
 Date range: the last 8 complete weeks.
 Sum the hours; don't show individual punches.
 Make the report available through the API and tell me its API code.`},
- {k:'punches',n:'TOOLKIT - Time Punches Weekly',why:'Every clock-in and clock-out, and overtime charged to the labor code they were in when they passed 40 (recommended; replaces report 1 when connected)',req:false,
-  p:w=>`Create a saved report (KPI) named "TOOLKIT - Time Punches Weekly".
+ {k:'punches',n:'CLEAN PULSE - Time Punches Weekly',why:'Every clock-in and clock-out, and overtime charged to the labor code they were in when they passed 40 (recommended; replaces report 1 when connected)',req:false,
+  p:w=>`Create a saved report (KPI) named "CLEAN PULSE - Time Punches Weekly".
 One row per time punch (each clock-in to clock-out).
 Columns, in this order: Employee Name, Employee ID, Labor Code, Clock In (date and time), Clock Out (date and time), Hours.
 Include every store and every labor code. Include employees who are inactive now. Only paid, approved punches.
 Weeks start on ${w}. Date range: the last 8 complete weeks.
 Make the report available through the API and tell me its API code.`},
- {k:'pieces',n:'TOOLKIT - Pieces by Department Weekly',why:'Pieces per labor hour',req:true,
-  p:w=>`Create a saved report (KPI) named "TOOLKIT - Pieces by Department Weekly".
+ {k:'pieces',n:'CLEAN PULSE - Pieces by Department Weekly',why:'Pieces per labor hour',req:true,
+  p:w=>`Create a saved report (KPI) named "CLEAN PULSE - Pieces by Department Weekly".
 One row per store, per department, per week. Weeks start on ${w}.
 Columns, in this order: Week Start Date, Store, Department, Pieces.
 Pieces = garments assembled (finished) that week, counted once each.
 Date range: the last 8 complete weeks.
 Make the report available through the API and tell me its API code.`},
- {k:'assembled',n:'TOOLKIT - Assembled Sales Weekly (pre-tax)',why:'Production labor %',req:true,
-  p:w=>`Create a saved report (KPI) named "TOOLKIT - Assembled Sales Weekly".
+ {k:'assembled',n:'CLEAN PULSE - Assembled Sales Weekly (pre-tax)',why:'Production labor %',req:true,
+  p:w=>`Create a saved report (KPI) named "CLEAN PULSE - Assembled Sales Weekly".
 One row per store, per department, per week. Weeks start on ${w}.
 Columns, in this order: Week Start Date, Store, Department, Assembled Sales.
 Assembled Sales = pre-tax sales of orders assembled that week. Exclude sales tax, tips and payments on account.
 Date range: the last 8 complete weeks.
 Make the report available through the API and tell me its API code.`},
- {k:'incoming',n:'TOOLKIT - Incoming Sales Weekly (pre-tax)',why:'Counter, route and total labor %',req:true,
-  p:w=>`Create a saved report (KPI) named "TOOLKIT - Incoming Sales Weekly".
+ {k:'incoming',n:'CLEAN PULSE - Incoming Sales Weekly (pre-tax)',why:'Counter, route and total labor %',req:true,
+  p:w=>`Create a saved report (KPI) named "CLEAN PULSE - Incoming Sales Weekly".
 One row per store, per department, per week. Weeks start on ${w}.
 Columns, in this order: Week Start Date, Store, Department, Incoming Sales.
 Incoming Sales = pre-tax value of new orders taken in that week (by drop-off date). Sum the taxable amount. Exclude sales tax.
 Date range: the last 8 complete weeks.
 Make the report available through the API and tell me its API code.`},
- {k:'employees',n:'TOOLKIT - Employee List',why:'Matches people to payroll',req:true,
-  p:()=>`Create a saved report (KPI) named "TOOLKIT - Employee List".
+ {k:'employees',n:'CLEAN PULSE - Employee List',why:'Matches people to payroll',req:true,
+  p:()=>`Create a saved report (KPI) named "CLEAN PULSE - Employee List".
 One row per employee.
 Columns, in this order: Employee Name, Employee ID, Default Labor Code, Home Store, Active (Yes/No).
 Include inactive employees.
 Do not include pay rates, phone numbers, addresses or any other personal details.
 Make the report available through the API and tell me its API code.`},
- {k:'pounds',n:'TOOLKIT - Wash & Fold Pounds Weekly',why:'Pounds per hour (only if you sell by the pound)',req:false,
-  p:w=>`Create a saved report (KPI) named "TOOLKIT - Wash & Fold Pounds Weekly".
+ {k:'pounds',n:'CLEAN PULSE - Wash & Fold Pounds Weekly',why:'Pounds per hour (only if you sell by the pound)',req:false,
+  p:w=>`Create a saved report (KPI) named "CLEAN PULSE - Wash & Fold Pounds Weekly".
 One row per store, per week. Weeks start on ${w}.
 Columns, in this order: Week Start Date, Store, Pounds.
 Pounds = total weight of wash-dry-fold orders taken in that week.
@@ -373,7 +373,7 @@ $('stest').onclick=async()=>{if(!S.demo&&sb&&S.company){if(S.role!=='owner'){$('
   $('smsg').textContent='Testing…';const {data,error}=await sb.functions.invoke('pos-pull',{body:{company_id:S.company.id,action:'test'}});
   if(error||data?.error){let m=data?.error||error.message;try{const j=await error.context.json();m=j.error||m}catch(e){}$('smsg').textContent='Test failed: '+m;return}
   $('smsg').innerHTML=data.ok?`Connected to ${esc(data.subdomain)} · ${data.stores.length} stores.<br>${data.reports.map(r=>`${esc(r.key)}: ${r.ok?'✓ '+esc(r.title):'<span class="bad">'+esc(r.error)+'</span>'}`).join('<br>')}`:'<span class="bad">'+esc(data.error)+'</span>';return}
-const miss=R.filter(r=>r.req&&!S.codes[r.k]).map(r=>r.n.replace('TOOLKIT - ',''));$('smsg').textContent=!$('key').value?'Add your API key first.':miss.length?'Connected. Still not connected: '+miss.join(', '):'All required reports connected (simulated). First pull would start now.'};
+const miss=R.filter(r=>r.req&&!S.codes[r.k]).map(r=>r.n.replace('CLEAN PULSE - ',''));$('smsg').textContent=!$('key').value?'Add your API key first.':miss.length?'Connected. Still not connected: '+miss.join(', '):'All required reports connected (simulated). First pull would start now.'};
 
 S.team=[{e:'owner (you)',r:'Owner',d:'all',pay:true},{e:'plant.manager@samplecleaners.example',r:'Manager',d:['Laundry','Dry clean press'],pay:true},{e:'store.lead@samplecleaners.example',r:'Viewer (read only)',d:['Counter (CSR)'],pay:false}];
 function team(){$('idp').innerHTML=S.depts.map((d,i)=>`<label style="display:flex;gap:8px;align-items:center;font-weight:400;margin:4px 0"><input type="checkbox" value="${esc(d.n)}" style="width:22px;min-height:22px"> ${esc(d.n)}</label>`).join('');
@@ -383,19 +383,19 @@ $('inv').onsubmit=e=>{e.preventDefault();const em=$('ie').value.trim(),ds=[...$(
  S.team.push({e:em,r:$('ir').value,d:ds,pay:$('ip').checked});$('ie').value='';$('ip').checked=false;$('imsg').textContent='Invite sent (simulated).';team()};
 
 const SRC={
- hours:{t:'Hours worked',f:'Sum of Total Hours for the week',r:['TOOLKIT - Hours by Labor Code Weekly → Total Hours']},
- pieces:{t:'Pieces',f:'Sum of Pieces for the week',r:['TOOLKIT - Pieces by Department Weekly → Pieces']},
- labor:{t:'Labor $',f:'Each person\'s hours × their pay rate, plus overtime at 1.5×',r:['TOOLKIT - Hours by Labor Code Weekly → Regular Hours, Overtime Hours','Payroll CSV (any system) → rate and gross pay, matched by employee name']},
- total:{t:'Total labor % of sales',f:'Labor $ ÷ Incoming Sales × 100',r:['Labor $ (see above)','TOOLKIT - Incoming Sales Weekly → Incoming Sales']},
+ hours:{t:'Hours worked',f:'Sum of Total Hours for the week',r:['CLEAN PULSE - Hours by Labor Code Weekly → Total Hours']},
+ pieces:{t:'Pieces',f:'Sum of Pieces for the week',r:['CLEAN PULSE - Pieces by Department Weekly → Pieces']},
+ labor:{t:'Labor $',f:'Each person\'s hours × their pay rate, plus overtime at 1.5×',r:['CLEAN PULSE - Hours by Labor Code Weekly → Regular Hours, Overtime Hours','Payroll CSV (any system) → rate and gross pay, matched by employee name']},
+ total:{t:'Total labor % of sales',f:'Labor $ ÷ Incoming Sales × 100',r:['Labor $ (see above)','CLEAN PULSE - Incoming Sales Weekly → Incoming Sales']},
  sales:{t:'Sales',f:'Sum for this department',r:[]},
  pct:{t:'Department labor %',f:'Department labor $ ÷ department sales × 100',r:[]},
- plantpplh:{t:'Plant pieces per labor hour',f:'Production pieces ÷ production hours (Laundry + Dry Press here). People marked "exclude from pieces per hour" in Setup are left out.',r:['TOOLKIT - Pieces by Department Weekly → Pieces','TOOLKIT - Hours by Labor Code Weekly → Total Hours']},
- ot:{t:'Overtime this week',f:'Hours past 40 per person, added up. Overtime is charged to the task the person was in when they passed 40.',r:['TOOLKIT - Hours by Labor Code Weekly → Overtime Hours']},
- pph:{t:'Pieces per labor hour',f:'Department pieces ÷ department hours',r:['TOOLKIT - Pieces by Department Weekly → Pieces','TOOLKIT - Hours by Labor Code Weekly → Total Hours']}};
-const base=d=>/Counter|Routes/.test(d.n)?'TOOLKIT - Incoming Sales Weekly → Incoming Sales':'TOOLKIT - Assembled Sales Weekly → Assembled Sales';
+ plantpplh:{t:'Plant pieces per labor hour',f:'Production pieces ÷ production hours (Laundry + Dry Press here). People marked "exclude from pieces per hour" in Setup are left out.',r:['CLEAN PULSE - Pieces by Department Weekly → Pieces','CLEAN PULSE - Hours by Labor Code Weekly → Total Hours']},
+ ot:{t:'Overtime this week',f:'Hours past 40 per person, added up. Overtime is charged to the task the person was in when they passed 40.',r:['CLEAN PULSE - Hours by Labor Code Weekly → Overtime Hours']},
+ pph:{t:'Pieces per labor hour',f:'Department pieces ÷ department hours',r:['CLEAN PULSE - Pieces by Department Weekly → Pieces','CLEAN PULSE - Hours by Labor Code Weekly → Total Hours']}};
+const base=d=>/Counter|Routes/.test(d.n)?'CLEAN PULSE - Incoming Sales Weekly → Incoming Sales':'CLEAN PULSE - Assembled Sales Weekly → Assembled Sales';
 const src=(k,dn)=>`<button type="button" class="src" data-s="${k}" data-d="${dn?esc(dn):''}">${k==='labor'||k==='total'||(k==='pct')?'SMRT + payroll':'SMRT report'} · details</button>`;
 function showSrc(k,dn){const s=SRC[k],d=D.find(x=>x.n===dn);let r=s.r.slice();
- if(k==='sales'&&d)r=[base(d)];if(k==='pct'&&d)r=['TOOLKIT - Hours by Labor Code Weekly → hours for labor code '+(S.depts.find(x=>x.n===d.n)?.c||''),'Payroll CSV → pay rates',base(d)];
+ if(k==='sales'&&d)r=[base(d)];if(k==='pct'&&d)r=['CLEAN PULSE - Hours by Labor Code Weekly → hours for labor code '+(S.depts.find(x=>x.n===d.n)?.c||''),'Payroll CSV → pay rates',base(d)];
  $('srcbox').innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3>Where this number comes from</h3><button type="button" id="srcx">Close</button></div>
  <dl><dt>Number</dt><dd>${esc(s.t)}${d?' · '+esc(d.n):''}</dd><dt>How it's figured</dt><dd>${esc(s.f)}</dd><dt>Comes from</dt><dd>${r.map(x=>esc(x)).join('<br>')}</dd><dt>Week</dt><dd>Dec 7 – Dec 13</dd><dt>Last pulled</dt><dd>Tue Dec 15, 9:00 PM (sample)</dd></dl>`;
  $('srcbox').classList.remove('hide');$('srcbox').scrollIntoView({block:'nearest'})}
@@ -504,12 +504,12 @@ function storeRows(){const base=[15800,12400,9900,8600,7400,6100,5200,4400,3800]
 function drawStores(){const pay=S.got.pay,rows=storeRows(),tot=rows.reduce((a,r)=>a+r.sales,0),goal=+$('gc').value/100;
  $('stb').innerHTML=rows.map((r,i)=>{const pc=r.w/r.sales;return `<tr><td>${esc(r.n)}</td><td class="clk" data-st="${i}" data-k="sales">${money(r.sales)}</td><td class="clk" data-st="${i}" data-k="share">${(r.sales/tot*100).toFixed(1)}%</td><td class="clk" data-st="${i}" data-k="hrs">${r.h.toFixed(1)}</td><td>${pay?`<span class="clk" data-st="${i}" data-k="wages">${money(r.w)}</span>`:'<span class="nc">Not connected</span>'}</td><td>${pay?`<span class="clk ${pc<=goal?'ok':'bad'}" data-st="${i}" data-k="pct">${(pc*100).toFixed(1)}%</span>`:'<span class="nc">Not connected</span>'}</td><td>${r.route?'Route goal':(goal*100).toFixed(0)+'%'}</td></tr>`}).join('')+`<tr class="tot"><td><b>Total</b></td><td><b>${money(tot)}</b></td><td>100%</td><td>${rows.reduce((a,r)=>a+r.h,0).toFixed(1)}</td><td>${pay?money(rows.reduce((a,r)=>a+r.w,0)):''}</td><td></td><td></td></tr>`}
 $('stb').addEventListener('click',e=>{const c=e.target.closest('[data-st]');if(!c)return;const rows=storeRows(),r=rows[+c.dataset.st],tot=rows.reduce((a,x)=>a+x.sales,0),k=c.dataset.k;
- const task=r.route?'route driver tasks':`the counter task for ${r.n}`,src=r.route?'TOOLKIT - Incoming Sales Weekly → stores marked Routes (blank store)':`TOOLKIT - Incoming Sales Weekly → ${r.n}`;
+ const task=r.route?'route driver tasks':`the counter task for ${r.n}`,src=r.route?'CLEAN PULSE - Incoming Sales Weekly → stores marked Routes (blank store)':`CLEAN PULSE - Incoming Sales Weekly → ${r.n}`;
  const L={sales:[[`Pre-tax incoming sales for ${r.n} (by drop-off date)`],[src],money(r.sales)],
   share:[[`${r.n} incoming sales ${money(r.sales)} ÷ all incoming sales ${money(tot)} × 100`],[src],(r.sales/tot*100).toFixed(1)+'%'],
-  hrs:[[`Hours clocked to ${task} this week`],['TOOLKIT - Hours by Labor Code Weekly'],r.h.toFixed(1)+' hours'],
-  wages:[[`Hours on ${task} × each person's pay rate, overtime at 1.5×`],['TOOLKIT - Hours by Labor Code Weekly','Payroll CSV or rates in Setup'],money(r.w)],
-  pct:[[`Labor $ ${money(r.w)} ÷ incoming sales ${money(r.sales)} × 100`,`Goal ${$('gc').value}% (Setup → Goals)`],['TOOLKIT - Hours by Labor Code Weekly','Payroll CSV or rates in Setup',src],(r.w/r.sales*100).toFixed(1)+'%']}[k];
+  hrs:[[`Hours clocked to ${task} this week`],['CLEAN PULSE - Hours by Labor Code Weekly'],r.h.toFixed(1)+' hours'],
+  wages:[[`Hours on ${task} × each person's pay rate, overtime at 1.5×`],['CLEAN PULSE - Hours by Labor Code Weekly','Payroll CSV or rates in Setup'],money(r.w)],
+  pct:[[`Labor $ ${money(r.w)} ÷ incoming sales ${money(r.sales)} × 100`,`Goal ${$('gc').value}% (Setup → Goals)`],['CLEAN PULSE - Hours by Labor Code Weekly','Payroll CSV or rates in Setup',src],(r.w/r.sales*100).toFixed(1)+'%']}[k];
  $('srcbox').innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3>Where this number comes from</h3><button type="button" id="srcx">Close</button></div><dl><dt>Number</dt><dd>${esc(r.n)}</dd><dt>How it's figured</dt><dd>${L[0].map(esc).join('<br>')}</dd><dt>Result</dt><dd><b>${esc(L[2])}</b></dd><dt>Comes from</dt><dd>${L[1].map(esc).join('<br>')}</dd></dl>`;$('srcbox').classList.remove('hide');$('srcbox').scrollIntoView({block:'nearest'})});
 $('dw').innerHTML=WEEKS.map(w=>`<option value="${w[0]}">${w[1]}</option>`).join('');$('dw').onchange=()=>dash();
 

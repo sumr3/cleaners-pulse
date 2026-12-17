@@ -291,7 +291,7 @@ function isPunchReport(report) {
   return col(report, ['clock in', 'start date', 'start time', 'time in', 'punch in', 'clock in time'], true) >= 0 || (col(report, ['duration (hours)']) >= 0 && col(report, ['task']) >= 0);
 }
 
-/** Punch report -> punches for splitPunches. Accepts the classic SMRT punches report or the TOOLKIT one. */
+/** Punch report -> punches for splitPunches. Accepts the classic SMRT punches report or the Clean Pulse one. */
 function punchesFlexible(report, startYmd, endYmd) {
   if (colIdx(report, 'duration (hours)') >= 0 && colIdx(report, 'task') >= 0) return punchesFromReport(report, startYmd, endYmd);
   const cEmp = col(report, ['employee name', 'employee (long)', 'employee', 'name']);
