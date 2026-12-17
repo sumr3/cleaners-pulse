@@ -156,14 +156,24 @@ table.ppl input{width:auto}table.ppl td{white-space:nowrap}.btnlike{border:1px s
 .fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}@media(max-width:899px){.fgrid{grid-template-columns:minmax(0,1fr)}}
 .fcard{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--card);display:flex;flex-direction:column;gap:4px}.fcard b{color:var(--g);font-size:15px}.fcard span{font-size:14px;color:var(--mute);line-height:1.45}
 .fchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.fchips span{font-size:13px;padding:5px 10px;border-radius:999px;background:light-dark(#e6eee8,#24332b);color:light-dark(#203b31,#dfe8e2);font-weight:600}
-.pulseart{display:block;width:100%;height:90px;margin:0 0 10px;overflow:visible}
+.pulseart{display:block;width:100%;height:46px;margin:0 0 14px;overflow:visible}
 .pulseart path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.pl-base{stroke:light-dark(#e6eee8,#24332b);stroke-width:6}
-.pl-run{stroke:#203b31;stroke-width:5;stroke-dasharray:240 1000;stroke-dashoffset:240;animation:plsweep 2.6s linear infinite}
+.pl-base{stroke:light-dark(#f1dfe6,#3a2a31);stroke-width:3.5}
+.pl-run{stroke:light-dark(#b0577d,#e7a9c3);stroke-width:3.5;stroke-dasharray:240 1000;stroke-dashoffset:240;animation:plsweep 2.6s linear infinite}
 .pl-dot{fill:light-dark(#8e5c72,#d9a9bf);animation:pldot 2.6s ease-in-out infinite}
 @keyframes plsweep{from{stroke-dashoffset:240}to{stroke-dashoffset:-1000}}@keyframes pldot{0%,80%{opacity:.25;r:5}90%{opacity:1;r:8}100%{opacity:.25;r:5}}
 @media (prefers-reduced-motion:reduce){.pl-run{animation:none;stroke-dasharray:none;stroke-dashoffset:0}.pl-dot{animation:none;opacity:1}}
-@media (prefers-color-scheme:dark){.pl-run{stroke:#b9c6a6}}
+
+.heroband{background:light-dark(#fbf7f8,#1b1719);border:1px solid light-dark(#f1dfe6,#3a2a31);border-radius:16px;padding:18px 22px 22px;margin-bottom:6px}
+.herotitle{font-size:clamp(28px,4vw,40px)!important;color:var(--g);letter-spacing:-.01em}.herotitle .pz{color:light-dark(#b0577d,#e7a9c3)}
+.minitiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 10px}@media(max-width:600px){.minitiles{grid-template-columns:minmax(0,1fr)}}
+.minitiles>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.minitiles span{font-size:12px;color:var(--mute)}.minitiles b{font-size:22px;color:var(--g);font-family:Outfit,Inter,sans-serif}.minitiles em{font-style:normal;font-size:12px;color:var(--mute)}
+.fic{display:inline-flex;width:36px;height:36px;border-radius:10px;align-items:center;justify-content:center;background:light-dark(#e6eee8,#24332b);color:var(--g);margin-bottom:4px}.fic2{background:light-dark(#f6ecef,#2c2228);color:light-dark(#8e5c72,#d9a9bf)}
+.minitiles>div,.fcard{background:light-dark(#fcf1f5,#2a1f25)!important;border-color:light-dark(#efd6e0,#3f2c35)!important}
+.minitiles b{color:light-dark(#8e3f62,#f0bfd3)}
+.fic,.fic2{background:light-dark(#fff,#1b1719)!important}.fic{color:var(--g)}.fic2{color:light-dark(#b0577d,#e7a9c3)}
+.heroband{background:light-dark(#fffafc,#1b1719)!important}
 .hide{display:none}
 @media(min-width:900px){.hero{grid-template-columns:1.1fr .9fr}}
 </style>
@@ -174,9 +184,16 @@ table.ppl input{width:auto}table.ppl td{white-space:nowrap}.btnlike{border:1px s
 
 <main>
 <section id="v-signin">
+<div class="heroband">
+ <svg class="pulseart" viewBox="0 0 1200 50" preserveAspectRatio="none" aria-hidden="true"><path class="pl-base" pathLength="1000" d="M0 32 H380 L396 32 L406 18 L416 42 L430 4 L446 46 L458 26 L468 32 H560 L570 32 L578 24 L586 38 L594 32 H1200"/><path class="pl-run" pathLength="1000" d="M0 32 H380 L396 32 L406 18 L416 42 L430 4 L446 46 L458 26 L468 32 H560 L570 32 L578 24 L586 38 L594 32 H1200"/><circle class="pl-dot" cx="1196" cy="32" r="4"/></svg>
  <div class="hero">
-  <div><svg class="pulseart" viewBox="0 0 600 90" preserveAspectRatio="none" aria-hidden="true"><path class="pl-base" pathLength="1000" d="M0 55 H150 L170 55 L185 30 L200 75 L222 8 L246 82 L262 45 L276 55 H330 L345 55 L356 40 L367 62 L378 55 H600"/><path class="pl-run" pathLength="1000" d="M0 55 H150 L170 55 L185 30 L200 75 L222 8 L246 82 L262 45 L276 55 H330 L345 55 L356 40 L367 62 L378 55 H600"/><circle class="pl-dot" cx="600" cy="55" r="5"/></svg><h2>Take the pulse of your plant, every week</h2><p class="note" style="margin-top:-4px">Labor and production numbers with no pressing questions left.</p>
+  <div><h2 class="herotitle">Take the <i class="pz">pulse</i> of your plant, every week</h2><p class="note" style="margin-top:-4px">Labor and production numbers with no pressing questions left.</p>
   <p>Sign in, tell it about your stores and departments, connect your point-of-sale system or upload CSV exports, and see labor % and pieces per hour against your goals. Anything you haven't connected shows as <b>Not connected</b>, never $0.</p>
+  <div class="minitiles" aria-label="Example numbers">
+   <div><span>Labor % of sales</span><b>24.1%</b><em class="ok">1.2 under goal</em></div>
+   <div><span>Pieces / labor hr</span><b>22.5</b><em>goal 25</em></div>
+   <div><span>Overtime this week</span><b>18.5 hrs</b><em class="bad">3 people over 40</em></div>
+  </div>
   <p class="note">Your data stays private to your company. Managers only see the departments you give them.</p></div>
   <form class="card" id="signin"><h3>Sign in</h3>
    <label for="em">Email</label><input id="em" type="email" placeholder="you@yourcleaners.com" autocomplete="email">
@@ -184,16 +201,17 @@ table.ppl input{width:auto}table.ppl td{white-space:nowrap}.btnlike{border:1px s
    <p class="note" id="simsg">We email you a one-time link. No password to remember.</p>
    <div class="row" style="border-top:1px solid var(--line);padding-top:14px"><button type="button" id="demo">Take it for a spin (sample data)</button></div></form>
  </div>
+ </div>
  <div class="feat">
   <h3>Built for dry cleaners. See where every labor dollar goes.</h3>
   <p class="note" style="margin-top:4px">Your POS knows your sales. Your payroll knows your wages. Clean Pulse puts them side by side, so you get one clear picture of the week before the money's gone.</p>
   <div class="fgrid">
-   <div class="fcard"><b>Labor % by department and store</b><span>Laundry, pressing, counter, routes, each against its own goal. Know which store is costing you.</span></div>
-   <div class="fcard"><b>Pieces per labor hour</b><span>See plant productivity week to week, without counting tickets by hand.</span></div>
-   <div class="fcard"><b>Overtime, caught early</b><span>Who's heading past 40, and which labor code it lands on.</span></div>
-   <div class="fcard"><b>Click any number for the math</b><span>Every total shows where it came from, down to each clock-in. No more "where did this come from?"</span></div>
-   <div class="fcard"><b>What-if planning</b><span>Try a raise, a new hire or cutting hours, and see the labor % before you commit.</span></div>
-   <div class="fcard"><b>Managers see only their department</b><span>Give your plant or store managers their own view. Pay stays hidden unless you say so.</span></div>
+   <div class="fcard"><i class="fic "><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></i><b>Labor % by department and store</b><span>Laundry, pressing, counter, routes, each against its own goal. Know which store is costing you.</span></div>
+   <div class="fcard"><i class="fic fic2"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.5 3H18v4l3 2-3 2v4h-3.5L12 21l-2.5-3H6v-4l-3-2 3-2V6h3.5z"/></svg></i><b>Pieces per labor hour</b><span>See plant productivity week to week, without counting tickets by hand.</span></div>
+   <div class="fcard"><i class="fic "><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg></i><b>Overtime, caught early</b><span>Who's heading past 40, and which labor code it lands on.</span></div>
+   <div class="fcard"><i class="fic fic2"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9l10 4-4 2-2 4z"/><path d="M4 4l2 2M4 10h2M10 4v2"/></svg></i><b>Click any number for the math</b><span>Every total shows where it came from, down to each clock-in. No more "where did this come from?"</span></div>
+   <div class="fcard"><i class="fic "><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h11M15 3l4 4-4 4M20 17H9M9 13l-4 4 4 4"/></svg></i><b>What-if planning</b><span>Try a raise, a new hire or cutting hours, and see the labor % before you commit.</span></div>
+   <div class="fcard"><i class="fic fic2"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></i><b>Managers see only their department</b><span>Give your plant or store managers their own view. Pay stays hidden unless you say so.</span></div>
   </div>
   <div class="fchips"><span>Unlimited stores</span><span>Unlimited employees</span><span>Unlimited departments</span><span>Connects to your POS</span><span>Any payroll system</span><span>CSV upload for any POS</span></div>
  </div>
