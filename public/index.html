@@ -153,7 +153,7 @@ table.ppl input{width:auto}table.ppl td{white-space:nowrap}.btnlike{border:1px s
 .wheel.spin svg{animation:wspin .55s linear infinite}@keyframes wspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.wheel.spin svg{animation-duration:3s}}
 .feat{margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}.feat h3{font-size:20px}
-.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}@media(max-width:899px){.fgrid{grid-template-columns:minmax(0,1fr)}}
+.fgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}@media(max-width:1100px){.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.fgrid{grid-template-columns:minmax(0,1fr)}}
 .fcard{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--card);display:flex;flex-direction:column;gap:4px}.fcard b{color:var(--g);font-size:15px}.fcard span{font-size:14px;color:var(--mute);line-height:1.45}
 .fchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.fchips span{font-size:13px;padding:5px 10px;border-radius:999px;background:light-dark(#e1e5e0,#24332b);color:light-dark(#263b33,#dfe8e2);font-weight:600}
 .pulseart{display:block;width:100%;height:46px;margin:0 0 14px;overflow:visible}
@@ -214,9 +214,11 @@ body,main{color:var(--ink)}.note{color:var(--mute)}
    <div class="fcard"><i class="fic "><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg></i><b>Overtime, caught early</b><span>Who's heading past 40, and which labor code it lands on.</span></div>
    <div class="fcard"><i class="fic fic2"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9l10 4-4 2-2 4z"/><path d="M4 4l2 2M4 10h2M10 4v2"/></svg></i><b>Click any number for the math</b><span>Every total shows where it came from, down to each clock-in. No more "where did this come from?"</span></div>
    <div class="fcard"><i class="fic "><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h11M15 3l4 4-4 4M20 17H9M9 13l-4 4 4 4"/></svg></i><b>What-if planning</b><span>Try a raise, a new hire or cutting hours, and see the labor % before you commit.</span></div>
+   <div class="fcard"><i class="fic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg></i><b>Ready on day one</b><span>Pre-loaded with proven defaults from experienced multi-store operators: departments, labor % goals and the right sales to measure each one against. Adjust anything.</span></div>
    <div class="fcard"><i class="fic fic2"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></i><b>Managers see only their department</b><span>Give your plant or store managers their own view. Pay stays hidden unless you say so.</span></div>
+  <div class="fcard"><i class="fic fic2"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></i><b>Check it from your phone</b><span>Every page works on a phone, so you can see this week's numbers from the car or the plant floor.</span></div>
   </div>
-  <div class="fchips"><span>Unlimited stores</span><span>Unlimited employees</span><span>Unlimited departments</span><span>Connects to your POS</span><span>Any payroll system</span><span>CSV upload for any POS</span></div>
+  <div class="fchips"><span>Proven defaults built in</span><span>Unlimited stores</span><span>Unlimited employees</span><span>Unlimited departments</span><span>Connects to your POS</span><span>Any payroll system</span><span>CSV upload for any POS</span></div>
  </div>
 </section>
 
@@ -251,6 +253,7 @@ body,main{color:var(--ink)}.note{color:var(--mute)}
 </section>
 <section id="v-setup" class="hide">
  <h2>Owner setup</h2>
+ <p class="note" style="margin:4px 0 0">Your company starts <b>pre-loaded with proven defaults</b>: departments, labor % goals, overtime after 40 hours, and which sales each department is measured against. Change anything here.</p>
  <div class="card" id="mfacard" style="margin:12px 0"><h3>Two-step sign-in</h3>
   <p class="note">Adds a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password and others) every time you sign in. Strongly recommended for owners, since you can see payroll.</p>
   <p id="mfastate" style="margin:6px 0">Checking…</p>
@@ -624,7 +627,9 @@ $('demo').onclick=()=>{S.demo=true;S.user='demo';S.company=null;$('who').textCon
 $('out').onclick=async()=>{if(sb&&!S.demo)await sb.auth.signOut();S.user=null;S.demo=false;S.company=null;S.mfaPending=false;go('signin')};
 $('newco').onsubmit=async e=>{e.preventDefault();const n=$('nco').value.trim();if(!n){$('ncmsg').textContent='Enter a company name.';return}
  $('ncmsg').textContent='Creating…';const {error}=await sb.rpc('create_company',{company_name:n,tz:$('ntz').value});
- if(error){$('ncmsg').textContent='Could not create: '+error.message;return}const {data:{session}}=await sb.auth.getSession();afterAuth(session)};
+ if(error){$('ncmsg').textContent='Could not create: '+error.message;return}
+ const cid=(await sb.from('memberships').select('company_id').limit(1)).data?.[0]?.company_id;if(cid)await sb.from('companies').update({settings:CP_DEFAULTS}).eq('id',cid);
+ const {data:{session}}=await sb.auth.getSession();afterAuth(session)};
 async function loadPos(){if(!sb||!S.company||S.role!=='owner')return;
  const {data:c}=await sb.from('pos_connections').select('api_url,key_saved_at').eq('company_id',S.company.id).maybeSingle();
  if(c){$('sdom').value=c.api_url||'';$('skmsg').textContent=c.key_saved_at?'Key saved '+new Date(c.key_saved_at).toLocaleDateString():'No key saved yet'}
@@ -712,6 +717,14 @@ $('mfago').onclick=async()=>{const code=$('mfacode').value.trim();if(!/^\d{6}$/.
 $('mfacode').onkeydown=e=>{if(e.key==='Enter')$('mfago').click()};
 $('mfaout').onclick=()=>$('out').click();
 $('mfago2').onclick=()=>go('setup');
+
+/* Proven starting defaults every new company gets (owners change anything in Setup). */
+const CP_DEFAULTS={defaultsVersion:1,otThreshold:40,otMultiplier:1.5,
+ goals:{prod:18,csr:14,pplh:25},
+ depts:[{n:'Laundry',c:'LNDY',m:'Pieces',b:'Assembled',g:10},{n:'Dry clean press',c:'DC',m:'Pieces',b:'Assembled',g:6},{n:'Counter (CSR)',c:'CSR',m:'—',b:'Incoming',g:14},{n:'Routes',c:'RTE',m:'—',b:'Incoming',g:9}],
+ salesBase:{'Laundry':'assembled','Dry clean press':'assembled','Counter (CSR)':'incoming','Routes':'incoming'},
+ productionDepts:['Laundry','Dry clean press'],routeLabel:'Routes',
+ rules:{productionVsAssembled:true,counterRoutesVsIncoming:true,ptoAndBonusCountAsLabor:true,overtimeToLaborCodeAtHour40:true,grossWagesNoEmployerTax:true}};
 
 /* People and pay rates */
 let PP=null,PDEL=[];
