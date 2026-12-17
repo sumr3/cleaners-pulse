@@ -156,6 +156,14 @@ table.ppl input{width:auto}table.ppl td{white-space:nowrap}.btnlike{border:1px s
 .fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}@media(max-width:899px){.fgrid{grid-template-columns:minmax(0,1fr)}}
 .fcard{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--card);display:flex;flex-direction:column;gap:4px}.fcard b{color:var(--g);font-size:15px}.fcard span{font-size:14px;color:var(--mute);line-height:1.45}
 .fchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.fchips span{font-size:13px;padding:5px 10px;border-radius:999px;background:light-dark(#e6eee8,#24332b);color:light-dark(#203b31,#dfe8e2);font-weight:600}
+.pulseart{display:block;width:100%;height:90px;margin:0 0 10px;overflow:visible}
+.pulseart path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.pl-base{stroke:light-dark(#e6eee8,#24332b);stroke-width:6}
+.pl-run{stroke:#203b31;stroke-width:5;stroke-dasharray:240 1000;stroke-dashoffset:240;animation:plsweep 2.6s linear infinite}
+.pl-dot{fill:light-dark(#8e5c72,#d9a9bf);animation:pldot 2.6s ease-in-out infinite}
+@keyframes plsweep{from{stroke-dashoffset:240}to{stroke-dashoffset:-1000}}@keyframes pldot{0%,80%{opacity:.25;r:5}90%{opacity:1;r:8}100%{opacity:.25;r:5}}
+@media (prefers-reduced-motion:reduce){.pl-run{animation:none;stroke-dasharray:none;stroke-dashoffset:0}.pl-dot{animation:none;opacity:1}}
+@media (prefers-color-scheme:dark){.pl-run{stroke:#b9c6a6}}
 .hide{display:none}
 @media(min-width:900px){.hero{grid-template-columns:1.1fr .9fr}}
 </style>
@@ -167,7 +175,7 @@ table.ppl input{width:auto}table.ppl td{white-space:nowrap}.btnlike{border:1px s
 <main>
 <section id="v-signin">
  <div class="hero">
-  <div><h2>Take the pulse of your plant, every week</h2><p class="note" style="margin-top:-4px">Labor and production numbers with no pressing questions left.</p>
+  <div><svg class="pulseart" viewBox="0 0 600 90" preserveAspectRatio="none" aria-hidden="true"><path class="pl-base" pathLength="1000" d="M0 55 H150 L170 55 L185 30 L200 75 L222 8 L246 82 L262 45 L276 55 H330 L345 55 L356 40 L367 62 L378 55 H600"/><path class="pl-run" pathLength="1000" d="M0 55 H150 L170 55 L185 30 L200 75 L222 8 L246 82 L262 45 L276 55 H330 L345 55 L356 40 L367 62 L378 55 H600"/><circle class="pl-dot" cx="600" cy="55" r="5"/></svg><h2>Take the pulse of your plant, every week</h2><p class="note" style="margin-top:-4px">Labor and production numbers with no pressing questions left.</p>
   <p>Sign in, tell it about your stores and departments, connect your point-of-sale system (works with SMRT) or upload CSV exports, and see labor % and pieces per hour against your goals. Anything you haven't connected shows as <b>Not connected</b>, never $0.</p>
   <p class="note">Your data stays private to your company. Managers only see the departments you give them.</p></div>
   <form class="card" id="signin"><h3>Sign in</h3>
