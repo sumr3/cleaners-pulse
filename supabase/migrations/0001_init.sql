@@ -1,4 +1,4 @@
--- Clean Pulse — first database setup.
+-- CleanPulse — first database setup.
 -- Every table holds one company's data per row and is locked so people only see their own company.
 -- Pay (rates, wages) is visible to owners, and to managers only when the owner allows it, for their departments.
 -- The SMRT API key is stored encrypted in Supabase Vault and can only be read by the server.

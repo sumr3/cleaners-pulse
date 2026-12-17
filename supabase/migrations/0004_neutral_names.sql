@@ -1,4 +1,4 @@
--- Clean Pulse — neutral names. The app works with a point-of-sale (POS) system; behind-the-scenes names
+-- CleanPulse — neutral names. The app works with a point-of-sale (POS) system; behind-the-scenes names
 -- don't use any other company's brand. Safe to run once; nothing is deleted.
 alter table public.smrt_connections rename to pos_connections;
 alter policy "owner sets SMRT address" on public.pos_connections rename to "owner sets POS address";

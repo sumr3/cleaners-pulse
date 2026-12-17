@@ -1,4 +1,4 @@
--- Clean Pulse — clock-in details (one row per punch) so owners and managers can see where every hour came from.
+-- CleanPulse — clock-in details (one row per punch) so owners and managers can see where every hour came from.
 -- Written only by the server pull (service role). Read access follows the department rules.
 create table public.weekly_punches (
   id bigint generated always as identity primary key,

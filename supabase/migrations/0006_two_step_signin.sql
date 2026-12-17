@@ -1,4 +1,4 @@
--- Clean Pulse — two-step sign-in (authenticator app codes).
+-- CleanPulse — two-step sign-in (authenticator app codes).
 -- Anyone who has turned on two-step sign-in must have entered their code this session to see ANY company data.
 -- Enforced in the database, so skipping the code screen gets nothing.
 create or replace function public.mfa_ok() returns boolean

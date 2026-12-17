@@ -1,4 +1,4 @@
-/* ---- Clean Pulse server pull: POS -> database. Read-only toward the POS. ---- */
+/* ---- CleanPulse server pull: POS -> database. Read-only toward the POS. ---- */
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const COOLDOWN_MS = 5 * 60 * 1000;

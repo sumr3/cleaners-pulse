@@ -1,4 +1,4 @@
--- Clean Pulse — fixes found by supabase/tests/security_check.sql (27/27 passing after this).
+-- CleanPulse — fixes found by supabase/tests/security_check.sql (27/27 passing after this).
 -- 1. Only the owner of THAT company can save its POS key (a null check let non-members through).
 create or replace function public.set_pos_key(c uuid, api_key text) returns void
 language plpgsql security definer set search_path = public, vault as $$

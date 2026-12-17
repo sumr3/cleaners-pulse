@@ -1,4 +1,4 @@
--- Clean Pulse security check. Paste into the Supabase SQL editor and press Run (choose "Run without RLS":
+-- CleanPulse security check. Paste into the Supabase SQL editor and press Run (choose "Run without RLS":
 -- the results table is temporary). Makes fake companies and users, signs in as each, checks what they
 -- can see and change, then deletes every fake row. Last result: 31/31 passed (2026-12-17),
 -- including two-step sign-in checks (owner with an authenticator sees nothing until the code is entered).

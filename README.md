@@ -1,4 +1,4 @@
-# Clean Pulse
+# CleanPulse
 
 Weekly labor and production numbers for dry cleaners: hours, pieces, labor % and pieces per labor hour against goals, from your point-of-sale system and any payroll system's CSV.
 
