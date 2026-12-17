@@ -4,7 +4,7 @@
 <meta name="claude:search" content="Cleaner's Pulse: a clickable prototype of a web app for dry cleaners. An owner signs in, fills in a setup form for stores, departments and goals, uploads CSV exports with automatic column matching, and sees a labor and productivity dashboard. Missing data shows as Not connected. Includes a test-mode subscription page.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141a18);--ink:light-dark(#22302b,#eef2ef);--mute:light-dark(#5e6e68,#a9b8b2);--line:light-dark(#e6e2dc,#2c3632);--card:light-dark(#f6efec,#1c2421);--g:#3f5a52;--lime:#f0dada;--coral:#b5727a;--ok:light-dark(#2f7a5a,#8fd4b3);--bad:light-dark(#b4412f,#ff8f7d)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141a18);--ink:light-dark(#22302b,#eef2ef);--mute:light-dark(#5e6e68,#a9b8b2);--line:light-dark(#e6e2dc,#2c3632);--card:light-dark(#ffffff,#1c2421);--g:#3f5a52;--lime:#f0dada;--coral:#b5727a;--ok:light-dark(#2f7a5a,#8fd4b3);--bad:light-dark(#b4412f,#ff8f7d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -72,6 +72,7 @@ nav button[aria-current=true]{background:light-dark(#f6ecef,#2c2228)!important;c
 .tbl{display:flex;gap:12px;align-items:center}.tbb{display:none}body.out .tbb{display:inline}body.out .who{display:none}
 .who{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--mute)}.who b{color:var(--ink)}.who button{min-height:36px;padding:0 12px;font-size:14px}
 @media(min-width:900px){body{grid-template-rows:auto 1fr}header{grid-row:1/3}}
+.card{box-shadow:0 1px 2px rgba(0,0,0,.04)}main{background:light-dark(#fafafa,#141a18)}
 .hide{display:none}
 @media(min-width:900px){.hero{grid-template-columns:1.1fr .9fr}}
 </style>
