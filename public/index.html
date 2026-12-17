@@ -214,11 +214,11 @@ body,main{color:var(--ink)}.note{color:var(--mute)}
    <div class="fcard"><i class="fic "><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg></i><b>Overtime, caught early</b><span>Who's heading past 40, and which labor code it lands on.</span></div>
    <div class="fcard"><i class="fic fic2"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9l10 4-4 2-2 4z"/><path d="M4 4l2 2M4 10h2M10 4v2"/></svg></i><b>Click any number for the math</b><span>Every total shows where it came from, down to each clock-in. No more "where did this come from?"</span></div>
    <div class="fcard"><i class="fic "><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h11M15 3l4 4-4 4M20 17H9M9 13l-4 4 4 4"/></svg></i><b>What-if planning</b><span>Try a raise, a new hire or cutting hours, and see the labor % before you commit.</span></div>
-   <div class="fcard"><i class="fic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg></i><b>Ready on day one</b><span>Pre-loaded with proven defaults from experienced multi-store operators: departments, labor % goals and the right sales to measure each one against. Adjust anything.</span></div>
+   <div class="fcard"><i class="fic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg></i><b>The Golden Rules, built in</b><span>A healthy pulse has a range. Clean Pulse starts with the Golden Rules: proven goals and settings from experienced multi-store operators, so you know what healthy looks like on day one. Adjust anything.</span></div>
    <div class="fcard"><i class="fic fic2"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></i><b>Managers see only their department</b><span>Give your plant or store managers their own view. Pay stays hidden unless you say so.</span></div>
   <div class="fcard"><i class="fic fic2"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></i><b>Check it from your phone</b><span>Every page works on a phone, so you can see this week's numbers from the car or the plant floor.</span></div>
   </div>
-  <div class="fchips"><span>Proven defaults built in</span><span>Unlimited stores</span><span>Unlimited employees</span><span>Unlimited departments</span><span>Connects to your POS</span><span>Any payroll system</span><span>CSV upload for any POS</span></div>
+  <div class="fchips"><span>Golden Rules built in</span><span>Unlimited stores</span><span>Unlimited employees</span><span>Unlimited departments</span><span>Connects to your POS</span><span>Any payroll system</span><span>CSV upload for any POS</span></div>
  </div>
 </section>
 
@@ -253,7 +253,7 @@ body,main{color:var(--ink)}.note{color:var(--mute)}
 </section>
 <section id="v-setup" class="hide">
  <h2>Owner setup</h2>
- <p class="note" style="margin:4px 0 0">Your company starts <b>pre-loaded with proven defaults</b>: departments, labor % goals, overtime after 40 hours, and which sales each department is measured against. Change anything here.</p>
+ <p class="note" style="margin:4px 0 0">Your company starts with <b>the Golden Rules</b>, the healthy range for your pulse: departments, labor % goals, overtime after 40 hours, and which sales each department is measured against. Change anything here.</p>
  <div class="card" id="mfacard" style="margin:12px 0"><h3>Two-step sign-in</h3>
   <p class="note">Adds a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password and others) every time you sign in. Strongly recommended for owners, since you can see payroll.</p>
   <p id="mfastate" style="margin:6px 0">Checking…</p>
@@ -318,7 +318,7 @@ body,main{color:var(--ink)}.note{color:var(--mute)}
  <div id="mfanudge" class="card hide" style="border-color:var(--bad);margin-bottom:12px"><b>Protect your payroll:</b> turn on two-step sign-in. <button type="button" id="mfago2">Set it up</button></div>
  <div class="row" style="margin-top:0;justify-content:space-between"><h2 id="dtitle">Dashboard</h2><div style="display:flex;gap:10px;flex-wrap:wrap"><div style="min-width:200px"><label for="dw" style="margin-top:0">Pay week</label><select id="dw"></select></div><div style="min-width:200px"><label for="va" style="margin-top:0">View as</label><select id="va"></select></div></div></div><p class="note">Sample numbers. Rows without an upload or connection say Not connected.</p>
  <div id="srcbox" class="card hide" style="margin-bottom:14px" aria-live="polite"></div><div class="grid" id="kpis"></div>
- <div class="card" style="margin-top:14px"><h3>Stores</h3><p class="note" style="margin:0 0 6px">Counter labor is compared to that store's incoming sales. Route labor is compared to incoming route sales. Click any number for the math.</p><div class="scroll"><table><thead><tr><th>Store</th><th>Incoming sales</th><th>Share of sales</th><th>Counter hours</th><th>Counter labor $</th><th>Labor %</th><th>Goal</th></tr></thead><tbody id="stb"></tbody></table></div></div>
+ <div class="card" style="margin-top:14px"><h3>Stores</h3><p class="note" style="margin:0 0 6px">Counter labor is compared to that store's incoming sales. Route labor is compared to incoming route sales. Click any number for the math.</p><div class="scroll"><table><thead><tr><th>Store</th><th>Incoming sales</th><th>Share of sales</th><th>Counter hours</th><th>Counter labor $</th><th>Labor %</th><th title="Starts from the Golden Rules. Change it in Setup.">Goal</th></tr></thead><tbody id="stb"></tbody></table></div></div>
  <div class="card" style="margin-top:14px"><h3>Labor % by department vs goal</h3><div id="bars"></div></div>
  <div class="card" style="margin-top:14px"><h3>Department detail</h3><div class="scroll"><table><thead><tr><th>Department</th><th>Hours</th><th>Labor $</th><th>Sales</th><th>Labor %</th><th>Pieces / hr</th></tr></thead><tbody id="dt"></tbody></table></div></div>
 </section>
@@ -326,7 +326,7 @@ body,main{color:var(--ink)}.note{color:var(--mute)}
 <section id="v-payroll" class="hide">
  <div class="row" style="margin-top:0;justify-content:space-between"><h2>Weekly Payroll</h2><div style="min-width:220px"><label for="pw" style="margin-top:0">Pay week</label><select id="pw"></select></div></div>
  <p class="note">Sample data. <b>Click any number</b> to see where it came from and the math. Gross wages only, no employer taxes.</p><div id="pwWhy" class="card hide why" aria-live="polite"></div>
- <div class="card"><h3>Department totals</h3><div class="scroll"><table><thead><tr><th>Department</th><th>Hours</th><th>Labor $</th><th>Sales</th><th>Labor %</th><th>Goal</th></tr></thead><tbody id="pwSum"></tbody></table></div></div>
+ <div class="card"><h3>Department totals</h3><div class="scroll"><table><thead><tr><th>Department</th><th>Hours</th><th>Labor $</th><th>Sales</th><th>Labor %</th><th title="Starts from the Golden Rules. Change it in Setup.">Goal</th></tr></thead><tbody id="pwSum"></tbody></table></div></div>
  <div class="card" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>People</h3><label style="display:inline-flex;align-items:center;gap:6px;font-size:14px;margin:0"><input type="checkbox" id="pwcode" style="width:18px;min-height:18px"> By labor code</label></div><p class="note" style="margin:4px 0 8px">Click a name to see every clock-in for the week.</p><div class="scroll"><table class="ptab"><thead id="pwHead"></thead><tbody id="pwBody"></tbody></table></div></div>
 </section>
 <section id="v-ifthen" class="hide">
@@ -718,7 +718,7 @@ $('mfacode').onkeydown=e=>{if(e.key==='Enter')$('mfago').click()};
 $('mfaout').onclick=()=>$('out').click();
 $('mfago2').onclick=()=>go('setup');
 
-/* Proven starting defaults every new company gets (owners change anything in Setup). */
+/* The Golden Rules: proven starting defaults every new company gets (owners change anything in Setup). */
 const CP_DEFAULTS={defaultsVersion:1,otThreshold:40,otMultiplier:1.5,
  goals:{prod:18,csr:14,pplh:25},
  depts:[{n:'Laundry',c:'LNDY',m:'Pieces',b:'Assembled',g:10},{n:'Dry clean press',c:'DC',m:'Pieces',b:'Assembled',g:6},{n:'Counter (CSR)',c:'CSR',m:'—',b:'Incoming',g:14},{n:'Routes',c:'RTE',m:'—',b:'Incoming',g:9}],
