@@ -113,7 +113,9 @@ async function pullCompany(admin, cid, weekStart) {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   try {
-    const admin = createClient(Deno.env.get('SUPABASE_URL'), Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
+    let serverKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    try { if (!serverKey) serverKey = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}').default; } catch (_) { /* no new-style keys */ }
+    const admin = createClient(Deno.env.get('SUPABASE_URL'), serverKey, { auth: { persistSession: false } });
     const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
     const { data: u, error: ue } = await admin.auth.getUser(token);
     if (ue || !u || !u.user) return reply({ error: 'Please sign in again.' }, 401);
