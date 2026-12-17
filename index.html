@@ -100,6 +100,10 @@ th{font-size:13px;color:var(--mute);font-weight:600}
    <label for="sdom">SMRT web address</label><input id="sdom" placeholder="yourcompany.smrtapp.com">
    <label for="key">SMRT API key</label><input id="key" type="password" autocomplete="off" placeholder="Paste your key">
    <p class="note">Stored encrypted. Only you and the toolkit's pull can read it. Never shown again after saving.</p></div>
+  <div class="card"><h3>When to pull from SMRT</h3>
+   <label for="sched">Automatic pulls</label><select id="sched"><option value="weekly">Weekly, after payroll closes</option><option value="daily">Daily (overnight)</option><option value="monthly">Monthly (1st of the month)</option><option value="manual">Off: I'll use Pull now</option></select>
+   <div class="row"><button class="p" type="button" id="pullnow">Pull now</button><span id="pmsg" class="note">Last pulled: never</span></div>
+   <p class="note">Pull now grabs the latest complete week for every connected report. Fewer pulls = fewer API calls to SMRT.</p></div>
   <div class="card"><h3>Progress</h3><div class="big" id="sprog">0 of 0</div><p class="note">reports connected</p><div class="bar"><i id="sbar" style="width:0"></i></div></div>
  </div>
  <div id="reps"></div>
@@ -237,6 +241,9 @@ function showSrc(k,dn){const s=SRC[k],d=D.find(x=>x.n===dn);let r=s.r.slice();
  <dl><dt>Number</dt><dd>${esc(s.t)}${d?' · '+esc(d.n):''}</dd><dt>How it's figured</dt><dd>${esc(s.f)}</dd><dt>Comes from</dt><dd>${r.map(x=>esc(x)).join('<br>')}</dd><dt>Week</dt><dd>Dec 7 – Dec 13</dd><dt>Last pulled</dt><dd>Tue Dec 15, 9:00 PM (sample)</dd></dl>`;
  $('srcbox').classList.remove('hide');$('srcbox').scrollIntoView({block:'nearest'})}
 $('v-dash').addEventListener('click',e=>{if(e.target.id==='srcx'){$('srcbox').classList.add('hide');return}const b=e.target.closest('.src');if(b)showSrc(b.dataset.s,b.dataset.d)});
+
+$('pullnow').onclick=()=>{const c=Object.values(S.codes||{}).filter(Boolean).length;if(!$('key').value){$('pmsg').textContent='Add your API key first.';return}if(!c){$('pmsg').textContent='Connect at least one report first.';return}const t=new Date();$('pmsg').textContent=`Pulled ${c} report${c>1?'s':''} (simulated) · ${t.toLocaleDateString()} ${t.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`};
+$('sched').onchange=()=>{const v=$('sched').value;$('pmsg').textContent=v==='manual'?'Automatic pulls off. Use Pull now.':'Schedule saved: '+$('sched').selectedOptions[0].text};
 const views=[['signin','Sign in'],['setup','Setup'],['smrt','Connect SMRT'],['upload','Upload data'],['dash','Dashboard'],['team','Team'],['bill','Subscription']];
 
 function go(v){if(!S.user&&v!=='signin')v='signin';S.view=v;views.forEach(([k])=>$('v-'+k).classList.toggle('hide',k!==v));
