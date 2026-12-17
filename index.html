@@ -176,7 +176,7 @@ table.ppl input{width:auto}table.ppl td{white-space:nowrap}.btnlike{border:1px s
 <section id="v-signin">
  <div class="hero">
   <div><svg class="pulseart" viewBox="0 0 600 90" preserveAspectRatio="none" aria-hidden="true"><path class="pl-base" pathLength="1000" d="M0 55 H150 L170 55 L185 30 L200 75 L222 8 L246 82 L262 45 L276 55 H330 L345 55 L356 40 L367 62 L378 55 H600"/><path class="pl-run" pathLength="1000" d="M0 55 H150 L170 55 L185 30 L200 75 L222 8 L246 82 L262 45 L276 55 H330 L345 55 L356 40 L367 62 L378 55 H600"/><circle class="pl-dot" cx="600" cy="55" r="5"/></svg><h2>Take the pulse of your plant, every week</h2><p class="note" style="margin-top:-4px">Labor and production numbers with no pressing questions left.</p>
-  <p>Sign in, tell it about your stores and departments, connect your point-of-sale system (works with SMRT) or upload CSV exports, and see labor % and pieces per hour against your goals. Anything you haven't connected shows as <b>Not connected</b>, never $0.</p>
+  <p>Sign in, tell it about your stores and departments, connect your point-of-sale system or upload CSV exports, and see labor % and pieces per hour against your goals. Anything you haven't connected shows as <b>Not connected</b>, never $0.</p>
   <p class="note">Your data stays private to your company. Managers only see the departments you give them.</p></div>
   <form class="card" id="signin"><h3>Sign in</h3>
    <label for="em">Email</label><input id="em" type="email" placeholder="you@yourcleaners.com" autocomplete="email">
@@ -195,9 +195,8 @@ table.ppl input{width:auto}table.ppl td{white-space:nowrap}.btnlike{border:1px s
    <div class="fcard"><b>What-if planning</b><span>Try a raise, a new hire or cutting hours, and see the labor % before you commit.</span></div>
    <div class="fcard"><b>Managers see only their department</b><span>Give your plant or store managers their own view. Pay stays hidden unless you say so.</span></div>
   </div>
-  <div class="fchips"><span>Unlimited stores</span><span>Unlimited employees</span><span>Unlimited departments</span><span>Works with SMRT</span><span>Any payroll system</span><span>CSV upload for any POS</span></div>
+  <div class="fchips"><span>Unlimited stores</span><span>Unlimited employees</span><span>Unlimited departments</span><span>Connects to your POS</span><span>Any payroll system</span><span>CSV upload for any POS</span></div>
  </div>
- <p class="note tm" style="margin-top:24px;font-size:12px">SMRT is a trademark of SMRT Systems. Clean Pulse is an independent tool and is not affiliated with or endorsed by SMRT Systems.</p>
 </section>
 
 <section id="v-newco" class="hide">
@@ -208,8 +207,7 @@ table.ppl input{width:auto}table.ppl td{white-space:nowrap}.btnlike{border:1px s
 </section>
 <section id="v-help" class="hide">
  <h2>Help</h2><p class="note">Wrinkle in the numbers? Start here. Still stuck? Click <b>Report a problem</b> at the top.</p>
- <details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Where does a number come from?</summary><p style="margin:8px 0 0">Click any underlined number. A panel shows how it's figured, the exact math with your numbers, and which SMRT report or upload it came from.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Why does it say Not connected?</summary><p style="margin:8px 0 0">That number needs data you haven't connected yet, usually pay rates (upload a payroll CSV or type rates in Setup) or a SMRT report (Connect your POS). Missing data is never shown as $0.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">How is labor % figured?</summary><p style="margin:8px 0 0">Labor $ ÷ sales × 100. Labor $ is gross wages only, no employer taxes, and includes PTO, holiday and bonus pay. Production departments use assembled sales. Counter, routes and total labor use incoming sales (by drop-off date). Each store's counter labor is compared to that store's incoming sales.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">How is overtime charged?</summary><p style="margin:8px 0 0">Once someone passes 40 hours in the pay week, the rest of that shift and every later shift is overtime, charged to the task they were clocked into. Overtime is paid at 1.5×.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Why don't the hours match payroll?</summary><p style="margin:8px 0 0">Hours come from approved SMRT time cards. If a time card was edited after the pull, press Pull now on Connect your POS. The hours check compares task hours to payroll hours person by person.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">I don't have WesVic. What changes?</summary><p style="margin:8px 0 0">Hours, pay, labor % and pieces per labor hour by department all still work from SMRT. Only per-person pressing speed needs a station counter like WesVic, and it shows as Not measured instead of a guess.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">How often does it pull from SMRT?</summary><p style="margin:8px 0 0">Your choice on Connect your POS: weekly after payroll closes, daily, monthly, or off with a Pull now button.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">What can managers see?</summary><p style="margin:8px 0 0">Only the departments you give them on the Team page. Pay is hidden unless you turn it on for them. They never see the SMRT key, billing, Setup or other departments.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Is my data private?</summary><p style="margin:8px 0 0">Yes. Your data is locked to your company. Your SMRT API key is stored encrypted and can't be viewed by anyone, including you, after it's saved. Only the scheduled pull can use it.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Something looks wrong. What do I do?</summary><p style="margin:8px 0 0">Click Report a problem at the top of any page. It sends your note, the page and the pay week. It never sends pay or employee data.</p></details>
- <p class="note tm" style="margin-top:16px;font-size:12px">SMRT is a trademark of SMRT Systems. Clean Pulse is an independent tool and is not affiliated with or endorsed by SMRT Systems.</p>
+ <details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Where does a number come from?</summary><p style="margin:8px 0 0">Click any underlined number. A panel shows how it's figured, the exact math with your numbers, and which POS report or upload it came from.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Why does it say Not connected?</summary><p style="margin:8px 0 0">That number needs data you haven't connected yet, usually pay rates (upload a payroll CSV or type rates in Setup) or a POS report (Connect your POS). Missing data is never shown as $0.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">How is labor % figured?</summary><p style="margin:8px 0 0">Labor $ ÷ sales × 100. Labor $ is gross wages only, no employer taxes, and includes PTO, holiday and bonus pay. Production departments use assembled sales. Counter, routes and total labor use incoming sales (by drop-off date). Each store's counter labor is compared to that store's incoming sales.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">How is overtime charged?</summary><p style="margin:8px 0 0">Once someone passes 40 hours in the pay week, the rest of that shift and every later shift is overtime, charged to the task they were clocked into. Overtime is paid at 1.5×.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Why don't the hours match payroll?</summary><p style="margin:8px 0 0">Hours come from approved time cards. If a time card was edited after the pull, press Pull now on Connect your POS. The hours check compares task hours to payroll hours person by person.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">I don't have WesVic. What changes?</summary><p style="margin:8px 0 0">Hours, pay, labor % and pieces per labor hour by department all still work from your POS. Only per-person pressing speed needs a station counter like WesVic, and it shows as Not measured instead of a guess.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">How often does it pull from your POS?</summary><p style="margin:8px 0 0">Your choice on Connect your POS: weekly after payroll closes, daily, monthly, or off with a Pull now button.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">What can managers see?</summary><p style="margin:8px 0 0">Only the departments you give them on the Team page. Pay is hidden unless you turn it on for them. They never see the POS API key, billing, Setup or other departments.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Is my data private?</summary><p style="margin:8px 0 0">Yes. Your data is locked to your company. Your POS API key is stored encrypted and can't be viewed by anyone, including you, after it's saved. Only the scheduled pull can use it.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Something looks wrong. What do I do?</summary><p style="margin:8px 0 0">Click Report a problem at the top of any page. It sends your note, the page and the pay week. It never sends pay or employee data.</p></details>
 </section>
 <section id="v-report" class="hide">
  <h2>Report a problem</h2>
@@ -229,7 +227,7 @@ table.ppl input{width:auto}table.ppl td{white-space:nowrap}.btnlike{border:1px s
    <label for="tz">Time zone</label><select id="tz"><option>Central</option><option>Eastern</option><option>Mountain</option><option>Pacific</option></select>
    <label for="wk">Pay week starts</label><select id="wk"><option>Monday</option><option>Sunday</option><option>Saturday</option></select></div>
   <div class="card"><h3>2. Systems you use</h3>
-   <label for="smrt">SMRT data</label><select id="smrt"><option value="csv">Upload CSV exports</option><option value="api">Connect with API key</option></select>
+   <label for="posdata">POS data</label><select id="posdata"><option value="csv">Upload CSV exports</option><option value="api">Connect with API key</option></select>
    <label for="pay">Payroll</label><select id="pay"><option value="csv">Upload payroll CSV (any system)</option><option value="typed">Type in pay rates</option><option value="none">None</option></select>
    <label for="wv">Assembly system (WesVic etc.)</label><select id="wv"><option value="none">Don't have one</option><option value="csv">Upload CSV</option></select></div>
   <div class="card"><h3>3. Goals</h3>
@@ -237,34 +235,34 @@ table.ppl input{width:auto}table.ppl td{white-space:nowrap}.btnlike{border:1px s
    <label for="gc">Counter (CSR) labor % goal</label><input id="gc" type="number" value="14">
    <label for="gh">Pieces per labor hour goal</label><input id="gh" type="number" value="25"></div>
  </div>
- <div class="card" style="margin-top:14px"><h3>4. Stores</h3><div class="scroll"><table><thead><tr><th>Store</th><th>Type</th><th>SMRT name</th></tr></thead><tbody id="stores"></tbody></table></div>
+ <div class="card" style="margin-top:14px"><h3>4. Stores</h3><div class="scroll"><table><thead><tr><th>Store</th><th>Type</th><th>Name in your POS</th></tr></thead><tbody id="stores"></tbody></table></div>
   <div class="row"><input id="ns" placeholder="New store name" style="max-width:280px"><button id="addS" type="button">Add store</button></div></div>
- <div class="card" style="margin-top:14px"><h3>5. Departments</h3><div class="scroll"><table><thead><tr><th>Department</th><th>SMRT labor codes</th><th>Measured by</th><th>Sales base</th></tr></thead><tbody id="depts"></tbody></table></div></div>
+ <div class="card" style="margin-top:14px"><h3>5. Departments</h3><div class="scroll"><table><thead><tr><th>Department</th><th>POS labor codes</th><th>Measured by</th><th>Sales base</th></tr></thead><tbody id="depts"></tbody></table></div></div>
  <div class="row"><button class="p" id="saveSetup" type="button">Save setup</button><span id="saved" class="note"></span></div>
 </section>
 
 <section id="v-pos" class="hide">
  <h2>Connect your POS</h2>
- <div class="card" style="margin-bottom:14px"><h3>How to connect your SMRT reports</h3>
- <ol style="margin:8px 0 0;padding-left:20px;line-height:1.7"><li>Click <b>Copy prompt</b> on a report below.</li><li>Open SMRT and <b>paste it into your SMRT AI assistant</b>. It builds the report for you.</li><li>Save the report in SMRT and copy its <b>API code</b>.</li><li>Paste the API code into the box under that report here.</li></ol>
+ <div class="card" style="margin-bottom:14px"><h3>How to connect your POS reports</h3>
+ <ol style="margin:8px 0 0;padding-left:20px;line-height:1.7"><li>Click <b>Copy prompt</b> on a report below.</li><li>Open your POS and <b>paste it into its AI assistant</b> (or hand it to whoever builds your reports). It builds the report for you.</li><li>Save the report in your POS and copy its <b>API code</b>.</li><li>Paste the API code into the box under that report here.</li></ol>
  <p class="note">Do this once per report. Reports you skip show as <b>Not connected</b>, never $0.</p></div>
  <div class="grid">
-  <div class="card"><h3>Your SMRT account</h3>
-   <label for="sdom">POS API address</label><input id="sdom" placeholder="From SMRT's API settings">
+  <div class="card"><h3>Your POS account</h3>
+   <label for="sdom">POS API address</label><input id="sdom" placeholder="From your POS's API settings">
    <label for="key">POS API key</label><input id="key" type="password" autocomplete="off" placeholder="Paste your key">
-   <div class="row"><button class="p" type="button" id="ssave">Save SMRT connection</button><span class="note" id="skmsg"></span></div><p class="note">The key is stored encrypted. After saving, nobody can view it, including you. Only the scheduled pull can use it.</p></div>
-  <div class="card"><h3>When to pull from SMRT</h3>
+   <div class="row"><button class="p" type="button" id="ssave">Save POS connection</button><span class="note" id="skmsg"></span></div><p class="note">The key is stored encrypted. After saving, nobody can view it, including you. Only the scheduled pull can use it.</p></div>
+  <div class="card"><h3>When to pull from your POS</h3>
    <label for="sched">Automatic pulls</label><select id="sched"><option value="weekly">Weekly, after payroll closes</option><option value="daily">Daily (overnight)</option><option value="monthly">Monthly (1st of the month)</option><option value="manual">Off: I'll use Pull now</option></select>
    <div class="row"><button class="p" type="button" id="pullnow">Pull now</button><span id="pmsg" class="note">Last pulled: never</span></div>
    <div id="wheel" class="wheel hide" aria-hidden="true"><div class="wptr"></div><svg id="wsvg" viewBox="-110 -110 220 220" width="220" height="220"></svg><div class="whub">PULL</div></div>
-   <p class="note">Pull now grabs the latest complete week for every connected report. Fewer pulls = fewer API calls to SMRT.</p></div>
+   <p class="note">Pull now grabs the latest complete week for every connected report. Fewer pulls = fewer API calls to your POS.</p></div>
   <div class="card"><h3>Progress</h3><div class="big" id="sprog">0 of 0</div><p class="note">reports connected</p><div class="bar"><i id="sbar" style="width:0"></i></div></div>
  </div>
  <div id="reps"></div>
  <div class="row"><button class="p" type="button" id="stest">Test connection</button><span id="smsg" class="note"></span></div>
 </section>
 <section id="v-upload" class="hide">
- <h2>Upload data</h2><p class="note">Export a report from SMRT or your payroll system as CSV and drop it here. The file stays in your browser in this prototype.</p>
+ <h2>Upload data</h2><p class="note">Export a report from your POS or your payroll system as CSV and drop it here. The file stays in your browser in this prototype.</p>
  <div class="grid">
   <div class="card"><label for="ut">What's in the file?</label><select id="ut"><option value="hours">Hours by labor code</option><option value="pieces">Pieces by department</option><option value="sales">Sales by store</option><option value="pay">Payroll</option></select>
    <label for="uw">Week of</label><input id="uw" type="date"></div>
@@ -299,10 +297,10 @@ table.ppl input{width:auto}table.ppl td{white-space:nowrap}.btnlike{border:1px s
 </section>
 <section id="v-people" class="hide">
  <h2>People and pay rates</h2>
- <p class="note">Each person's <b>SMRT name</b> must match how they show up on the SMRT time clock (for example "Jane D"). Rates turn hours into labor $: regular hours × rate, overtime × rate × 1.5. Salaried people count their weekly salary in their home department.</p>
+ <p class="note">Each person's <b>Time clock name</b> must match how they show up on your POS time clock (for example "Jane D"). Rates turn hours into labor $: regular hours × rate, overtime × rate × 1.5. Salaried people count their weekly salary in their home department.</p>
  <div class="row" style="margin:10px 0;flex-wrap:wrap;gap:8px"><button type="button" id="padd">Add person</button><label class="btnlike" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">Upload payroll CSV<input id="pfile" type="file" accept=".csv,text/csv" style="display:none"></label><label style="display:inline-flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" id="pinact" style="width:18px;min-height:18px"> Show inactive</label></div>
  <div id="pnew" class="card hide" style="margin-bottom:12px;border-color:var(--g)"></div><div id="pmap" class="card hide" style="margin-bottom:12px"><h3>Match your payroll columns</h3><p class="note" id="pmapnote"></p><div class="scroll"><table><thead><tr><th>We need</th><th>Your column</th></tr></thead><tbody id="pmaprows"></tbody></table></div><div class="row"><button class="p" type="button" id="pimp">Add to list</button><button type="button" id="pcancel">Cancel</button><span id="pimpmsg" class="note"></span></div><p class="note">The file is read in your browser. Only the columns you match are kept; nothing else in the file is saved.</p></div>
- <div class="card"><div class="scroll"><table class="ptab ppl"><thead><tr><th>SMRT name</th><th>Full name</th><th>Pay type</th><th>Rate $/hr</th><th>Weekly salary</th><th>Home department</th><th>Active</th><th>Skip clock-ins</th><th>Leave out of pieces/hr</th><th></th></tr></thead><tbody id="pbody"></tbody></table></div>
+ <div class="card"><div class="scroll"><table class="ptab ppl"><thead><tr><th>Time clock name</th><th>Full name</th><th>Pay type</th><th>Rate $/hr</th><th>Weekly salary</th><th>Home department</th><th>Active</th><th>Skip clock-ins</th><th>Leave out of pieces/hr</th><th></th></tr></thead><tbody id="pbody"></tbody></table></div>
  <div class="row" style="margin-top:12px"><button class="p" type="button" id="psave">Save changes</button><span id="ppmsg" class="note" role="status"></span></div></div>
  <details style="margin-top:12px"><summary>What the checkboxes mean</summary><ul class="note"><li><b>Skip clock-ins:</b> their time punches are ignored (for example an owner who clocks in but isn't paid hourly).</li><li><b>Leave out of pieces/hr:</b> their hours don't count against plant pieces per labor hour (for example a maintenance tech).</li><li><b>Active:</b> turn off when someone leaves. Their past weeks stay; they just stop showing up here.</li></ul></details>
 </section>
@@ -316,7 +314,7 @@ table.ppl input{width:auto}table.ppl td{white-space:nowrap}.btnlike{border:1px s
    <label style="display:flex;gap:8px;align-items:center"><input id="ip" type="checkbox" style="width:22px;min-height:22px"> Can see hours, rates and pay for those departments</label>
    <div class="row"><button class="p" type="submit">Send invite</button><span id="imsg" class="note"></span></div></form>
   <div class="card"><h3>Who can see what</h3><div class="scroll"><table><thead><tr><th>Person</th><th>Role</th><th>Departments</th><th>Pay</th></tr></thead><tbody id="tm"></tbody></table></div>
-   <p class="note">Owners see everything and manage billing, setup and the SMRT key. Managers never see the API key, billing or other departments.</p></div>
+   <p class="note">Owners see everything and manage billing, setup and the POS API key. Managers never see the API key, billing or other departments.</p></div>
  </div>
 </section>
 <section id="v-bill" class="hide">
@@ -396,11 +394,11 @@ Make the report available through the API and tell me its API code.`}];
 S.codes={};
 function posPage(){const w=$('wk').value;
  $('reps').innerHTML=R.map((r,i)=>`<div class="card rep"><div class="hd"><h3>${i+1}. ${r.n}</h3><span class="pill ${S.codes[r.k]?'on':''}">${S.codes[r.k]?'Connected':(r.req?'Needed':'Optional')}</span></div>
-  <p class="note">Used for: ${r.why}</p><p class="note"><b>Paste this into your SMRT AI assistant:</b></p><pre id="pr-${r.k}">${esc(r.p(w))}</pre>
+  <p class="note">Used for: ${r.why}</p><p class="note"><b>Paste this into your POS AI assistant:</b></p><pre id="pr-${r.k}">${esc(r.p(w))}</pre>
   <div class="row"><button type="button" class="p" data-copy="${r.k}">Copy prompt</button><input id="code-${r.k}" data-code="${r.k}" placeholder="Paste API code" value="${esc(S.codes[r.k]||'')}" style="max-width:260px" aria-label="API code for ${r.n}"><span class="note" id="cm-${r.k}"></span></div></div>`).join('');
  const need=R.filter(r=>r.req),done=need.filter(r=>S.codes[r.k]).length;$('sprog').textContent=`${done} of ${need.length}`;$('sbar').style.width=(done/need.length*100)+'%'}
-$('reps').onclick=e=>{const k=e.target.dataset.copy;if(!k)return;const t=$('pr-'+k).textContent;navigator.clipboard.writeText(t).then(()=>$('cm-'+k).textContent='Copied. Now paste it into your SMRT AI assistant.',()=>$('cm-'+k).textContent='Select the text above and copy it')};
-$('reps').onchange=e=>{const k=e.target.dataset.code;if(!k)return;S.codes[k]=e.target.value.trim();smrt()};
+$('reps').onclick=e=>{const k=e.target.dataset.copy;if(!k)return;const t=$('pr-'+k).textContent;navigator.clipboard.writeText(t).then(()=>$('cm-'+k).textContent='Copied. Now paste it into your POS AI assistant.',()=>$('cm-'+k).textContent='Select the text above and copy it')};
+$('reps').onchange=e=>{const k=e.target.dataset.code;if(!k)return;S.codes[k]=e.target.value.trim();posPage()};
 $('stest').onclick=async()=>{if(!S.demo&&sb&&S.company){if(S.role!=='owner'){$('smsg').textContent='Only the owner can test.';return}
   $('smsg').textContent='Checking the connection… no starch needed.';const {data,error}=await sb.functions.invoke('pos-pull',{body:{company_id:S.company.id,action:'test'}});
   if(error||data?.error){let m=data?.error||error.message;try{const j=await error.context.json();m=j.error||m}catch(e){}$('smsg').textContent='Test failed: '+m;return}
@@ -425,7 +423,7 @@ const SRC={
  ot:{t:'Overtime this week',f:'Hours past 40 per person, added up. Overtime is charged to the task the person was in when they passed 40.',r:['CLEAN PULSE - Hours by Labor Code Weekly → Overtime Hours']},
  pph:{t:'Pieces per labor hour',f:'Department pieces ÷ department hours',r:['CLEAN PULSE - Pieces by Department Weekly → Pieces','CLEAN PULSE - Hours by Labor Code Weekly → Total Hours']}};
 const base=d=>/Counter|Routes/.test(d.n)?'CLEAN PULSE - Incoming Sales Weekly → Incoming Sales':'CLEAN PULSE - Assembled Sales Weekly → Assembled Sales';
-const src=(k,dn)=>`<button type="button" class="src" data-s="${k}" data-d="${dn?esc(dn):''}">${k==='labor'||k==='total'||(k==='pct')?'SMRT + payroll':'SMRT report'} · details</button>`;
+const src=(k,dn)=>`<button type="button" class="src" data-s="${k}" data-d="${dn?esc(dn):''}">${k==='labor'||k==='total'||(k==='pct')?'POS + payroll':'POS report'} · details</button>`;
 function showSrc(k,dn){const s=SRC[k],d=D.find(x=>x.n===dn);let r=s.r.slice();
  if(k==='sales'&&d)r=[base(d)];if(k==='pct'&&d)r=['CLEAN PULSE - Hours by Labor Code Weekly → hours for labor code '+(S.depts.find(x=>x.n===d.n)?.c||''),'Payroll CSV → pay rates',base(d)];
  $('srcbox').innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3>Where this number comes from</h3><button type="button" id="srcx">Close</button></div>
@@ -497,9 +495,9 @@ $('iwBody').addEventListener('change',e=>{const el=e.target,i=+el.dataset.i,k=el
 $('iw').onchange=ifLoad;$('iva').onchange=()=>{$('iwWhy').classList.add('hide');ifDraw()};$('ireset').onclick=ifLoad;
 $('iadd').onclick=()=>{const n=$('iname').value.trim(),r=+$('irate').value;if(!n||!r)return;IF.push({n,t:'Hourly',r,home:ifMe().allowed[0],h:Object.fromEntries(PDEPTS.map(d=>[d,[0,0]])),pto:0,b:0,x:false});$('iname').value='';$('irate').value='';ifDraw()};
 
-const SRCH='SMRT report "Hours by Labor Code Weekly" (time punches, approved time cards)';
+const SRCH='POS report "Hours by Labor Code Weekly" (time punches, approved time cards)';
 const SRCP='Payroll CSV (pay rates, PTO, bonuses) or rates typed in Setup';
-const SRCS=d=>/Counter|Routes/.test(d)?'SMRT report "Incoming Sales Weekly" (pre-tax, by drop-off date)':'SMRT report "Assembled Sales Weekly" (pre-tax)';
+const SRCS=d=>/Counter|Routes/.test(d)?'POS report "Incoming Sales Weekly" (pre-tax, by drop-off date)':'POS report "Assembled Sales Weekly" (pre-tax)';
 const m2=n=>(n<0?'-$':'$')+Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 function personLines(p){const L=[];if(p.x)return['Removed in this what-if: $0'];
  if(p.t==='Salary')L.push(`Weekly salary ${m2(+p.r)} (salaried: counts in ${homeOf(p)} labor $; hours don't change their pay)`);
@@ -568,7 +566,7 @@ S.demo=false;S.company=null;S.role=null;
 const TZ={'America/Chicago':'Central','America/New_York':'Eastern','America/Denver':'Mountain','America/Los_Angeles':'Pacific'};
 const WK={Monday:1,Sunday:0,Saturday:6};
 function fillSetup(){const c=S.company;if(!c)return;$('co').value=c.name;$('tz').value=TZ[c.time_zone]||'Central';$('wk').value=Object.keys(WK).find(k=>WK[k]===c.week_starts_on)||'Monday';
- const st=c.settings||{};if(st.systems){$('smrt').value=st.systems.smrt||'csv';$('pay').value=st.systems.pay||'csv';$('wv').value=st.systems.wv||'none'}
+ const st=c.settings||{};if(st.systems){$('posdata').value=st.systems.pos||'csv';$('pay').value=st.systems.pay||'csv';$('wv').value=st.systems.wv||'none'}
  if(st.goals){$('gp').value=st.goals.prod??18;$('gc').value=st.goals.csr??14;$('gh').value=st.goals.pplh??25}}
 async function afterAuth(session){
  if(!session){if(!S.demo){S.user=null;S.company=null;go('signin')}return}
@@ -608,7 +606,7 @@ $('saveSetup').onclick=async()=>{S.got.pay=$('pay').value==='typed'?true:S.got.p
  if(S.demo||!sb||!S.company){$('saved').textContent='Demo: settings apply on this screen only.';return}
  if(S.role!=='owner'){$('saved').textContent='Only the owner can change setup.';return}
  const tz=Object.keys(TZ).find(k=>TZ[k]===$('tz').value)||'America/Chicago';
- const settings={...(S.company.settings||{}),systems:{smrt:$('smrt').value,pay:$('pay').value,wv:$('wv').value},goals:{prod:+$('gp').value,csr:+$('gc').value,pplh:+$('gh').value},stores:S.stores,depts:S.depts};
+ const settings={...(S.company.settings||{}),systems:{pos:$('posdata').value,pay:$('pay').value,wv:$('wv').value},goals:{prod:+$('gp').value,csr:+$('gc').value,pplh:+$('gh').value},stores:S.stores,depts:S.depts};
  $('saved').textContent='Saving…';const {error}=await sb.from('companies').update({name:$('co').value.trim(),time_zone:tz,week_starts_on:WK[$('wk').value],settings}).eq('id',S.company.id);
  if(error){$('saved').textContent='Could not save: '+error.message;return}S.company={...S.company,name:$('co').value.trim(),time_zone:tz,settings};$('whoco').textContent=S.company.name+' · Owner';$('saved').textContent='Saved. Reports now use these settings.'};
 const need={hours:['Employee','Labor code','Hours','Date'],pieces:['Department','Pieces','Date'],sales:['Store','Department','Sales','Date'],pay:['Employee','Regular hours','Overtime hours','Gross pay','Period end']};
@@ -669,13 +667,13 @@ function pDraw(){const own=S.demo||S.role==='owner',showIn=$('pinact').checked,d
  const sel=(i,k,v,opts,lab)=>`<select data-i="${i}" data-k="${k}" aria-label="${lab}" ${dis}>${opts.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
  const tx=(i,k,v,lab,w,type='text')=>`<input type="${type}" ${type==='number'?'step="0.01" min="0" inputmode="decimal"':''} data-i="${i}" data-k="${k}" value="${v==null?'':esc(String(v))}" aria-label="${lab}" style="width:${w}px;text-align:left" ${dis}>`;
  const cb=(i,k,v,lab)=>`<input type="checkbox" data-i="${i}" data-k="${k}" ${v?'checked':''} aria-label="${lab}" style="width:20px;min-height:20px" ${dis}>`;
- $('pbody').innerHTML=PP.map((p,i)=>(!showIn&&!p.active&&p._orig)?'':`<tr style="${p.active?'':'opacity:.5'}"><td>${tx(i,'name',p.name,'SMRT name',110)}${p._new?' <span class="tag" style="font-size:11px">New</span>':''}</td><td>${tx(i,'full_name',p.full_name,'Full name',140)}</td><td>${sel(i,'pay_type',p.pay_type,['Hourly','Salary','Temp'],'Pay type')}</td><td>${p.pay_type==='Salary'?'':tx(i,'rate',p.rate,'Hourly rate',80,'number')}</td><td>${p.pay_type==='Salary'?tx(i,'weekly_salary',p.weekly_salary,'Weekly salary',90,'number'):''}</td><td>${sel(i,'home_dept',p.home_dept||'',['',...dn.includes(p.home_dept)||!p.home_dept?dn:[...dn,p.home_dept]],'Home department')}</td><td>${cb(i,'active',p.active,'Active')}</td><td>${cb(i,'ignore_clock_ins',p.ignore_clock_ins,'Skip clock-ins')}</td><td>${cb(i,'exclude_from_pplh',p.exclude_from_pplh,'Leave out of pieces per hour')}</td><td>${own&&!p._orig?`<button type="button" data-del="${i}" aria-label="Remove row">Remove</button>`:''}</td></tr>`).join('')||'<tr><td colspan="10" class="note">No one to show.</td></tr>'}
+ $('pbody').innerHTML=PP.map((p,i)=>(!showIn&&!p.active&&p._orig)?'':`<tr style="${p.active?'':'opacity:.5'}"><td>${tx(i,'name',p.name,'Time clock name',110)}${p._new?' <span class="tag" style="font-size:11px">New</span>':''}</td><td>${tx(i,'full_name',p.full_name,'Full name',140)}</td><td>${sel(i,'pay_type',p.pay_type,['Hourly','Salary','Temp'],'Pay type')}</td><td>${p.pay_type==='Salary'?'':tx(i,'rate',p.rate,'Hourly rate',80,'number')}</td><td>${p.pay_type==='Salary'?tx(i,'weekly_salary',p.weekly_salary,'Weekly salary',90,'number'):''}</td><td>${sel(i,'home_dept',p.home_dept||'',['',...dn.includes(p.home_dept)||!p.home_dept?dn:[...dn,p.home_dept]],'Home department')}</td><td>${cb(i,'active',p.active,'Active')}</td><td>${cb(i,'ignore_clock_ins',p.ignore_clock_ins,'Skip clock-ins')}</td><td>${cb(i,'exclude_from_pplh',p.exclude_from_pplh,'Leave out of pieces per hour')}</td><td>${own&&!p._orig?`<button type="button" data-del="${i}" aria-label="Remove row">Remove</button>`:''}</td></tr>`).join('')||'<tr><td colspan="10" class="note">No one to show.</td></tr>'}
 $('pbody').oninput=$('pbody').onchange=e=>{const t=e.target,i=+t.dataset.i,k=t.dataset.k;if(!k||!PP[i])return;const p=PP[i];
  p[k]=t.type==='checkbox'?t.checked:(t.type==='number'?(t.value===''?null:+t.value):t.value);if(k==='home_dept'&&p[k]==='')p[k]=null;p._dirty=true;if(e.type==='change'&&(k==='pay_type'||k==='active'))pDraw()};
 $('pbody').onclick=e=>{const b=e.target.closest('[data-del]');if(b){PP.splice(+b.dataset.del,1);pDraw()}};
 $('pinact').onchange=pDraw;
 $('padd').onclick=()=>{PP.unshift({name:'',full_name:'',pay_type:'Hourly',rate:null,weekly_salary:null,home_dept:null,active:true,ignore_clock_ins:false,exclude_from_pplh:false,_dirty:true});pDraw();$('pbody').querySelector('input').focus()};
-function pCheck(){const seen={},err=[];PP.forEach(p=>{const n=(p.name||'').trim();if(!n){err.push('Every row needs an SMRT name.');return}const k=n.toLowerCase();if(seen[k])err.push(`"${n}" is listed twice.`);seen[k]=1;
+function pCheck(){const seen={},err=[];PP.forEach(p=>{const n=(p.name||'').trim();if(!n){err.push('Every row needs a time clock name.');return}const k=n.toLowerCase();if(seen[k])err.push(`"${n}" is listed twice.`);seen[k]=1;
  if(p.active&&p.pay_type!=='Salary'&&!(p.rate>0))err.push(`${n}: add an hourly rate.`);if(p.active&&p.pay_type==='Salary'&&!(p.weekly_salary>0))err.push(`${n}: add a weekly salary.`);if(p.rate>200)err.push(`${n}: $${p.rate}/hr looks too high. Check it.`)});return [...new Set(err)]}
 $('psave').onclick=async()=>{const err=pCheck();if(err.length){$('ppmsg').innerHTML='<span class="bad">'+err.slice(0,4).map(esc).join(' ')+'</span>';return}
  if(S.demo||!sb||!S.company){PP.forEach(p=>delete p._dirty);PP.forEach(p=>delete p._new);pDraw();$('ppmsg').textContent='Demo: changes stay on this screen only.';return}
@@ -705,7 +703,7 @@ $('pimp').onclick=()=>{if(!PM.name||!(PM.rate||PM.weekly_salary)){$('pimpmsg').t
   const ex=PP.find(p=>(p.full_name||'').toLowerCase()===full.toLowerCase()||p.name.toLowerCase()===short.toLowerCase());
   const v={full_name:full,pay_type:pt,rate:pt==='Salary'?null:num(g('rate')),weekly_salary:pt==='Salary'?ws:null};if(g('home_dept'))v.home_dept=g('home_dept');
   if(ex){Object.assign(ex,v,{_dirty:true});upd++}else{PP.push({name:short,active:true,ignore_clock_ins:false,exclude_from_pplh:false,home_dept:null,...v,_dirty:true});add++}});
- $('pmap').classList.add('hide');PCSV=null;pDraw();$('ppmsg').textContent=`${add} added, ${upd} updated from the file. Check the SMRT names, then press Save changes.`};
+ $('pmap').classList.add('hide');PCSV=null;pDraw();$('ppmsg').textContent=`${add} added, ${upd} updated from the file. Check the time clock names, then press Save changes.`};
 }
 (function(){let t;function mark(){document.querySelectorAll('.scroll').forEach(w=>{const wide=w.scrollWidth>w.clientWidth+2;let h=w.previousElementSibling;const has=h&&h.classList.contains('swipe');if(wide&&!has){h=document.createElement('div');h.className='swipe';h.textContent='Swipe \u2192 for more';w.before(h)}else if(!wide&&has){h.remove()}})}
 function later(){clearTimeout(t);t=setTimeout(mark,120)}

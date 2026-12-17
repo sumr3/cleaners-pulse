@@ -1,4 +1,4 @@
-// Run: node tests/smrt.test.mjs  (fake SMRT responses only)
+// Run: node tests/pos.test.mjs  (fake POS responses only)
 import assert from 'node:assert/strict';
 import { testConnection, checkReport, fetchReport, posRequest, unpivot, employeeList, matchShortName, rateInEffect, isoInZone, lastPayWeek, centsToDollars } from '../lib/pos.js';
 
@@ -40,4 +40,4 @@ assert.deepEqual(await testConnection(conn, ok), { ok: true, subdomain: 'sample'
 assert.equal((await testConnection(conn, async () => ({ status: 401, text: async () => '' }))).ok, false);
 const rpt = async () => ({ status: 200, text: async () => JSON.stringify({ data: { business: { getReport: { id: 'x', title: 'TOOLKIT - Pieces by Department Weekly', totalCount: 9 } } } }) });
 assert.equal((await checkReport(conn, 'x', rpt)).title, 'TOOLKIT - Pieces by Department Weekly');
-console.log('All SMRT tests passed.');
+console.log('All POS tests passed.');
