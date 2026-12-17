@@ -99,10 +99,25 @@ nav button{min-height:34px!important;border-radius:6px!important;font-size:14px;
 th{font-size:12px!important}td{font-size:14px}
 .bar{height:8px;border-radius:4px}
 @media (pointer:coarse){button,input,select,nav button{min-height:44px!important}}
+/* Icon rail: collapsed to icons, opens on hover or keyboard focus (desktop) */
+.mark{display:none;width:28px;height:28px;border-radius:7px;background:var(--g);color:#fff;font:600 12px/28px Outfit,sans-serif;text-align:center;flex:none}
+@media(min-width:900px){
+ body:not(.out){grid-template-columns:60px minmax(0,1fr)!important}
+ header{width:60px;transition:width .15s ease;z-index:30;overflow:hidden;position:sticky}
+ header:hover,header:focus-within{width:230px;box-shadow:4px 0 16px rgba(0,0,0,.06)}
+ .mark{display:inline-block}
+ .brand{display:flex!important;align-items:center;gap:10px;white-space:nowrap}
+ .top{padding:16px 16px 14px!important}
+ nav{padding:0 10px 14px!important}
+ nav button{padding:0 9px!important;white-space:nowrap}
+ header .bt,nav button span{opacity:0;transition:opacity .12s}
+ header:hover .bt,header:hover nav button span,header:focus-within .bt,header:focus-within nav button span{opacity:1}
+}
+@media (prefers-reduced-motion:reduce){header{transition:none}}
 .hide{display:none}
 @media(min-width:900px){.hero{grid-template-columns:1.1fr .9fr}}
 </style>
-<header><div class="top"><span class="brand">Cleaner's Pulse</span><button type="button" id="menu" aria-expanded="false" aria-controls="nav">Menu</button></div>
+<header><div class="top"><span class="brand"><span class="mark" aria-hidden="true">CP</span><span class="bt">Cleaner's Pulse</span></span><button type="button" id="menu" aria-expanded="false" aria-controls="nav">Menu</button></div>
 <nav id="nav" aria-label="Main"></nav></header>
 <div class="topbar"><div class="tbl"><span class="brand tbb">Cleaner's Pulse</span><span class="tag">Prototype · sample data</span></div>
 <div class="who"><span>Signed in as <b id="who"></b> · <span id="whoco">Sample Cleaners · Owner</span></span><button type="button" id="out">Sign out</button></div></div>
