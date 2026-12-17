@@ -63,7 +63,7 @@ th{font-size:13px;color:var(--mute);font-weight:600}
 .src:hover{color:var(--ink)}#srcbox{border-color:var(--coral)}#srcbox dl{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:6px 12px;margin:10px 0 0}#srcbox dt{color:var(--mute);font-size:14px}#srcbox dd{margin:0}
 
 :root{--mauve:light-dark(#8e5c72,#d9a9bf)}
-.brand{color:var(--mauve)!important}
+.brand{color:var(--g)!important}
 nav button{color:var(--mauve)!important}
 nav button:hover{background:light-dark(#f6ecef,#2c2228)!important}
 nav button[aria-current=true]{background:light-dark(#f6ecef,#2c2228)!important;color:var(--mauve)!important;box-shadow:none!important;font-weight:700}
@@ -114,7 +114,7 @@ th{font-size:12px!important}td{font-size:14px}
  header:hover .bt,header:hover nav button span,header:focus-within .bt,header:focus-within nav button span{opacity:1}
 }
 @media (prefers-reduced-motion:reduce){header{transition:none}}
-#kpis{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+#kpis{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 @media(max-width:1100px){#kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(max-width:520px){#kpis{grid-template-columns:minmax(0,1fr)!important}}
 .hide{display:none}
@@ -321,6 +321,8 @@ const SRC={
  total:{t:'Total labor % of sales',f:'Labor $ ÷ Incoming Sales × 100',r:['Labor $ (see above)','TOOLKIT - Incoming Sales Weekly → Incoming Sales']},
  sales:{t:'Sales',f:'Sum for this department',r:[]},
  pct:{t:'Department labor %',f:'Department labor $ ÷ department sales × 100',r:[]},
+ plantpplh:{t:'Plant pieces per labor hour',f:'Production pieces ÷ production hours (Laundry + Dry Press here). People marked "exclude from pieces per hour" in Setup are left out.',r:['TOOLKIT - Pieces by Department Weekly → Pieces','TOOLKIT - Hours by Labor Code Weekly → Total Hours']},
+ ot:{t:'Overtime this week',f:'Hours past 40 per person, added up. Overtime is charged to the task the person was in when they passed 40.',r:['TOOLKIT - Hours by Labor Code Weekly → Overtime Hours']},
  pph:{t:'Pieces per labor hour',f:'Department pieces ÷ department hours',r:['TOOLKIT - Pieces by Department Weekly → Pieces','TOOLKIT - Hours by Labor Code Weekly → Total Hours']}};
 const base=d=>/Counter|Routes/.test(d.n)?'TOOLKIT - Incoming Sales Weekly → Incoming Sales':'TOOLKIT - Assembled Sales Weekly → Assembled Sales';
 const src=(k,dn)=>`<button type="button" class="src" data-s="${k}" data-d="${dn?esc(dn):''}">${k==='labor'||k==='total'||(k==='pct')?'SMRT + payroll':'SMRT report'} · details</button>`;
@@ -474,7 +476,7 @@ const money=n=>(n<0?'-$':'$')+Math.round(Math.abs(n)).toLocaleString();
 function dash(){const sel=$('va');if(!sel.options.length||sel.options.length!==S.team.length){const cur=sel.value;sel.innerHTML=S.team.map((t,i)=>`<option value="${i}">${esc(t.r==='Owner'?'Owner (everything)':t.e)}</option>`).join('');sel.value=cur||'0'}
  const me=S.team[+sel.value||0],all=me.d==='all',D2=all?D:D.filter(d=>me.d.includes(d.n)),pay=S.got.pay&&me.pay,rate=16.5,hid=me.pay?'<span class="nc">Not connected</span>':'<span class="nc">Hidden</span>';$('dtitle').textContent=all?(S.stores.length)+' stores · week of Dec 7':'Your departments · week of Dec 7';
  const totH=D2.reduce((a,d)=>a+d.h,0),totP=D2.reduce((a,d)=>a+(d.p||0),0),inc=121300,lab=totH*rate*1.04;
- const k=all?[['Hours worked',totH.toLocaleString(),'hours'],['Pieces',S.got.pieces?totP.toLocaleString():null,'pieces'],['Labor $',pay?money(lab):null,'labor'],['Total labor % of sales',pay?(lab/inc*100).toFixed(1)+'%':null,'total']]:[['Departments',D2.map(d=>d.n).join(', ')],['Hours worked',totH.toLocaleString(),'hours'],['Labor $',pay?money(lab):(me.pay?null:'Hidden by owner'),pay?'labor':'']];
+ const k=all?[['Hours worked',totH.toLocaleString(),'hours'],['Pieces',S.got.pieces?totP.toLocaleString():null,'pieces'],['Plant pieces / labor hr',S.got.pieces?(D.filter(d=>d.p).reduce((a,d)=>a+d.p,0)/D.filter(d=>d.p).reduce((a,d)=>a+d.h,0)).toFixed(1)+' <span class="note" style="font-size:14px">goal '+$('gh').value+'</span>':null,'plantpplh'],['Overtime this week','18.5 hrs <span class="note" style="font-size:14px">3 people over 40</span>','ot'],['Labor $',pay?money(lab):null,'labor'],['Total labor % of sales',pay?(lab/inc*100).toFixed(1)+'%':null,'total']]:[['Departments',D2.map(d=>d.n).join(', ')],['Hours worked',totH.toLocaleString(),'hours'],['Labor $',pay?money(lab):(me.pay?null:'Hidden by owner'),pay?'labor':'']];
  $('kpis').innerHTML=k.map(([l,v,s])=>`<div class="card"><div class="note">${l}</div><div class="big ${v?'':'nc'}" style="${v?'':'font-size:22px'}">${v??'Not connected'}</div>${v&&s?src(s):''}${v?'':'<div class="note">Upload a payroll CSV or type pay rates in Setup</div>'}</div>`).join('');
  $('bars').innerHTML=D2.map(d=>{const pct=d.h*rate/d.s*100;return `<div style="margin:12px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${d.n}</b><span>${pay?`<span class="${pct<=d.g?'ok':'bad'}">${pct.toFixed(1)}%</span> · goal ${d.g}%<br>${src('pct',d.n)}`:hid}</span></div>${pay?`<div class="bar"><i style="width:${Math.min(pct/20*100,100)}%"></i><b style="left:${d.g/20*100}%"></b></div>`:''}</div>`}).join('');
  $('dt').innerHTML=D2.map(d=>`<tr><td>${d.n}</td><td>${d.h}<br>${src('hours')}</td><td>${pay?money(d.h*rate):hid}</td><td>${money(d.s)}<br>${src('sales',d.n)}</td><td>${pay?(d.h*rate/d.s*100).toFixed(1)+'%':hid}</td><td>${d.p?(d.p/d.h).toFixed(1)+'<br>'+src('pph'):'<span class="nc">Not measured</span>'}</td></tr>`).join('')}
