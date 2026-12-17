@@ -410,10 +410,11 @@ $('v-dash').addEventListener('click',e=>{if(e.target.id==='srcx'){$('srcbox').cl
 
 $('pullnow').onclick=async()=>{if(!S.demo&&sb&&S.company){if(S.role!=='owner'){$('pmsg').textContent='Only the owner can pull.';return}
   $('pmsg').textContent='Spinning up your numbers… this can take a minute.';wheelStart();$('pullnow').disabled=true;const t0=Date.now();const {data,error}=await sb.functions.invoke('pos-pull',{body:{company_id:S.company.id}});await new Promise(r=>setTimeout(r,Math.max(0,1500-(Date.now()-t0))));
+  if(data?.cooldown){$('wheel').classList.remove('spin');$('wheel').classList.add('hide');pullCooldown(data.wait_seconds);$('pmsg').textContent=data.error;return}
   if(error||data?.error){let m=data?.error||error.message;try{const j=await error.context.json();m=j.error||m}catch(e){}await wheelLand('Wrinkle!');$('pullnow').disabled=false;$('pmsg').textContent='Wrinkle! Pull failed: '+m;return}
-  await wheelLand(data.errors.length?'Wrinkle!':'Fresh press!');$('pullnow').disabled=false;
+  await wheelLand(data.errors.length?'Wrinkle!':'Fresh press!');pullCooldown(300);
   const t=new Date();$('pmsg').innerHTML=`Fresh off the press: week of ${esc(data.week.start)} · ${t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}<br>${data.done.map(esc).join('<br>')}${data.errors.length?'<br><span class="bad">'+data.errors.map(esc).join('<br>')+'</span>':''}${data.newPeople.length?`<br><b>New people:</b> ${data.newPeople.map(esc).join(', ')} (add their rates on People and pay)`:''}${data.unmapped.length?`<br><b>Labor codes with no department:</b> ${data.unmapped.map(esc).join(', ')} (add them in Setup)`:''}`;return}
-$('pullnow').disabled=true;$('pmsg').textContent='Spinning up your numbers…';wheelStart();await new Promise(r=>setTimeout(r,1500));await wheelLand('Fresh press!');$('pullnow').disabled=false;const t=new Date();$('pmsg').textContent=`Fresh off the press! (Demo: sample numbers, nothing pulled) · ${t.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`};
+$('pullnow').disabled=true;$('pmsg').textContent='Spinning up your numbers…';wheelStart();await new Promise(r=>setTimeout(r,1500));await wheelLand('Fresh press!');pullCooldown(30);const t=new Date();$('pmsg').textContent=`Fresh off the press! (Demo: sample numbers, nothing pulled) · ${t.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`};
 $('sched').onchange=()=>{const v=$('sched').value;$('pmsg').textContent=v==='manual'?'Automatic pulls off. Use Pull now.':'Schedule saved: '+$('sched').selectedOptions[0].text};
 
 const PDEPTS=['Laundry','Dry Press','Counter','Routes'];
@@ -617,7 +618,8 @@ const WSEG=['Fresh press!','Hours','No starch','Sales','Pressed','Pieces','Wrink
   g+=`<path d="M0 0L${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z" fill="${cols[ci]}" stroke="#fff" stroke-width="2"/><text transform="rotate(${mid-90}) translate(68 0)" text-anchor="middle" dominant-baseline="middle" font-family="Inter,sans-serif" font-size="${t.length>11?8:9.5}" font-weight="700" fill="${tx[ci]}">${esc(t)}</text>`});
  g+=`<circle r="${r}" fill="none" stroke="#203b31" stroke-width="4"/>`;for(let k=0;k<n*2;k++){const a=k*Math.PI/n-Math.PI/2;g+=`<circle cx="${(r-5)*Math.cos(a)}" cy="${(r-5)*Math.sin(a)}" r="2.2" fill="#f6ecef"/>`}
  $('wsvg').innerHTML=g})();
-let wAngle=0;
+let wAngle=0,cdT=null;
+function pullCooldown(sec){const b=$('pullnow');clearInterval(cdT);let left=Math.max(0,Math.round(sec));const tick=()=>{if(left<=0){clearInterval(cdT);b.disabled=false;b.textContent='Pull now';return}b.disabled=true;b.textContent=`Next pull in ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;left--};tick();cdT=setInterval(tick,1000)}
 function wheelStart(){const w=$('wheel');w.classList.remove('hide');const sv=$('wsvg');sv.style.transition='none';sv.style.transform='';w.classList.add('spin')}
 function wheelLand(label){return new Promise(res=>{const w=$('wheel'),sv=$('wsvg');const m=getComputedStyle(sv).transform;let cur=0;if(m&&m!=='none'){const v=m.match(/matrix\(([^)]+)\)/);if(v){const [a,b]=v[1].split(',').map(Number);cur=Math.atan2(b,a)*180/Math.PI}}
  w.classList.remove('spin');sv.style.transition='none';sv.style.transform=`rotate(${cur}deg)`;void sv.getBoundingClientRect();

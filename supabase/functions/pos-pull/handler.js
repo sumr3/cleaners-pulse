@@ -1,6 +1,7 @@
 /* ---- Clean Pulse server pull: POS -> database. Read-only toward the POS. ---- */
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+const COOLDOWN_MS = 5 * 60 * 1000;
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const reply = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 const addDays = (ymd, n) => { const d = new Date(ymd + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -43,6 +44,12 @@ async function testCompany(admin, cid) {
 }
 
 async function pullCompany(admin, cid, weekStart) {
+  // Cooldown: one pull every 5 minutes per company, so nobody burns through POS API calls.
+  const { data: last } = await admin.from('pull_log').select('run_at').eq('company_id', cid).order('run_at', { ascending: false }).limit(1).maybeSingle();
+  if (last) {
+    const wait = Math.ceil((Date.parse(last.run_at) + COOLDOWN_MS - Date.now()) / 1000);
+    if (wait > 0) return { cooldown: true, wait_seconds: wait, error: `Fresh numbers are still drying. Try again in ${Math.ceil(wait / 60)} min.` };
+  }
   const { data: co, error: ce } = await admin.from('companies').select('time_zone,week_starts_on,settings').eq('id', cid).single();
   if (ce) throw new Error('Company not found.');
   const settings = co.settings || {};
