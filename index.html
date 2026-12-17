@@ -126,7 +126,7 @@ nav button[aria-current=true]{background:light-dark(#fbf9f2,#2f4539)!important;b
 <header><div class="top"><span class="brand"><span class="mark" aria-hidden="true">CP</span><span class="bt">Cleaner's Pulse</span></span><button type="button" id="menu" aria-expanded="false" aria-controls="nav">Menu</button></div>
 <nav id="nav" aria-label="Main"></nav></header>
 <div class="topbar"><div class="tbl"><span class="brand tbb">Cleaner's Pulse</span><span class="tag">Prototype · sample data</span></div>
-<div class="who"><span>Signed in as <b id="who"></b> · <span id="whoco">Sample Cleaners · Owner</span></span><button type="button" id="out">Sign out</button></div></div>
+<div class="who"><span>Signed in as <b id="who"></b> · <span id="whoco">Sample Cleaners · Owner</span></span><button type="button" id="rep">Report a problem</button><button type="button" id="out">Sign out</button></div></div>
 
 <main>
 <section id="v-signin">
@@ -147,6 +147,20 @@ nav button[aria-current=true]{background:light-dark(#fbf9f2,#2f4539)!important;b
  <form class="card" id="newco" style="max-width:520px"><label for="nco">Company name</label><input id="nco" required placeholder="Your company name">
   <label for="ntz">Time zone</label><select id="ntz"><option value="America/Chicago">Central</option><option value="America/New_York">Eastern</option><option value="America/Denver">Mountain</option><option value="America/Los_Angeles">Pacific</option></select>
   <div class="row"><button class="p" type="submit">Create my company</button><span class="note" id="ncmsg"></span></div></form>
+</section>
+<section id="v-help" class="hide">
+ <h2>Help</h2><p class="note">Quick answers. Still stuck? Click <b>Report a problem</b> at the top.</p>
+ <details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Where does a number come from?</summary><p style="margin:8px 0 0">Click any underlined number. A panel shows how it's figured, the exact math with your numbers, and which SMRT report or upload it came from.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Why does it say Not connected?</summary><p style="margin:8px 0 0">That number needs data you haven't connected yet, usually pay rates (upload a payroll CSV or type rates in Setup) or a SMRT report (Connect SMRT). Missing data is never shown as $0.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">How is labor % figured?</summary><p style="margin:8px 0 0">Labor $ ÷ sales × 100. Labor $ is gross wages only, no employer taxes, and includes PTO, holiday and bonus pay. Production departments use assembled sales. Counter, routes and total labor use incoming sales (by drop-off date). Each store's counter labor is compared to that store's incoming sales.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">How is overtime charged?</summary><p style="margin:8px 0 0">Once someone passes 40 hours in the pay week, the rest of that shift and every later shift is overtime, charged to the task they were clocked into. Overtime is paid at 1.5×.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Why don't the hours match payroll?</summary><p style="margin:8px 0 0">Hours come from approved SMRT time cards. If a time card was edited after the pull, press Pull now on Connect SMRT. The hours check compares task hours to payroll hours person by person.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">I don't have WesVic. What changes?</summary><p style="margin:8px 0 0">Hours, pay, labor % and pieces per labor hour by department all still work from SMRT. Only per-person pressing speed needs a station counter like WesVic, and it shows as Not measured instead of a guess.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">How often does it pull from SMRT?</summary><p style="margin:8px 0 0">Your choice on Connect SMRT: weekly after payroll closes, daily, monthly, or off with a Pull now button.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">What can managers see?</summary><p style="margin:8px 0 0">Only the departments you give them on the Team page. Pay is hidden unless you turn it on for them. They never see the SMRT key, billing, Setup or other departments.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Is my data private?</summary><p style="margin:8px 0 0">Yes. Your data is locked to your company. Your SMRT API key is stored encrypted and can't be viewed by anyone, including you, after it's saved. Only the scheduled pull can use it.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Something looks wrong. What do I do?</summary><p style="margin:8px 0 0">Click Report a problem at the top of any page. It sends your note, the page and the pay week. It never sends pay or employee data.</p></details>
+</section>
+<section id="v-report" class="hide">
+ <h2>Report a problem</h2>
+ <form class="card" id="repf" style="max-width:640px">
+  <label for="rk">This is a</label><select id="rk"><option value="problem">Problem</option><option value="suggestion">Suggestion</option><option value="question">Question</option></select>
+  <label for="rm">What happened, or what would help?</label><textarea id="rm" rows="6" style="width:100%;border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit" placeholder="Example: Main St labor % looks too high for the week of Dec 7"></textarea>
+  <p class="note" id="rctx"></p>
+  <div class="row"><button class="p" type="submit">Send</button><button type="button" id="rcancel">Cancel</button><span class="note" id="rmsg"></span></div>
+  <p class="note">Sends your note, the page you were on and the pay week. Never pay or employee data.</p>
+ </form>
 </section>
 <section id="v-setup" class="hide">
  <h2>Owner setup</h2><p class="note">Fill this in once. Every report reads these settings.</p>
@@ -409,6 +423,7 @@ const ICON={
  payroll:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>',
  ifthen:'<path d="M4 7h11M15 3l4 4-4 4M20 17H9M9 13l-4 4 4 4"/>',
  team:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+ help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/>',
  bill:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>'};
 const ico=k=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]||''}</svg>`;
 
@@ -425,10 +440,20 @@ $('stb').addEventListener('click',e=>{const c=e.target.closest('[data-st]');if(!
   pct:[[`Labor $ ${money(r.w)} ÷ incoming sales ${money(r.sales)} × 100`,`Goal ${$('gc').value}% (Setup → Goals)`],['TOOLKIT - Hours by Labor Code Weekly','Payroll CSV or rates in Setup',src],(r.w/r.sales*100).toFixed(1)+'%']}[k];
  $('srcbox').innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3>Where this number comes from</h3><button type="button" id="srcx">Close</button></div><dl><dt>Number</dt><dd>${esc(r.n)}</dd><dt>How it's figured</dt><dd>${L[0].map(esc).join('<br>')}</dd><dt>Result</dt><dd><b>${esc(L[2])}</b></dd><dt>Comes from</dt><dd>${L[1].map(esc).join('<br>')}</dd></dl>`;$('srcbox').classList.remove('hide');$('srcbox').scrollIntoView({block:'nearest'})});
 $('dw').innerHTML=WEEKS.map(w=>`<option value="${w[0]}">${w[1]}</option>`).join('');$('dw').onchange=()=>dash();
-const views=[['signin','Sign in'],['newco','New company'],['dash','Dashboard'],['payroll','Weekly Payroll'],['ifthen','If/Then'],['upload','Upload data'],['smrt','Connect SMRT'],['team','Team'],['bill','Subscription'],['setup','Setup']];
+
+let lastView='dash';
+$('rep').onclick=()=>{const pg=(views.find(x=>x[0]===S.view)||[0,'Dashboard'])[1];lastView=S.view;const wk=$('dw')?.selectedOptions[0]?.text||'';
+ $('rctx').textContent='Page: '+pg+(wk?' · Pay week: '+wk:'');$('rmsg').textContent='';go('report')};
+$('rcancel').onclick=()=>go(lastView||'dash');
+$('repf').onsubmit=async e=>{e.preventDefault();const m=$('rm').value.trim();if(m.length<3){$('rmsg').textContent='Add a short note first.';return}
+ if(S.demo||!sb){$('rmsg').textContent='Demo: not sent. Sign in to send reports.';return}
+ const pg=(views.find(x=>x[0]===lastView)||[0,''])[1];const wk=$('dw')?.selectedOptions[0]?.text||'';
+ $('rmsg').textContent='Sending…';const {error}=await sb.from('feedback').insert({company_id:S.company?.id||null,kind:$('rk').value,page:pg,pay_week:wk,message:m});
+ if(error){$('rmsg').textContent='Could not send: '+error.message;return}$('rm').value='';$('rmsg').textContent='Sent. Thank you!'};
+const views=[['signin','Sign in'],['newco','New company'],['dash','Dashboard'],['payroll','Weekly Payroll'],['ifthen','If/Then'],['upload','Upload data'],['smrt','Connect SMRT'],['team','Team'],['bill','Subscription'],['help','Help'],['setup','Setup'],['report','Report a problem']];
 
 function go(v){if(!S.user&&v!=='signin')v='signin';if(S.user&&!S.demo&&!S.company&&v!=='signin')v='newco';S.view=v;views.forEach(([k])=>$('v-'+k).classList.toggle('hide',k!==v));
- document.body.classList.toggle('out',!S.user||v==='newco');$('nav').innerHTML=views.filter(([k])=>k!=='signin'&&k!=='newco').map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${ico(k)}<span>${l}</span></button>`).join('');if(v==='dash')dash();if(v==='setup')setup();if(v==='smrt')smrt();if(v==='team')team();if(v==='payroll')payroll();if(v==='ifthen'&&!IF)ifLoad()}
+ document.body.classList.toggle('out',!S.user||v==='newco');$('nav').innerHTML=views.filter(([k])=>k!=='signin'&&k!=='newco'&&k!=='report').map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${ico(k)}<span>${l}</span></button>`).join('');if(v==='dash')dash();if(v==='setup')setup();if(v==='smrt')smrt();if(v==='team')team();if(v==='payroll')payroll();if(v==='ifthen'&&!IF)ifLoad()}
 $('menu').onclick=()=>{const o=$('nav').classList.toggle('open');$('menu').setAttribute('aria-expanded',o)};
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b){go(b.dataset.v);$('nav').classList.remove('open');$('menu').setAttribute('aria-expanded','false')}};
 const SB_URL='https://pdghkataxjrrufqoofcz.supabase.co',SB_KEY='sb_publishable_7wy6HRKe-beIFaG53KT04g_wAOVHHHE';
