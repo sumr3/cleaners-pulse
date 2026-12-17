@@ -1,6 +1,0 @@
-/supabase/functions/pos-pull/index.ts
-  Access-Control-Allow-Origin: https://supabase.com
-  Content-Type: text/plain; charset=utf-8
-/supabase/migrations/*
-  Access-Control-Allow-Origin: https://supabase.com
-  Content-Type: text/plain; charset=utf-8
