@@ -145,6 +145,7 @@ nav button[aria-current=true] svg{opacity:1}
 .swipe{font-size:12px;color:var(--mute);margin:0 0 6px;text-align:right}
 }
 @media(min-width:900px){.swipe{display:none}}
+table.ppl input{width:auto}table.ppl td{white-space:nowrap}.btnlike{border:1px solid var(--line);border-radius:8px;padding:0 12px;min-height:36px;font-size:14px;background:var(--card)}
 .hide{display:none}
 @media(min-width:900px){.hero{grid-template-columns:1.1fr .9fr}}
 </style>
@@ -261,6 +262,15 @@ nav button[aria-current=true] svg{opacity:1}
  <div class="card"><h3>Actual vs what-if</h3><div class="scroll"><table><thead><tr><th>Department</th><th>Actual $</th><th>What-if $</th><th>Change</th><th>Actual %</th><th>What-if %</th></tr></thead><tbody id="iwSum"></tbody></table></div></div>
  <div class="card" style="margin-top:14px"><h3>People</h3><div class="scroll"><table class="ptab"><thead id="iwHead"></thead><tbody id="iwBody"></tbody></table></div>
   <div class="row"><input id="iname" placeholder="New person name" style="max-width:220px"><input id="irate" type="number" placeholder="Hourly rate" style="max-width:140px"><button type="button" id="iadd">Add person</button></div></div>
+</section>
+<section id="v-people" class="hide">
+ <h2>People and pay rates</h2>
+ <p class="note">Each person's <b>SMRT name</b> must match how they show up on the SMRT time clock (for example "Jane D"). Rates turn hours into labor $: regular hours × rate, overtime × rate × 1.5. Salaried people count their weekly salary in their home department.</p>
+ <div class="row" style="margin:10px 0;flex-wrap:wrap;gap:8px"><button type="button" id="padd">Add person</button><label class="btnlike" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">Upload payroll CSV<input id="pfile" type="file" accept=".csv,text/csv" style="display:none"></label><label style="display:inline-flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" id="pinact" style="width:18px;min-height:18px"> Show inactive</label></div>
+ <div id="pmap" class="card hide" style="margin-bottom:12px"><h3>Match your payroll columns</h3><p class="note" id="pmapnote"></p><div class="scroll"><table><thead><tr><th>We need</th><th>Your column</th></tr></thead><tbody id="pmaprows"></tbody></table></div><div class="row"><button class="p" type="button" id="pimp">Add to list</button><button type="button" id="pcancel">Cancel</button><span id="pimpmsg" class="note"></span></div><p class="note">The file is read in your browser. Only the columns you match are kept; nothing else in the file is saved.</p></div>
+ <div class="card"><div class="scroll"><table class="ptab ppl"><thead><tr><th>SMRT name</th><th>Full name</th><th>Pay type</th><th>Rate $/hr</th><th>Weekly salary</th><th>Home department</th><th>Active</th><th>Skip clock-ins</th><th>Leave out of pieces/hr</th><th></th></tr></thead><tbody id="pbody"></tbody></table></div>
+ <div class="row" style="margin-top:12px"><button class="p" type="button" id="psave">Save changes</button><span id="pmsg" class="note" role="status"></span></div></div>
+ <details style="margin-top:12px"><summary>What the checkboxes mean</summary><ul class="note"><li><b>Skip clock-ins:</b> their time punches are ignored (for example an owner who clocks in but isn't paid hourly).</li><li><b>Leave out of pieces/hr:</b> their hours don't count against plant pieces per labor hour (for example a maintenance tech).</li><li><b>Active:</b> turn off when someone leaves. Their past weeks stay; they just stop showing up here.</li></ul></details>
 </section>
 <section id="v-team" class="hide">
  <h2>Team</h2><p>Invite department managers. Each manager signs in with their own email and sees only the departments you pick.</p>
@@ -447,6 +457,7 @@ const ICON={
  dash:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
  payroll:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>',
  ifthen:'<path d="M4 7h11M15 3l4 4-4 4M20 17H9M9 13l-4 4 4 4"/>',
+ people:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/><path d="M16 4.5l1.5 1.5 3-3"/>',
  team:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
  help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/>',
  bill:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>'};
@@ -475,10 +486,10 @@ $('repf').onsubmit=async e=>{e.preventDefault();const m=$('rm').value.trim();if(
  const pg=(views.find(x=>x[0]===lastView)||[0,''])[1];const wk=$('dw')?.selectedOptions[0]?.text||'';
  $('rmsg').textContent='Sending…';const {error}=await sb.from('feedback').insert({company_id:S.company?.id||null,kind:$('rk').value,page:pg,pay_week:wk,message:m});
  if(error){$('rmsg').textContent='Could not send: '+error.message;return}$('rm').value='';$('rmsg').textContent='Sent. Thank you!'};
-const views=[['signin','Sign in'],['newco','New company'],['dash','Dashboard'],['payroll','Weekly Payroll'],['ifthen','If/Then'],['upload','Upload data'],['smrt','Connect SMRT'],['team','Team'],['bill','Subscription'],['help','Help'],['setup','Setup'],['report','Report a problem']];
+const views=[['signin','Sign in'],['newco','New company'],['dash','Dashboard'],['payroll','Weekly Payroll'],['ifthen','If/Then'],['people','People and pay'],['upload','Upload data'],['smrt','Connect SMRT'],['team','Team'],['bill','Subscription'],['help','Help'],['setup','Setup'],['report','Report a problem']];
 
 function go(v){if(!S.user&&v!=='signin')v='signin';if(S.user&&!S.demo&&!S.company&&v!=='signin')v='newco';S.view=v;views.forEach(([k])=>$('v-'+k).classList.toggle('hide',k!==v));
- document.body.classList.toggle('out',!S.user||v==='newco');$('nav').innerHTML=views.filter(([k])=>k!=='signin'&&k!=='newco'&&k!=='report').map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${ico(k)}<span>${l}</span></button>`).join('');if(v==='dash')dash();if(v==='setup')setup();if(v==='smrt')smrt();if(v==='team')team();if(v==='payroll')payroll();if(v==='ifthen'&&!IF)ifLoad()}
+ document.body.classList.toggle('out',!S.user||v==='newco');$('nav').innerHTML=views.filter(([k])=>k!=='signin'&&k!=='newco'&&k!=='report').map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${ico(k)}<span>${l}</span></button>`).join('');if(v==='dash')dash();if(v==='setup')setup();if(v==='smrt')smrt();if(v==='team')team();if(v==='payroll')payroll();if(v==='ifthen'&&!IF)ifLoad();if(v==='people')pLoad()}
 $('menu').onclick=()=>{const o=$('nav').classList.toggle('open');$('menu').setAttribute('aria-expanded',o)};
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b){go(b.dataset.v);$('nav').classList.remove('open');$('menu').setAttribute('aria-expanded','false')}};
 const SB_URL='https://pdghkataxjrrufqoofcz.supabase.co',SB_KEY='sb_publishable_7wy6HRKe-beIFaG53KT04g_wAOVHHHE';
@@ -555,9 +566,60 @@ $('sub').onclick=()=>{S.sub=!S.sub;$('bst').textContent=S.sub?'Active (test mode
 const d=new Date();$('uw').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 document.querySelectorAll('.brand').forEach(b=>{b.style.cursor='pointer';b.title='Dashboard';b.setAttribute('role','link');b.tabIndex=0;b.onclick=()=>{if(S.user)go('dash')};b.onkeydown=e=>{if(e.key==='Enter'&&S.user)go('dash')}});
 go('signin');
+/* People and pay rates */
+let PP=null,PDEL=[];
+const deptNames=()=>S.demo?PDEPTS:(S.depts||[]).map(d=>d.n);
+function csvRows(t){const R=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=ch}else if(ch=='"')q=true;else if(ch==','){row.push(f);f=''}else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&t[i+1]=='\n')i++;row.push(f);f='';if(row.some(x=>x.trim()))R.push(row);row=[]}else f+=ch}row.push(f);if(row.some(x=>x.trim()))R.push(row);return R}
+function pFromDemo(){return BASE.map(p=>({name:p.n,full_name:'',pay_type:p.t,rate:p.t==='Salary'?null:p.r,weekly_salary:p.t==='Salary'?p.r:null,home_dept:p.home||homeOf({...p,h:Object.fromEntries(PDEPTS.map(d=>[d,p.h[d]||[0,0]]))}),active:true,ignore_clock_ins:false,exclude_from_pplh:false,_orig:p.n}))}
+async function pLoad(){PDEL=[];$('pmsg').textContent='';const own=S.demo||S.role==='owner';$('padd').disabled=!own;$('psave').classList.toggle('hide',!own);
+ if(S.demo||!sb||!S.company){if(!PP)PP=pFromDemo();pDraw();return}
+ $('pmsg').textContent='Loading…';const {data,error}=await sb.from('people').select('*').eq('company_id',S.company.id).order('name');
+ if(error){$('pmsg').textContent='Could not load: '+error.message;return}PP=data.map(r=>({...r,_orig:r.name}));$('pmsg').textContent=PP.length?'':'No one yet. Add people or upload a payroll CSV.';pDraw()}
+function pDraw(){const own=S.demo||S.role==='owner',showIn=$('pinact').checked,dn=deptNames(),dis=own?'':'disabled';
+ const sel=(i,k,v,opts,lab)=>`<select data-i="${i}" data-k="${k}" aria-label="${lab}" ${dis}>${opts.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+ const tx=(i,k,v,lab,w,type='text')=>`<input type="${type}" ${type==='number'?'step="0.01" min="0" inputmode="decimal"':''} data-i="${i}" data-k="${k}" value="${v==null?'':esc(String(v))}" aria-label="${lab}" style="width:${w}px;text-align:left" ${dis}>`;
+ const cb=(i,k,v,lab)=>`<input type="checkbox" data-i="${i}" data-k="${k}" ${v?'checked':''} aria-label="${lab}" style="width:20px;min-height:20px" ${dis}>`;
+ $('pbody').innerHTML=PP.map((p,i)=>(!showIn&&!p.active&&p._orig)?'':`<tr style="${p.active?'':'opacity:.5'}"><td>${tx(i,'name',p.name,'SMRT name',110)}</td><td>${tx(i,'full_name',p.full_name,'Full name',140)}</td><td>${sel(i,'pay_type',p.pay_type,['Hourly','Salary','Temp'],'Pay type')}</td><td>${p.pay_type==='Salary'?'':tx(i,'rate',p.rate,'Hourly rate',80,'number')}</td><td>${p.pay_type==='Salary'?tx(i,'weekly_salary',p.weekly_salary,'Weekly salary',90,'number'):''}</td><td>${sel(i,'home_dept',p.home_dept||'',['',...dn.includes(p.home_dept)||!p.home_dept?dn:[...dn,p.home_dept]],'Home department')}</td><td>${cb(i,'active',p.active,'Active')}</td><td>${cb(i,'ignore_clock_ins',p.ignore_clock_ins,'Skip clock-ins')}</td><td>${cb(i,'exclude_from_pplh',p.exclude_from_pplh,'Leave out of pieces per hour')}</td><td>${own&&!p._orig?`<button type="button" data-del="${i}" aria-label="Remove row">Remove</button>`:''}</td></tr>`).join('')||'<tr><td colspan="10" class="note">No one to show.</td></tr>'}
+$('pbody').oninput=$('pbody').onchange=e=>{const t=e.target,i=+t.dataset.i,k=t.dataset.k;if(!k||!PP[i])return;const p=PP[i];
+ p[k]=t.type==='checkbox'?t.checked:(t.type==='number'?(t.value===''?null:+t.value):t.value);if(k==='home_dept'&&p[k]==='')p[k]=null;p._dirty=true;if(e.type==='change'&&(k==='pay_type'||k==='active'))pDraw()};
+$('pbody').onclick=e=>{const b=e.target.closest('[data-del]');if(b){PP.splice(+b.dataset.del,1);pDraw()}};
+$('pinact').onchange=pDraw;
+$('padd').onclick=()=>{PP.unshift({name:'',full_name:'',pay_type:'Hourly',rate:null,weekly_salary:null,home_dept:null,active:true,ignore_clock_ins:false,exclude_from_pplh:false,_dirty:true});pDraw();$('pbody').querySelector('input').focus()};
+function pCheck(){const seen={},err=[];PP.forEach(p=>{const n=(p.name||'').trim();if(!n){err.push('Every row needs an SMRT name.');return}const k=n.toLowerCase();if(seen[k])err.push(`"${n}" is listed twice.`);seen[k]=1;
+ if(p.active&&p.pay_type!=='Salary'&&!(p.rate>0))err.push(`${n}: add an hourly rate.`);if(p.active&&p.pay_type==='Salary'&&!(p.weekly_salary>0))err.push(`${n}: add a weekly salary.`);if(p.rate>200)err.push(`${n}: $${p.rate}/hr looks too high. Check it.`)});return [...new Set(err)]}
+$('psave').onclick=async()=>{const err=pCheck();if(err.length){$('pmsg').innerHTML='<span class="bad">'+err.slice(0,4).map(esc).join(' ')+'</span>';return}
+ if(S.demo||!sb||!S.company){PP.forEach(p=>delete p._dirty);$('pmsg').textContent='Demo: changes stay on this screen only.';return}
+ const ch=PP.filter(p=>p._dirty);if(!ch.length){$('pmsg').textContent='No changes to save.';return}
+ const ren=ch.filter(p=>p._orig&&p._orig!==p.name.trim());
+ $('pmsg').textContent='Saving…';
+ for(const p of ren){const r=await sb.from('people').update({name:p.name.trim()}).eq('company_id',S.company.id).eq('name',p._orig);if(r.error){$('pmsg').textContent='Could not rename '+p._orig+': '+r.error.message;return}p._orig=p.name.trim()}
+ const rows=ch.map(p=>({company_id:S.company.id,name:p.name.trim(),full_name:(p.full_name||'').trim()||null,pay_type:p.pay_type,rate:p.pay_type==='Salary'?null:p.rate,weekly_salary:p.pay_type==='Salary'?p.weekly_salary:null,home_dept:p.home_dept||null,active:!!p.active,ignore_clock_ins:!!p.ignore_clock_ins,exclude_from_pplh:!!p.exclude_from_pplh}));
+ const {error}=await sb.from('people').upsert(rows,{onConflict:'company_id,name'});if(error){$('pmsg').textContent='Could not save: '+error.message;return}
+ $('pmsg').textContent=`Saved ${rows.length} ${rows.length===1?'person':'people'}.`;pLoad().then(()=>$('pmsg').textContent=`Saved ${rows.length} ${rows.length===1?'person':'people'}.`)};
+/* payroll CSV → people */
+const PNEED={name:'Employee name',pay_type:'Pay type',rate:'Hourly rate',weekly_salary:'Weekly salary (optional)',home_dept:'Department (optional)'};
+const PGUESS={name:/^(employee|employee name|name|full name|worker|team member|employee full name)$/i,pay_type:/pay ?type|type|flsa|compensation type/i,rate:/(hourly )?rate|pay rate|wage|hourly/i,weekly_salary:/salary|annual/i,home_dept:/dept|department|location|job/i};
+let PCSV=null,PM={};
+$('pfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(t=>{const R=csvRows(t);if(R.length<2){$('pmsg').textContent='That file has no rows.';return}
+ PCSV={h:R[0].map(x=>x.trim()),rows:R.slice(1)};PM={};const used=new Set();Object.keys(PNEED).forEach(k=>{const c=PCSV.h.find(h=>!used.has(h)&&PGUESS[k].test(h));if(c){PM[k]=c;used.add(c)}});pMap()})};
+function pMap(){$('pmap').classList.remove('hide');$('pmapnote').textContent=`${PCSV.rows.length} rows, ${PCSV.h.length} columns. Check the matches.`;
+ $('pmaprows').innerHTML=Object.entries(PNEED).map(([k,l])=>`<tr><td>${l}</td><td><select data-pk="${k}" aria-label="Column for ${l}"><option value="">— none —</option>${PCSV.h.map(h=>`<option ${PM[k]===h?'selected':''}>${esc(h)}</option>`).join('')}</select></td></tr>`).join('')}
+$('pmaprows').onchange=e=>{PM[e.target.dataset.pk]=e.target.value||undefined};
+$('pcancel').onclick=()=>{$('pmap').classList.add('hide');PCSV=null};
+$('pimp').onclick=()=>{if(!PM.name||!(PM.rate||PM.weekly_salary)){$('pimpmsg').textContent='Match at least the name and a rate or salary column.';return}
+ const ix=k=>PM[k]?PCSV.h.indexOf(PM[k]):-1,num=v=>{const n=parseFloat(String(v||'').replace(/[$,\s]/g,''));return isNaN(n)?null:n};let add=0,upd=0;
+ PCSV.rows.forEach(r=>{const g=k=>ix(k)>=0?(r[ix(k)]||'').trim():'';let full=g('name');if(!full)return;
+  if(/,/.test(full)){const [l,f]=full.split(',').map(x=>x.trim());full=f+' '+l}const parts=full.split(/\s+/),short=parts[0]+(parts.length>1?' '+parts[parts.length-1][0]:'');
+  const pt=/sal|exempt/i.test(g('pay_type'))?'Salary':/temp|agency/i.test(g('pay_type'))?'Temp':(ix('weekly_salary')>=0&&num(g('weekly_salary'))&&!num(g('rate'))?'Salary':'Hourly');
+  let ws=num(g('weekly_salary'));if(ws&&ws>10000)ws=Math.round(ws/52*100)/100;
+  const ex=PP.find(p=>(p.full_name||'').toLowerCase()===full.toLowerCase()||p.name.toLowerCase()===short.toLowerCase());
+  const v={full_name:full,pay_type:pt,rate:pt==='Salary'?null:num(g('rate')),weekly_salary:pt==='Salary'?ws:null};if(g('home_dept'))v.home_dept=g('home_dept');
+  if(ex){Object.assign(ex,v,{_dirty:true});upd++}else{PP.push({name:short,active:true,ignore_clock_ins:false,exclude_from_pplh:false,home_dept:null,...v,_dirty:true});add++}});
+ $('pmap').classList.add('hide');PCSV=null;pDraw();$('pmsg').textContent=`${add} added, ${upd} updated from the file. Check the SMRT names, then press Save changes.`};
 }
 (function(){let t;function mark(){document.querySelectorAll('.scroll').forEach(w=>{const wide=w.scrollWidth>w.clientWidth+2;let h=w.previousElementSibling;const has=h&&h.classList.contains('swipe');if(wide&&!has){h=document.createElement('div');h.className='swipe';h.textContent='Swipe \u2192 for more';w.before(h)}else if(!wide&&has){h.remove()}})}
 function later(){clearTimeout(t);t=setTimeout(mark,120)}
 new MutationObserver(later).observe(document.querySelector('main')||document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});addEventListener('resize',later);later()})();
+
 </script>
 </body></html>
