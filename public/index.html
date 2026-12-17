@@ -278,7 +278,8 @@ body,main{color:var(--ink)}.note{color:var(--mute)}
  <div class="card" style="margin-top:14px"><h3>4. Stores</h3><div class="scroll"><table><thead><tr><th>Store</th><th>Type</th><th>Name in your POS</th></tr></thead><tbody id="stores"></tbody></table></div>
   <div class="row"><input id="ns" placeholder="New store name" style="max-width:280px"><button id="addS" type="button">Add store</button></div></div>
  <div class="card" style="margin-top:14px"><h3>5. Departments</h3><div class="scroll"><table><thead><tr><th>Department</th><th>POS labor codes</th><th>Measured by</th><th>Sales base</th></tr></thead><tbody id="depts"></tbody></table></div></div>
- <div class="row"><button class="p" id="saveSetup" type="button">Save setup</button><span id="saved" class="note"></span></div>
+ <div class="row"><button class="p" id="saveSetup" type="button">Save setup</button><button type="button" id="goldReset">Reset to the Golden Rules</button><span id="saved" class="note"></span></div>
+ <div id="goldAsk" class="card hide" style="margin-top:10px;border-color:var(--g)"><p style="margin:0">Put goals and rules back to <b>the Golden Rules</b>? Your stores, labor codes and people stay as they are.</p><div class="row"><button class="p" type="button" id="goldYes">Yes, reset</button><button type="button" id="goldNo">Cancel</button></div></div>
 </section>
 
 <section id="v-pos" class="hide">
@@ -651,7 +652,7 @@ $('saveSetup').onclick=async()=>{S.got.pay=$('pay').value==='typed'?true:S.got.p
  if(S.demo||!sb||!S.company){$('saved').textContent='Demo: settings apply on this screen only.';return}
  if(S.role!=='owner'){$('saved').textContent='Only the owner can change setup.';return}
  const tz=Object.keys(TZ).find(k=>TZ[k]===$('tz').value)||'America/Chicago';
- const settings={...(S.company.settings||{}),systems:{pos:$('posdata').value,pay:$('pay').value,wv:$('wv').value},goals:{prod:+$('gp').value,csr:+$('gc').value,pplh:+$('gh').value},stores:S.stores,depts:S.depts};
+ const settings={...(S.company.settings||{}),...(S.golden||{}),systems:{pos:$('posdata').value,pay:$('pay').value,wv:$('wv').value},goals:{prod:+$('gp').value,csr:+$('gc').value,pplh:+$('gh').value},stores:S.stores,depts:S.depts};
  $('saved').textContent='Saving…';const {error}=await sb.from('companies').update({name:$('co').value.trim(),time_zone:tz,week_starts_on:WK[$('wk').value],settings}).eq('id',S.company.id);
  if(error){$('saved').textContent='Could not save: '+error.message;return}S.company={...S.company,name:$('co').value.trim(),time_zone:tz,settings};$('whoco').textContent=S.company.name+' · Owner';$('saved').textContent='Saved. Reports now use these settings.'};
 const need={hours:['Employee','Labor code','Hours','Date'],pieces:['Department','Pieces','Date'],sales:['Store','Department','Sales','Date'],pay:['Employee','Regular hours','Overtime hours','Gross pay','Period end']};
@@ -725,6 +726,15 @@ const CP_DEFAULTS={defaultsVersion:1,otThreshold:40,otMultiplier:1.5,
  salesBase:{'Laundry':'assembled','Dry clean press':'assembled','Counter (CSR)':'incoming','Routes':'incoming'},
  productionDepts:['Laundry','Dry clean press'],routeLabel:'Routes',
  rules:{productionVsAssembled:true,counterRoutesVsIncoming:true,ptoAndBonusCountAsLabor:true,overtimeToLaborCodeAtHour40:true,grossWagesNoEmployerTax:true}};
+
+/* Reset to the Golden Rules: goals and rules only; stores, labor codes and people are kept. */
+$('goldReset').onclick=()=>$('goldAsk').classList.remove('hide');
+$('goldNo').onclick=()=>$('goldAsk').classList.add('hide');
+$('goldYes').onclick=()=>{const G=CP_DEFAULTS;$('gp').value=G.goals.prod;$('gc').value=G.goals.csr;$('gh').value=G.goals.pplh;
+ S.depts=S.depts.map(d=>{const g=G.depts.find(x=>x.n===d.n);return g?{...d,m:g.m,b:g.b,g:g.g}:d});
+ G.depts.forEach(g=>{if(!S.depts.some(d=>d.n===g.n))S.depts.push({...g})});
+ S.golden={otThreshold:G.otThreshold,otMultiplier:G.otMultiplier,salesBase:G.salesBase,productionDepts:G.productionDepts,rules:G.rules};
+ setup();$('goldAsk').classList.add('hide');$('saved').textContent='Golden Rules restored. Press Save setup to keep them.'};
 
 /* People and pay rates */
 let PP=null,PDEL=[];
