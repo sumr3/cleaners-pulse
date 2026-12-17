@@ -1,4 +1,4 @@
-# Cleaner's Pulse
+# Clean Pulse
 
 Weekly labor and production numbers for dry cleaners: hours, pieces, labor % and pieces per labor hour against goals, from SMRT (API or CSV) and any payroll system's CSV.
 
