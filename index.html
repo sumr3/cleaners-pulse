@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cleaner's Pulse — prototype</title>
+<meta name="claude:search" content="Cleaner's Pulse: a clickable prototype of a web app for dry cleaners. An owner signs in, fills in a setup form for stores, departments and goals, uploads CSV exports with automatic column matching, and sees a labor and productivity dashboard. Missing data shows as Not connected. Includes a test-mode subscription page.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf9f6,#141a18);--ink:light-dark(#22302b,#eef2ef);--mute:light-dark(#5e6e68,#a9b8b2);--line:light-dark(#e6e2dc,#2c3632);--card:light-dark(#f6efec,#1c2421);--g:#3f5a52;--lime:#f0dada;--coral:#b5727a;--ok:light-dark(#2f7a5a,#8fd4b3);--bad:light-dark(#b4412f,#ff8f7d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.05;margin:0}
+button,input,select{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.p{background:var(--coral);border-color:var(--coral);color:#fff;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+input,select{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--g);color:#fff}
+.top{max-width:1240px;margin:auto;padding:14px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.brand{font:600 21px Outfit;margin-right:auto}
+.tag{font-size:13px;background:var(--lime);color:var(--g);padding:3px 10px;border-radius:99px}
+nav{max-width:1240px;margin:auto;padding:0 20px 12px;display:flex;gap:6px;flex-wrap:wrap}
+nav button{background:transparent;color:#cfddd7;border-color:#5c7a70;min-height:40px}
+nav button[aria-current=true]{background:var(--lime);color:var(--g);border-color:var(--lime);font-weight:600}
+main{max-width:1240px;margin:auto;padding:28px 20px 60px}
+.note{font-size:13px;color:var(--mute)}
+.hero{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+label{display:block;font-size:14px;font-weight:500;margin:10px 0 4px}
+h2{font-size:clamp(28px,4vw,44px);margin-bottom:8px}
+h3{font-size:20px;margin:0 0 6px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);font-size:15px}
+th{font-size:13px;color:var(--mute);font-weight:600}
+.nc{color:var(--mute);font-style:italic}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:600}
+.pill{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;border:1px solid var(--line)}
+.on{background:var(--lime);color:var(--g);border-color:var(--lime)}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:26px;text-align:center}
+.bar{height:12px;background:var(--line);border-radius:6px;position:relative;margin-top:6px}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:6px;background:light-dark(#7fa48e,#9cc2ad)}
+.bar b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--coral)}
+.big{font:600 clamp(30px,4vw,42px) Outfit}
+.rep{margin-top:14px}.rep pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font:14px/1.5 ui-monospace,Menlo,monospace;max-height:220px;overflow:auto}
+.rep .hd{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.src{min-height:30px;padding:2px 0;border:0;background:none;color:var(--mute);font-size:13px;text-decoration:underline dotted;text-underline-offset:3px;text-align:left}
+.src:hover{color:var(--ink)}#srcbox{border-color:var(--coral)}#srcbox dl{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:6px 12px;margin:10px 0 0}#srcbox dt{color:var(--mute);font-size:14px}#srcbox dd{margin:0}
+.hide{display:none}
+@media(min-width:900px){.hero{grid-template-columns:1.1fr .9fr}}
+</style>
+<header><div class="top"><span class="brand">Cleaner's Pulse</span><span class="tag">Prototype · sample data</span><span class="tag" id="who">Not signed in</span></div>
+<nav id="nav"></nav></header>
+
+<main>
+<section id="v-signin">
+ <div class="hero">
+  <div><h2>Labor and production numbers for your plant, every week</h2>
+  <p>Sign in, tell it about your stores and departments, connect SMRT or upload CSV exports, and see labor % and pieces per hour against your goals. Anything you haven't connected shows as <b>Not connected</b>, never $0.</p>
+  <p class="note">Prototype: sign-in is simulated. No real accounts, data or payments.</p></div>
+  <form class="card" id="signin"><h3>Sign in</h3>
+   <label for="em">Email</label><input id="em" type="email" value="owner@samplecleaners.example" autocomplete="off">
+   <div class="row"><button class="p" type="submit">Send me a sign-in link</button></div>
+   <p class="note">The real app will email a one-time link (no password to remember).</p></form>
+ </div>
+</section>
+
+<section id="v-setup" class="hide">
+ <h2>Owner setup</h2><p class="note">Fill this in once. Every report reads these settings.</p>
+ <div class="grid">
+  <div class="card"><h3>1. Business</h3>
+   <label for="co">Company name</label><input id="co" value="Sample Cleaners">
+   <label for="tz">Time zone</label><select id="tz"><option>Central</option><option>Eastern</option><option>Mountain</option><option>Pacific</option></select>
+   <label for="wk">Pay week starts</label><select id="wk"><option>Monday</option><option>Sunday</option><option>Saturday</option></select></div>
+  <div class="card"><h3>2. Systems you use</h3>
+   <label for="smrt">SMRT data</label><select id="smrt"><option value="csv">Upload CSV exports</option><option value="api">Connect with API key</option></select>
+   <label for="pay">Payroll</label><select id="pay"><option value="csv">Upload payroll CSV (any system)</option><option value="typed">Type in pay rates</option><option value="none">None</option></select>
+   <label for="wv">Assembly system (WesVic etc.)</label><select id="wv"><option value="none">Don't have one</option><option value="csv">Upload CSV</option></select></div>
+  <div class="card"><h3>3. Goals</h3>
+   <label for="gp">Production labor % goal</label><input id="gp" type="number" value="18">
+   <label for="gc">Counter (CSR) labor % goal</label><input id="gc" type="number" value="14">
+   <label for="gh">Pieces per labor hour goal</label><input id="gh" type="number" value="25"></div>
+ </div>
+ <div class="card" style="margin-top:14px"><h3>4. Stores</h3><div class="scroll"><table><thead><tr><th>Store</th><th>Type</th><th>SMRT name</th></tr></thead><tbody id="stores"></tbody></table></div>
+  <div class="row"><input id="ns" placeholder="New store name" style="max-width:280px"><button id="addS" type="button">Add store</button></div></div>
+ <div class="card" style="margin-top:14px"><h3>5. Departments</h3><div class="scroll"><table><thead><tr><th>Department</th><th>SMRT labor codes</th><th>Measured by</th><th>Sales base</th></tr></thead><tbody id="depts"></tbody></table></div></div>
+ <div class="row"><button class="p" id="saveSetup" type="button">Save setup</button><span id="saved" class="note"></span></div>
+</section>
+
+<section id="v-smrt" class="hide">
+ <h2>Connect SMRT</h2>
+ <p>Build each report below in your SMRT account once. Copy the prompt into SMRT's AI assistant, save the report, then paste its API code here. Reports you skip show as <b>Not connected</b>.</p>
+ <div class="grid">
+  <div class="card"><h3>Your SMRT account</h3>
+   <label for="sdom">SMRT web address</label><input id="sdom" placeholder="yourcompany.smrtapp.com">
+   <label for="key">SMRT API key</label><input id="key" type="password" autocomplete="off" placeholder="Paste your key">
+   <p class="note">Stored encrypted. Only you and the toolkit's pull can read it. Never shown again after saving.</p></div>
+  <div class="card"><h3>Progress</h3><div class="big" id="sprog">0 of 0</div><p class="note">reports connected</p><div class="bar"><i id="sbar" style="width:0"></i></div></div>
+ </div>
+ <div id="reps"></div>
+ <div class="row"><button class="p" type="button" id="stest">Test connection</button><span id="smsg" class="note"></span></div>
+</section>
+<section id="v-upload" class="hide">
+ <h2>Upload data</h2><p class="note">Export a report from SMRT or your payroll system as CSV and drop it here. The file stays in your browser in this prototype.</p>
+ <div class="grid">
+  <div class="card"><label for="ut">What's in the file?</label><select id="ut"><option value="hours">Hours by labor code</option><option value="pieces">Pieces by department</option><option value="sales">Sales by store</option><option value="pay">Payroll</option></select>
+   <label for="uw">Week of</label><input id="uw" type="date"></div>
+  <div class="card drop"><p><b>Choose a CSV file</b></p><input id="file" type="file" accept=".csv,text/csv"><p class="note">Or <button type="button" id="sample">use a sample file</button></p></div>
+ </div>
+ <div id="map" class="card hide" style="margin-top:14px"><h3>Match your columns</h3>
+  <p class="note" id="mapnote"></p><div class="scroll"><table><thead><tr><th>We need</th><th>Your column</th><th>How matched</th></tr></thead><tbody id="maprows"></tbody></table></div>
+  <div class="row"><button type="button" id="ai">Match the rest with AI</button><button class="p" type="button" id="imp">Import this week</button><span id="impmsg" class="note"></span></div>
+  <p class="note">AI matching sends column names only, never names, pay or other values.</p></div>
+</section>
+
+<section id="v-dash" class="hide">
+ <div class="row" style="margin-top:0;justify-content:space-between"><h2 id="dtitle">This week</h2><div style="min-width:220px"><label for="va" style="margin-top:0">View as</label><select id="va"></select></div></div><p class="note">Sample numbers. Rows without an upload or connection say Not connected.</p>
+ <div id="srcbox" class="card hide" style="margin-bottom:14px" aria-live="polite"></div><div class="grid" id="kpis"></div>
+ <div class="card" style="margin-top:14px"><h3>Labor % by department vs goal</h3><div id="bars"></div></div>
+ <div class="card" style="margin-top:14px"><h3>Department detail</h3><div class="scroll"><table><thead><tr><th>Department</th><th>Hours</th><th>Labor $</th><th>Sales</th><th>Labor %</th><th>Pieces / hr</th></tr></thead><tbody id="dt"></tbody></table></div></div>
+</section>
+
+<section id="v-team" class="hide">
+ <h2>Team</h2><p>Invite department managers. Each manager signs in with their own email and sees only the departments you pick.</p>
+ <div class="grid">
+  <form class="card" id="inv"><h3>Invite a manager</h3>
+   <label for="ie">Email</label><input id="ie" type="email" placeholder="manager@yourcompany.com" autocomplete="off">
+   <label for="ir">Role</label><select id="ir"><option>Manager</option><option>Viewer (read only)</option></select>
+   <label>Departments they can see</label><div id="idp"></div>
+   <label style="display:flex;gap:8px;align-items:center"><input id="ip" type="checkbox" style="width:22px;min-height:22px"> Can see hours, rates and pay for those departments</label>
+   <div class="row"><button class="p" type="submit">Send invite</button><span id="imsg" class="note"></span></div></form>
+  <div class="card"><h3>Who can see what</h3><div class="scroll"><table><thead><tr><th>Person</th><th>Role</th><th>Departments</th><th>Pay</th></tr></thead><tbody id="tm"></tbody></table></div>
+   <p class="note">Owners see everything and manage billing, setup and the SMRT key. Managers never see the API key, billing or other departments.</p></div>
+ </div>
+</section>
+<section id="v-bill" class="hide">
+ <h2>Subscription</h2>
+ <div class="grid">
+  <div class="card"><h3>Toolkit plan</h3><div class="big">$15<span style="font-size:18px">/month</span></div><p>All stores, departments and reports. Cancel any time.</p>
+   <p>Status: <span id="bst" class="pill">Not subscribed</span></p>
+   <div class="row"><button class="p" id="sub" type="button">Subscribe</button></div>
+   <p class="note">In the real app this opens Stripe's own secure checkout page (test mode first). This page never asks for card numbers.</p></div>
+  <div class="card"><h3>Where the fee goes</h3><table><tbody>
+   <tr><td>Database and sign-in (Supabase Pro)</td><td>$25/mo shared</td></tr>
+   <tr><td>Hosting (Cloudflare)</td><td>$0</td></tr>
+   <tr><td>Card processing (Stripe)</td><td>2.9% + 30¢ each</td></tr></tbody></table><p class="note">Placeholder price. You set the final price.</p></div>
+ </div>
+</section>
+</main>
+
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const S={user:null,view:'signin',sub:false,stores:[{n:'Main St',t:'Store + plant'},{n:'Oak Plaza',t:'Store'},{n:'Riverside',t:'Store'}],
+ depts:[{n:'Laundry',c:'LNDY',m:'Pieces',b:'Assembled'},{n:'Dry clean press',c:'DC',m:'Pieces',b:'Assembled'},{n:'Counter (CSR)',c:'CSR',m:'—',b:'Incoming'},{n:'Routes',c:'RTE',m:'—',b:'Incoming'}],
+ got:{hours:true,pieces:true,sales:true,pay:false}};
+
+const R=[
+ {k:'hours',n:'TOOLKIT - Hours by Labor Code Weekly',why:'Hours and overtime by department',req:true,
+  p:w=>`Create a saved report (KPI) named "TOOLKIT - Hours by Labor Code Weekly".
+One row per employee, per labor code, per week.
+Weeks start on ${w}.
+Columns, in this order: Week Start Date, Employee Name, Employee ID, Labor Code, Regular Hours, Overtime Hours, Total Hours.
+Include every store and every labor code. Include employees who clocked in even if they are inactive now.
+Date range: the last 8 complete weeks.
+Sum the hours; don't show individual punches.
+Make the report available through the API and tell me its API code.`},
+ {k:'pieces',n:'TOOLKIT - Pieces by Department Weekly',why:'Pieces per labor hour',req:true,
+  p:w=>`Create a saved report (KPI) named "TOOLKIT - Pieces by Department Weekly".
+One row per store, per department, per week. Weeks start on ${w}.
+Columns, in this order: Week Start Date, Store, Department, Pieces.
+Pieces = garments assembled (finished) that week, counted once each.
+Date range: the last 8 complete weeks.
+Make the report available through the API and tell me its API code.`},
+ {k:'assembled',n:'TOOLKIT - Assembled Sales Weekly (pre-tax)',why:'Production labor %',req:true,
+  p:w=>`Create a saved report (KPI) named "TOOLKIT - Assembled Sales Weekly".
+One row per store, per department, per week. Weeks start on ${w}.
+Columns, in this order: Week Start Date, Store, Department, Assembled Sales.
+Assembled Sales = pre-tax sales of orders assembled that week. Exclude sales tax, tips and payments on account.
+Date range: the last 8 complete weeks.
+Make the report available through the API and tell me its API code.`},
+ {k:'incoming',n:'TOOLKIT - Incoming Sales Weekly (pre-tax)',why:'Counter, route and total labor %',req:true,
+  p:w=>`Create a saved report (KPI) named "TOOLKIT - Incoming Sales Weekly".
+One row per store, per department, per week. Weeks start on ${w}.
+Columns, in this order: Week Start Date, Store, Department, Incoming Sales.
+Incoming Sales = pre-tax value of new orders taken in that week (by drop-off date). Sum the taxable amount. Exclude sales tax.
+Date range: the last 8 complete weeks.
+Make the report available through the API and tell me its API code.`},
+ {k:'employees',n:'TOOLKIT - Employee List',why:'Matches people to payroll',req:true,
+  p:()=>`Create a saved report (KPI) named "TOOLKIT - Employee List".
+One row per employee.
+Columns, in this order: Employee Name, Employee ID, Default Labor Code, Home Store, Active (Yes/No).
+Include inactive employees.
+Do not include pay rates, phone numbers, addresses or any other personal details.
+Make the report available through the API and tell me its API code.`},
+ {k:'pounds',n:'TOOLKIT - Wash & Fold Pounds Weekly',why:'Pounds per hour (only if you sell by the pound)',req:false,
+  p:w=>`Create a saved report (KPI) named "TOOLKIT - Wash & Fold Pounds Weekly".
+One row per store, per week. Weeks start on ${w}.
+Columns, in this order: Week Start Date, Store, Pounds.
+Pounds = total weight of wash-dry-fold orders taken in that week.
+Date range: the last 8 complete weeks.
+Make the report available through the API and tell me its API code.`}];
+S.codes={};
+function smrt(){const w=$('wk').value;
+ $('reps').innerHTML=R.map((r,i)=>`<div class="card rep"><div class="hd"><h3>${i+1}. ${r.n}</h3><span class="pill ${S.codes[r.k]?'on':''}">${S.codes[r.k]?'Connected':(r.req?'Needed':'Optional')}</span></div>
+  <p class="note">Used for: ${r.why}</p><pre id="pr-${r.k}">${esc(r.p(w))}</pre>
+  <div class="row"><button type="button" data-copy="${r.k}">Copy prompt</button><input id="code-${r.k}" data-code="${r.k}" placeholder="Paste API code" value="${esc(S.codes[r.k]||'')}" style="max-width:260px" aria-label="API code for ${r.n}"><span class="note" id="cm-${r.k}"></span></div></div>`).join('');
+ const need=R.filter(r=>r.req),done=need.filter(r=>S.codes[r.k]).length;$('sprog').textContent=`${done} of ${need.length}`;$('sbar').style.width=(done/need.length*100)+'%'}
+$('reps').onclick=e=>{const k=e.target.dataset.copy;if(!k)return;const t=$('pr-'+k).textContent;navigator.clipboard.writeText(t).then(()=>$('cm-'+k).textContent='Copied',()=>$('cm-'+k).textContent='Select the text above and copy it')};
+$('reps').onchange=e=>{const k=e.target.dataset.code;if(!k)return;S.codes[k]=e.target.value.trim();smrt()};
+$('stest').onclick=()=>{const miss=R.filter(r=>r.req&&!S.codes[r.k]).map(r=>r.n.replace('TOOLKIT - ',''));$('smsg').textContent=!$('key').value?'Add your API key first.':miss.length?'Connected. Still not connected: '+miss.join(', '):'All required reports connected (simulated). First pull would start now.'};
+
+S.team=[{e:'owner (you)',r:'Owner',d:'all',pay:true},{e:'plant.manager@samplecleaners.example',r:'Manager',d:['Laundry','Dry clean press'],pay:true},{e:'store.lead@samplecleaners.example',r:'Viewer (read only)',d:['Counter (CSR)'],pay:false}];
+function team(){$('idp').innerHTML=S.depts.map((d,i)=>`<label style="display:flex;gap:8px;align-items:center;font-weight:400;margin:4px 0"><input type="checkbox" value="${esc(d.n)}" style="width:22px;min-height:22px"> ${esc(d.n)}</label>`).join('');
+ $('tm').innerHTML=S.team.map(t=>`<tr><td>${esc(t.e)}</td><td>${esc(t.r)}</td><td>${t.d==='all'?'All':t.d.map(esc).join(', ')}</td><td>${t.pay?'<span class="ok">Yes</span>':'<span class="nc">Hidden</span>'}</td></tr>`).join('')}
+$('inv').onsubmit=e=>{e.preventDefault();const em=$('ie').value.trim(),ds=[...$('idp').querySelectorAll('input:checked')].map(x=>x.value);
+ if(!em){$('imsg').textContent='Enter an email.';return}if(!ds.length){$('imsg').textContent='Pick at least one department.';return}
+ S.team.push({e:em,r:$('ir').value,d:ds,pay:$('ip').checked});$('ie').value='';$('ip').checked=false;$('imsg').textContent='Invite sent (simulated).';team()};
+
+const SRC={
+ hours:{t:'Hours worked',f:'Sum of Total Hours for the week',r:['TOOLKIT - Hours by Labor Code Weekly → Total Hours']},
+ pieces:{t:'Pieces',f:'Sum of Pieces for the week',r:['TOOLKIT - Pieces by Department Weekly → Pieces']},
+ labor:{t:'Labor $',f:'Each person\'s hours × their pay rate, plus overtime at 1.5×',r:['TOOLKIT - Hours by Labor Code Weekly → Regular Hours, Overtime Hours','Payroll CSV (any system) → rate and gross pay, matched by employee name']},
+ total:{t:'Total labor % of sales',f:'Labor $ ÷ Incoming Sales × 100',r:['Labor $ (see above)','TOOLKIT - Incoming Sales Weekly → Incoming Sales']},
+ sales:{t:'Sales',f:'Sum for this department',r:[]},
+ pct:{t:'Department labor %',f:'Department labor $ ÷ department sales × 100',r:[]},
+ pph:{t:'Pieces per labor hour',f:'Department pieces ÷ department hours',r:['TOOLKIT - Pieces by Department Weekly → Pieces','TOOLKIT - Hours by Labor Code Weekly → Total Hours']}};
+const base=d=>/Counter|Routes/.test(d.n)?'TOOLKIT - Incoming Sales Weekly → Incoming Sales':'TOOLKIT - Assembled Sales Weekly → Assembled Sales';
+const src=(k,dn)=>`<button type="button" class="src" data-s="${k}" data-d="${dn?esc(dn):''}">${k==='labor'||k==='total'||(k==='pct')?'SMRT + payroll':'SMRT report'} · details</button>`;
+function showSrc(k,dn){const s=SRC[k],d=D.find(x=>x.n===dn);let r=s.r.slice();
+ if(k==='sales'&&d)r=[base(d)];if(k==='pct'&&d)r=['TOOLKIT - Hours by Labor Code Weekly → hours for labor code '+(S.depts.find(x=>x.n===d.n)?.c||''),'Payroll CSV → pay rates',base(d)];
+ $('srcbox').innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3>Where this number comes from</h3><button type="button" id="srcx">Close</button></div>
+ <dl><dt>Number</dt><dd>${esc(s.t)}${d?' · '+esc(d.n):''}</dd><dt>How it's figured</dt><dd>${esc(s.f)}</dd><dt>Comes from</dt><dd>${r.map(x=>esc(x)).join('<br>')}</dd><dt>Week</dt><dd>Dec 7 – Dec 13</dd><dt>Last pulled</dt><dd>Tue Dec 15, 9:00 PM (sample)</dd></dl>`;
+ $('srcbox').classList.remove('hide');$('srcbox').scrollIntoView({block:'nearest'})}
+$('v-dash').addEventListener('click',e=>{if(e.target.id==='srcx'){$('srcbox').classList.add('hide');return}const b=e.target.closest('.src');if(b)showSrc(b.dataset.s,b.dataset.d)});
+const views=[['signin','Sign in'],['setup','Setup'],['smrt','Connect SMRT'],['upload','Upload data'],['dash','Dashboard'],['team','Team'],['bill','Subscription']];
+
+function go(v){if(!S.user&&v!=='signin')v='signin';S.view=v;views.forEach(([k])=>$('v-'+k).classList.toggle('hide',k!==v));
+ $('nav').innerHTML=views.map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${l}</button>`).join('');if(v==='dash')dash();if(v==='setup')setup();if(v==='smrt')smrt();if(v==='team')team()}
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
+$('signin').onsubmit=e=>{e.preventDefault();S.user=$('em').value||'owner';$('who').textContent=S.user;go('setup')};
+function setup(){$('stores').innerHTML=S.stores.map(s=>`<tr><td>${esc(s.n)}</td><td>${esc(s.t)}</td><td>${esc(s.n)}</td></tr>`).join('');
+ $('depts').innerHTML=S.depts.map(d=>`<tr><td>${esc(d.n)}</td><td>${esc(d.c)}</td><td>${esc(d.m)}</td><td>${esc(d.b)}</td></tr>`).join('')}
+$('addS').onclick=()=>{const n=$('ns').value.trim();if(n){S.stores.push({n,t:'Store'});$('ns').value='';setup()}};
+$('saveSetup').onclick=()=>{$('saved').textContent='Saved. Reports now use these settings.';S.got.pay=$('pay').value==='typed'?true:S.got.pay};
+const need={hours:['Employee','Labor code','Hours','Date'],pieces:['Department','Pieces','Date'],sales:['Store','Department','Sales','Date'],pay:['Employee','Regular hours','Overtime hours','Gross pay','Period end']};
+const known={'employee':'Employee','employee name':'Employee','name':'Employee','labor code':'Labor code','task':'Labor code','hours':'Hours','total hours':'Hours','date':'Date','work date':'Date','department':'Department','dept':'Department','pieces':'Pieces','piece count':'Pieces','store':'Store','location':'Store','sales':'Sales','net sales':'Sales','gross pay':'Gross pay','gross earnings':'Gross pay','regular hours':'Regular hours','reg hours':'Regular hours','overtime hours':'Overtime hours','ot hours':'Overtime hours','period end':'Period end','pay period end':'Period end','check date':'Period end'};
+let cols=[],m={};
+function showMap(headers){cols=headers;const t=$('ut').value;m={};need[t].forEach(f=>{const h=headers.find(h=>known[h.trim().toLowerCase()]===f);m[f]=h?{c:h,how:'Recognized'}:{c:'',how:'Not matched'}});drawMap()}
+function drawMap(){const t=$('ut').value;$('map').classList.remove('hide');$('mapnote').textContent=`${cols.length} columns found. Check the matches below.`;
+ $('maprows').innerHTML=need[t].map(f=>`<tr><td>${f}</td><td><select data-f="${f}" aria-label="Column for ${f}"><option value="">— pick —</option>${cols.map(c=>`<option ${m[f].c===c?'selected':''}>${esc(c)}</option>`).join('')}</select></td><td class="${m[f].c?'ok':'nc'}">${m[f].how}</td></tr>`).join('')}
+$('maprows').onchange=e=>{const f=e.target.dataset.f;m[f]={c:e.target.value,how:e.target.value?'You picked':'Not matched'};drawMap()};
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>showMap(t.split(/\r?\n/)[0].split(',').map(s=>s.replace(/^"|"$/g,'').trim()).filter(Boolean)))};
+$('sample').onclick=()=>{$('ut').value='pay';showMap(['Employee Name','Reg Hours','OT Hours','Gross Earnings','Pay Date','Dept Code'])};
+$('ai').onclick=()=>{for(const f in m)if(!m[f].c){const g=cols.find(c=>/date|end/i.test(c)&&/period|date/i.test(f))||cols.find(c=>c.toLowerCase().includes(f.split(' ')[0].toLowerCase()));if(g)m[f]={c:g,how:'AI suggested — check'}}drawMap()};
+$('imp').onclick=()=>{const miss=Object.keys(m).filter(f=>!m[f].c);if(miss.length){$('impmsg').textContent='Still missing: '+miss.join(', ');return}S.got[$('ut').value]=true;$('impmsg').textContent='Imported. Uploading the same week again replaces it.'};
+const D=[{n:'Laundry',h:412,p:9870,s:52400,g:10},{n:'Dry clean press',h:388,p:8120,s:68100,g:6},{n:'Counter (CSR)',h:296,p:null,s:121300,g:14},{n:'Routes',h:174,p:null,s:121300,g:9}];
+const money=n=>'$'+Math.round(n).toLocaleString();
+function dash(){const sel=$('va');if(!sel.options.length||sel.options.length!==S.team.length){const cur=sel.value;sel.innerHTML=S.team.map((t,i)=>`<option value="${i}">${esc(t.r==='Owner'?'Owner (everything)':t.e)}</option>`).join('');sel.value=cur||'0'}
+ const me=S.team[+sel.value||0],all=me.d==='all',D2=all?D:D.filter(d=>me.d.includes(d.n)),pay=S.got.pay&&me.pay,rate=16.5,hid=me.pay?'<span class="nc">Not connected</span>':'<span class="nc">Hidden</span>';$('dtitle').textContent=all?(S.stores.length)+' stores · week of Dec 7':'Your departments · week of Dec 7';
+ const totH=D2.reduce((a,d)=>a+d.h,0),totP=D2.reduce((a,d)=>a+(d.p||0),0),inc=121300,lab=totH*rate*1.04;
+ const k=all?[['Hours worked',totH.toLocaleString(),'hours'],['Pieces',S.got.pieces?totP.toLocaleString():null,'pieces'],['Labor $',pay?money(lab):null,'labor'],['Total labor % of sales',pay?(lab/inc*100).toFixed(1)+'%':null,'total']]:[['Departments',D2.map(d=>d.n).join(', ')],['Hours worked',totH.toLocaleString(),'hours'],['Labor $',pay?money(lab):(me.pay?null:'Hidden by owner'),pay?'labor':'']];
+ $('kpis').innerHTML=k.map(([l,v,s])=>`<div class="card"><div class="note">${l}</div><div class="big ${v?'':'nc'}" style="${v?'':'font-size:22px'}">${v??'Not connected'}</div>${v&&s?src(s):''}${v?'':'<div class="note">Upload a payroll CSV or type pay rates in Setup</div>'}</div>`).join('');
+ $('bars').innerHTML=D2.map(d=>{const pct=d.h*rate/d.s*100;return `<div style="margin:12px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${d.n}</b><span>${pay?`<span class="${pct<=d.g?'ok':'bad'}">${pct.toFixed(1)}%</span> · goal ${d.g}%<br>${src('pct',d.n)}`:hid}</span></div>${pay?`<div class="bar"><i style="width:${Math.min(pct/20*100,100)}%"></i><b style="left:${d.g/20*100}%"></b></div>`:''}</div>`}).join('');
+ $('dt').innerHTML=D2.map(d=>`<tr><td>${d.n}</td><td>${d.h}<br>${src('hours')}</td><td>${pay?money(d.h*rate):hid}</td><td>${money(d.s)}<br>${src('sales',d.n)}</td><td>${pay?(d.h*rate/d.s*100).toFixed(1)+'%':hid}</td><td>${d.p?(d.p/d.h).toFixed(1)+'<br>'+src('pph'):'<span class="nc">Not measured</span>'}</td></tr>`).join('')}
+$('va').onchange=dash;
+$('sub').onclick=()=>{S.sub=!S.sub;$('bst').textContent=S.sub?'Active (test mode)':'Not subscribed';$('bst').classList.toggle('on',S.sub);$('sub').textContent=S.sub?'Cancel':'Subscribe'};
+const d=new Date();$('uw').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+go('signin');
+}</script>
+</body></html>
