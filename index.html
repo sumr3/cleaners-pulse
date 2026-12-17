@@ -83,7 +83,7 @@ nav button{display:flex;align-items:center;gap:10px}nav button svg{flex:none;opa
 :root{--line:light-dark(#e4e4e2,#2e3532)}
 body{font-size:15px}
 main{background:light-dark(#fafafa,#121715)}
-header{background:light-dark(#f7f7f6,#161c1a)!important}
+header{background:light-dark(#e3e9d8,#1f2f27)!important;border-right-color:light-dark(#cfd9c0,#2f4539)!important}
 h2{font-size:clamp(22px,2.4vw,28px)!important;letter-spacing:-.01em}
 h3{font-size:15px!important;font-weight:600}
 .card{border:1px solid var(--line)!important;border-radius:8px!important;box-shadow:none!important;padding:16px!important;background:light-dark(#fff,#1a201e)!important}
@@ -118,6 +118,8 @@ th{font-size:12px!important}td{font-size:14px}
 @media(max-width:1100px){#kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(max-width:520px){#kpis{grid-template-columns:minmax(0,1fr)!important}}
 @media(min-width:900px){body:not(.out) main{margin:0;width:auto;max-width:none;justify-self:stretch}}
+nav button:hover{background:light-dark(#d5dfc6,#2a3d33)!important}
+nav button[aria-current=true]{background:light-dark(#fbf9f2,#2f4539)!important;box-shadow:0 0 0 1px light-dark(#cfd9c0,#3a5245)!important}
 .hide{display:none}
 @media(min-width:900px){.hero{grid-template-columns:1.1fr .9fr}}
 </style>
