@@ -133,6 +133,18 @@ nav button[aria-current=true] svg{opacity:1}
 .ptab .tot td{background:light-dark(#e6eee8,#24332b)}
 .mark{display:inline-flex!important;align-items:center;justify-content:center;background:#203b31!important}.mark svg{display:block}.pz{color:light-dark(#8e5c72,#d9a9bf);font-style:italic;margin-left:1px}
 .brand,.brand .bt,.tbb{font-family:Inter,system-ui,sans-serif!important;font-weight:500!important;letter-spacing:0}.brand .bt,.tbb{font-size:17px!important}.pz{margin-left:0!important}
+@media(max-width:899px){
+.topbar{padding:6px 16px!important;gap:8px;flex-wrap:nowrap!important}
+.topbar .tag{display:none!important}
+.who{flex-wrap:nowrap;gap:6px;margin-left:auto}
+.who>span{display:none}
+.topbar .who button{min-height:36px!important;padding:0 10px;font-size:13px}
+.scroll table th:first-child,.scroll table td:first-child{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:1px 0 0 var(--line)}
+.ptab .tot td:first-child{background:light-dark(#e6eee8,#24332b)}
+.scroll thead tr+tr th:first-child{position:static;box-shadow:none}
+.swipe{font-size:12px;color:var(--mute);margin:0 0 6px;text-align:right}
+}
+@media(min-width:900px){.swipe{display:none}}
 .hide{display:none}
 @media(min-width:900px){.hero{grid-template-columns:1.1fr .9fr}}
 </style>
@@ -543,5 +555,9 @@ $('sub').onclick=()=>{S.sub=!S.sub;$('bst').textContent=S.sub?'Active (test mode
 const d=new Date();$('uw').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 document.querySelectorAll('.brand').forEach(b=>{b.style.cursor='pointer';b.title='Dashboard';b.setAttribute('role','link');b.tabIndex=0;b.onclick=()=>{if(S.user)go('dash')};b.onkeydown=e=>{if(e.key==='Enter'&&S.user)go('dash')}});
 go('signin');
-}</script>
+}
+(function(){let t;function mark(){document.querySelectorAll('.scroll').forEach(w=>{const wide=w.scrollWidth>w.clientWidth+2;let h=w.previousElementSibling;const has=h&&h.classList.contains('swipe');if(wide&&!has){h=document.createElement('div');h.className='swipe';h.textContent='Swipe \u2192 for more';w.before(h)}else if(!wide&&has){h.remove()}})}
+function later(){clearTimeout(t);t=setTimeout(mark,120)}
+new MutationObserver(later).observe(document.querySelector('main')||document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});addEventListener('resize',later);later()})();
+</script>
 </body></html>
