@@ -481,6 +481,7 @@ function dash(){const sel=$('va');if(!sel.options.length||sel.options.length!==S
 $('va').onchange=dash;
 $('sub').onclick=()=>{S.sub=!S.sub;$('bst').textContent=S.sub?'Active (test mode)':'Not subscribed';$('bst').classList.toggle('on',S.sub);$('sub').textContent=S.sub?'Cancel':'Subscribe'};
 const d=new Date();$('uw').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+document.querySelectorAll('.brand').forEach(b=>{b.style.cursor='pointer';b.title='Dashboard';b.setAttribute('role','link');b.tabIndex=0;b.onclick=()=>{if(S.user)go('dash')};b.onkeydown=e=>{if(e.key==='Enter'&&S.user)go('dash')}});
 go('signin');
 }</script>
 </body></html>
