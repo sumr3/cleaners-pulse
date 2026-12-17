@@ -244,14 +244,14 @@ table.ppl input{width:auto}table.ppl td{white-space:nowrap}.btnlike{border:1px s
 </section>
 
 <section id="v-pos" class="hide">
- <h2>Connect your POS (SMRT)</h2>
+ <h2>Connect your POS</h2>
  <div class="card" style="margin-bottom:14px"><h3>How to connect your SMRT reports</h3>
  <ol style="margin:8px 0 0;padding-left:20px;line-height:1.7"><li>Click <b>Copy prompt</b> on a report below.</li><li>Open SMRT and <b>paste it into your SMRT AI assistant</b>. It builds the report for you.</li><li>Save the report in SMRT and copy its <b>API code</b>.</li><li>Paste the API code into the box under that report here.</li></ol>
  <p class="note">Do this once per report. Reports you skip show as <b>Not connected</b>, never $0.</p></div>
  <div class="grid">
   <div class="card"><h3>Your SMRT account</h3>
-   <label for="sdom">POS API address (from SMRT)</label><input id="sdom" placeholder="From SMRT's API settings">
-   <label for="key">POS API key (from SMRT)</label><input id="key" type="password" autocomplete="off" placeholder="Paste your key">
+   <label for="sdom">POS API address</label><input id="sdom" placeholder="From SMRT's API settings">
+   <label for="key">POS API key</label><input id="key" type="password" autocomplete="off" placeholder="Paste your key">
    <div class="row"><button class="p" type="button" id="ssave">Save SMRT connection</button><span class="note" id="skmsg"></span></div><p class="note">The key is stored encrypted. After saving, nobody can view it, including you. Only the scheduled pull can use it.</p></div>
   <div class="card"><h3>When to pull from SMRT</h3>
    <label for="sched">Automatic pulls</label><select id="sched"><option value="weekly">Weekly, after payroll closes</option><option value="daily">Daily (overnight)</option><option value="monthly">Monthly (1st of the month)</option><option value="manual">Off: I'll use Pull now</option></select>
