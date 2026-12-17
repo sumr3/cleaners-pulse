@@ -73,6 +73,9 @@ nav button[aria-current=true]{background:light-dark(#f6ecef,#2c2228)!important;c
 .who{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--mute)}.who b{color:var(--ink)}.who button{min-height:36px;padding:0 12px;font-size:14px}
 @media(min-width:900px){body{grid-template-rows:auto 1fr}header{grid-row:1/3}}
 .card{box-shadow:0 1px 2px rgba(0,0,0,.04)}main{background:light-dark(#fafafa,#141a18)}
+.grid th,.grid td{text-align:center;padding:6px 8px;white-space:nowrap}.grid td:first-child,.grid th:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
+.grid input{min-height:34px;width:72px;padding:4px 6px;text-align:center;font-size:14px;background:light-dark(#f6ecef,#2c2228);border-color:transparent}
+.grid .tot td{font-weight:700;background:light-dark(#e3e9d8,#25392e)}.chg-up{color:var(--bad);font-weight:600}.chg-dn{color:var(--ok);font-weight:600}
 .hide{display:none}
 @media(min-width:900px){.hero{grid-template-columns:1.1fr .9fr}}
 </style>
@@ -153,6 +156,19 @@ nav button[aria-current=true]{background:light-dark(#f6ecef,#2c2228)!important;c
  <div class="card" style="margin-top:14px"><h3>Department detail</h3><div class="scroll"><table><thead><tr><th>Department</th><th>Hours</th><th>Labor $</th><th>Sales</th><th>Labor %</th><th>Pieces / hr</th></tr></thead><tbody id="dt"></tbody></table></div></div>
 </section>
 
+<section id="v-payroll" class="hide">
+ <div class="row" style="margin-top:0;justify-content:space-between"><h2>Weekly Payroll</h2><div style="min-width:220px"><label for="pw" style="margin-top:0">Pay week</label><select id="pw"></select></div></div>
+ <p class="note">Sample data. Gross wages only, no employer taxes. Overtime is charged to the task the person was in when they passed 40 hours.</p>
+ <div class="card"><h3>Department totals</h3><div class="scroll"><table><thead><tr><th>Department</th><th>Hours</th><th>Labor $</th><th>Sales</th><th>Labor %</th><th>Goal</th></tr></thead><tbody id="pwSum"></tbody></table></div></div>
+ <div class="card" style="margin-top:14px"><h3>People</h3><div class="scroll"><table class="grid"><thead id="pwHead"></thead><tbody id="pwBody"></tbody></table></div></div>
+</section>
+<section id="v-ifthen" class="hide">
+ <div class="row" style="margin-top:0;justify-content:space-between"><h2>If/Then</h2><div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap"><div style="min-width:220px"><label for="iw" style="margin-top:0">Pay week</label><select id="iw"></select></div><button type="button" id="ireset">Reset to actual</button></div></div>
+ <p class="note">Change any shaded cell: hours, rate, PTO, bonus. Tick Remove to take someone out, or add a person at the bottom. Nothing here changes real payroll.</p>
+ <div class="card"><h3>Actual vs what-if</h3><div class="scroll"><table><thead><tr><th>Department</th><th>Actual $</th><th>What-if $</th><th>Change</th><th>Actual %</th><th>What-if %</th></tr></thead><tbody id="iwSum"></tbody></table></div></div>
+ <div class="card" style="margin-top:14px"><h3>People</h3><div class="scroll"><table class="grid"><thead id="iwHead"></thead><tbody id="iwBody"></tbody></table></div>
+  <div class="row"><input id="iname" placeholder="New person name" style="max-width:220px"><input id="irate" type="number" placeholder="Hourly rate" style="max-width:140px"><button type="button" id="iadd">Add person</button></div></div>
+</section>
 <section id="v-team" class="hide">
  <h2>Team</h2><p>Invite department managers. Each manager signs in with their own email and sees only the departments you pick.</p>
  <div class="grid">
@@ -268,10 +284,49 @@ $('v-dash').addEventListener('click',e=>{if(e.target.id==='srcx'){$('srcbox').cl
 
 $('pullnow').onclick=()=>{const c=Object.values(S.codes||{}).filter(Boolean).length;if(!$('key').value){$('pmsg').textContent='Add your API key first.';return}if(!c){$('pmsg').textContent='Connect at least one report first.';return}const t=new Date();$('pmsg').textContent=`Pulled ${c} report${c>1?'s':''} (simulated) · ${t.toLocaleDateString()} ${t.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`};
 $('sched').onchange=()=>{const v=$('sched').value;$('pmsg').textContent=v==='manual'?'Automatic pulls off. Use Pull now.':'Schedule saved: '+$('sched').selectedOptions[0].text};
-const views=[['signin','Sign in'],['setup','Setup'],['smrt','Connect SMRT'],['upload','Upload data'],['dash','Dashboard'],['team','Team'],['bill','Subscription']];
+
+const PDEPTS=['Laundry','Dry Press','Counter','Routes'];
+const PGOAL={Laundry:.10,'Dry Press':.06,Counter:.14,Routes:.09};
+const WEEKS=[['2026-12-07','Dec 7 – 13',1],['2026-11-30','Nov 30 – Dec 6',.96],['2026-11-23','Nov 23 – 29',.9]];
+const BASE=[
+ {n:'Ana R',t:'Hourly',r:15,h:{Laundry:[30,0],'Dry Press':[10,3]},pto:0,b:0},
+ {n:'Ben T',t:'Hourly',r:13,h:{'Dry Press':[40,4.5]},pto:0,b:25},
+ {n:'Cara M',t:'Hourly',r:14,h:{'Dry Press':[36,0]},pto:112,b:0},
+ {n:'Dev P',t:'Hourly',r:12.5,h:{Laundry:[38,0]},pto:0,b:0},
+ {n:'Eli W',t:'Hourly',r:13,h:{Counter:[32,0]},pto:0,b:0},
+ {n:'Faye L',t:'Hourly',r:12,h:{Counter:[28,0]},pto:96,b:0},
+ {n:'Gus H',t:'Hourly',r:16,h:{Routes:[40,6]},pto:0,b:40},
+ {n:'Plant manager',t:'Salary',r:1100,home:'Dry Press',h:{},pto:0,b:0},
+ {n:'Temp K',t:'Temp',r:18,h:{Laundry:[24,0]},pto:0,b:0}];
+const SALES={Laundry:9800,'Dry Press':21400,Counter:38200,Routes:16900};
+const weekRows=f=>BASE.map(p=>({...p,h:Object.fromEntries(PDEPTS.map(d=>[d,(p.h[d]||[0,0]).map(x=>Math.round(x*f*100)/100)])),x:false}));
+const payOf=p=>p.x?0:(p.t==='Salary'?+p.r:PDEPTS.reduce((a,d)=>a+p.h[d][0]*p.r+p.h[d][1]*p.r*1.5,0))+(+p.pto||0)+(+p.b||0);
+const homeOf=p=>p.home||PDEPTS.reduce((b,d)=>(p.h[d][0]+p.h[d][1])>(p.h[b][0]+p.h[b][1])?d:b,PDEPTS[0]);
+function deptTotals(rows,f){const o={};PDEPTS.forEach(d=>o[d]={h:0,w:0});rows.forEach(p=>{if(p.x)return;PDEPTS.forEach(d=>{const[r,ot]=p.h[d];o[d].h+=r+ot;if(p.t!=='Salary')o[d].w+=r*p.r+ot*p.r*1.5});const hm=homeOf(p);o[hm].w+=(p.t==='Salary'?+p.r:0)+(+p.pto||0)+(+p.b||0)});PDEPTS.forEach(d=>o[d].s=SALES[d]*f);return o}
+const hdr=edit=>`<tr><th rowspan="2">Employee</th><th rowspan="2">Pay type</th><th rowspan="2">Rate / weekly</th>${PDEPTS.map(d=>`<th colspan="2">${d}</th>`).join('')}<th rowspan="2">Total hrs</th><th rowspan="2">PTO / holiday $</th><th rowspan="2">Bonus $</th>${edit?'<th rowspan="2">Remove</th>':''}<th rowspan="2">${edit?'What-if pay':'Pay'}</th></tr><tr>${PDEPTS.map(()=>'<th>Reg</th><th>OT</th>').join('')}</tr>`;
+const fmtH=v=>v?v.toFixed(2):'';
+function fillWeeks(id){$(id).innerHTML=WEEKS.map(w=>`<option value="${w[0]}">${w[1]}</option>`).join('')}
+fillWeeks('pw');fillWeeks('iw');
+function payroll(){const w=WEEKS.find(x=>x[0]===$('pw').value),rows=weekRows(w[2]),t=deptTotals(rows,w[2]);
+ let TH=0,TW=0,TS=0;$('pwSum').innerHTML=PDEPTS.map(d=>{const x=t[d],pc=x.w/x.s;TH+=x.h;TW+=x.w;TS+=x.s;return `<tr><td>${d}</td><td>${x.h.toFixed(1)}</td><td>${money(x.w)}</td><td>${money(x.s)}</td><td class="${pc<=PGOAL[d]?'ok':'bad'}">${(pc*100).toFixed(1)}%</td><td>${(PGOAL[d]*100).toFixed(0)}%</td></tr>`}).join('')+`<tr class="tot"><td>Total</td><td>${TH.toFixed(1)}</td><td>${money(TW)}</td><td>${money(TS)}</td><td>${(TW/TS*100).toFixed(1)}%</td><td></td></tr>`;
+ $('pwHead').innerHTML=hdr(false);
+ $('pwBody').innerHTML=rows.map(p=>{const th=PDEPTS.reduce((a,d)=>a+p.h[d][0]+p.h[d][1],0);return `<tr><td>${esc(p.n)}</td><td>${p.t}</td><td>${money(p.r)}</td>${PDEPTS.map(d=>`<td>${fmtH(p.h[d][0])}</td><td>${fmtH(p.h[d][1])}</td>`).join('')}<td>${th.toFixed(2)}</td><td>${p.pto?money(p.pto):''}</td><td>${p.b?money(p.b):''}</td><td><b>${money(payOf(p))}</b></td></tr>`}).join('')+`<tr class="tot"><td>Totals</td><td></td><td></td>${PDEPTS.map(d=>`<td>${rows.reduce((a,p)=>a+p.h[d][0],0).toFixed(1)}</td><td>${rows.reduce((a,p)=>a+p.h[d][1],0).toFixed(1)}</td>`).join('')}<td>${rows.reduce((a,p)=>a+PDEPTS.reduce((b,d)=>b+p.h[d][0]+p.h[d][1],0),0).toFixed(1)}</td><td>${money(rows.reduce((a,p)=>a+(+p.pto||0),0))}</td><td>${money(rows.reduce((a,p)=>a+(+p.b||0),0))}</td><td>${money(rows.reduce((a,p)=>a+payOf(p),0))}</td></tr>`}
+$('pw').onchange=payroll;
+let IF=null,IFW=null;
+function ifLoad(){IFW=WEEKS.find(x=>x[0]===$('iw').value);IF=weekRows(IFW[2]);ifDraw()}
+function ifDraw(){const act=deptTotals(weekRows(IFW[2]),IFW[2]),wi=deptTotals(IF,IFW[2]);
+ $('iwSum').innerHTML=PDEPTS.map(d=>{const c=wi[d].w-act[d].w;return `<tr><td>${d}</td><td>${money(act[d].w)}</td><td>${money(wi[d].w)}</td><td class="${c>0.5?'chg-up':c<-0.5?'chg-dn':''}">${c>0?'+':''}${money(c)}</td><td>${(act[d].w/act[d].s*100).toFixed(1)}%</td><td>${(wi[d].w/wi[d].s*100).toFixed(1)}%</td></tr>`}).join('');
+ $('iwHead').innerHTML=hdr(true);
+ const inp=(i,k,v,w)=>`<input type="number" step="0.25" data-i="${i}" data-k="${k}" value="${v===''?'':v}" aria-label="${k}" ${w?`style="width:${w}px"`:''}>`;
+ $('iwBody').innerHTML=IF.map((p,i)=>{const th=PDEPTS.reduce((a,d)=>a+p.h[d][0]+p.h[d][1],0);return `<tr style="${p.x?'opacity:.45':''}"><td>${esc(p.n)}</td><td>${p.t}</td><td>${inp(i,'r',p.r,84)}</td>${PDEPTS.map(d=>`<td>${p.t==='Salary'?'':inp(i,'h|'+d+'|0',p.h[d][0]||'')}</td><td>${p.t==='Salary'?'':inp(i,'h|'+d+'|1',p.h[d][1]||'')}</td>`).join('')}<td>${th.toFixed(2)}</td><td>${inp(i,'pto',p.pto||'',84)}</td><td>${inp(i,'b',p.b||'',84)}</td><td><input type="checkbox" data-i="${i}" data-k="x" ${p.x?'checked':''} aria-label="Remove ${esc(p.n)}" style="width:22px;min-height:22px"></td><td><b>${money(payOf(p))}</b></td></tr>`}).join('')+`<tr class="tot"><td>What-if totals</td><td></td><td></td>${PDEPTS.map(()=>'<td></td><td></td>').join('')}<td></td><td></td><td></td><td></td><td>${money(IF.reduce((a,p)=>a+payOf(p),0))}</td></tr>`}
+$('iwBody').addEventListener('change',e=>{const el=e.target,i=+el.dataset.i,k=el.dataset.k;if(isNaN(i)||!k)return;const p=IF[i];
+ if(k==='x')p.x=el.checked;else if(k.startsWith('h|')){const[,d,j]=k.split('|');p.h[d][+j]=+el.value||0}else p[k]=+el.value||0;ifDraw()});
+$('iw').onchange=ifLoad;$('ireset').onclick=ifLoad;
+$('iadd').onclick=()=>{const n=$('iname').value.trim(),r=+$('irate').value;if(!n||!r)return;IF.push({n,t:'Hourly',r,h:Object.fromEntries(PDEPTS.map(d=>[d,[0,0]])),pto:0,b:0,x:false});$('iname').value='';$('irate').value='';ifDraw()};
+const views=[['signin','Sign in'],['setup','Setup'],['smrt','Connect SMRT'],['upload','Upload data'],['dash','Dashboard'],['payroll','Weekly Payroll'],['ifthen','If/Then'],['team','Team'],['bill','Subscription']];
 
 function go(v){if(!S.user&&v!=='signin')v='signin';S.view=v;views.forEach(([k])=>$('v-'+k).classList.toggle('hide',k!==v));
- document.body.classList.toggle('out',!S.user);$('nav').innerHTML=views.filter(([k])=>k!=='signin').map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${l}</button>`).join('');if(v==='dash')dash();if(v==='setup')setup();if(v==='smrt')smrt();if(v==='team')team()}
+ document.body.classList.toggle('out',!S.user);$('nav').innerHTML=views.filter(([k])=>k!=='signin').map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${l}</button>`).join('');if(v==='dash')dash();if(v==='setup')setup();if(v==='smrt')smrt();if(v==='team')team();if(v==='payroll')payroll();if(v==='ifthen'&&!IF)ifLoad()}
 $('menu').onclick=()=>{const o=$('nav').classList.toggle('open');$('menu').setAttribute('aria-expanded',o)};
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b){go(b.dataset.v);$('nav').classList.remove('open');$('menu').setAttribute('aria-expanded','false')}};
 $('signin').onsubmit=e=>{e.preventDefault();S.user=$('em').value||'owner';$('who').textContent=S.user;go('dash')};
@@ -292,7 +347,7 @@ $('sample').onclick=()=>{$('ut').value='pay';showMap(['Employee Name','Reg Hours
 $('ai').onclick=()=>{for(const f in m)if(!m[f].c){const g=cols.find(c=>/date|end/i.test(c)&&/period|date/i.test(f))||cols.find(c=>c.toLowerCase().includes(f.split(' ')[0].toLowerCase()));if(g)m[f]={c:g,how:'AI suggested — check'}}drawMap()};
 $('imp').onclick=()=>{const miss=Object.keys(m).filter(f=>!m[f].c);if(miss.length){$('impmsg').textContent='Still missing: '+miss.join(', ');return}S.got[$('ut').value]=true;$('impmsg').textContent='Imported. Uploading the same week again replaces it.'};
 const D=[{n:'Laundry',h:412,p:9870,s:52400,g:10},{n:'Dry clean press',h:388,p:8120,s:68100,g:6},{n:'Counter (CSR)',h:296,p:null,s:121300,g:14},{n:'Routes',h:174,p:null,s:121300,g:9}];
-const money=n=>'$'+Math.round(n).toLocaleString();
+const money=n=>(n<0?'-$':'$')+Math.round(Math.abs(n)).toLocaleString();
 function dash(){const sel=$('va');if(!sel.options.length||sel.options.length!==S.team.length){const cur=sel.value;sel.innerHTML=S.team.map((t,i)=>`<option value="${i}">${esc(t.r==='Owner'?'Owner (everything)':t.e)}</option>`).join('');sel.value=cur||'0'}
  const me=S.team[+sel.value||0],all=me.d==='all',D2=all?D:D.filter(d=>me.d.includes(d.n)),pay=S.got.pay&&me.pay,rate=16.5,hid=me.pay?'<span class="nc">Not connected</span>':'<span class="nc">Hidden</span>';$('dtitle').textContent=all?(S.stores.length)+' stores · week of Dec 7':'Your departments · week of Dec 7';
  const totH=D2.reduce((a,d)=>a+d.h,0),totP=D2.reduce((a,d)=>a+(d.p||0),0),inc=121300,lab=totH*rate*1.04;
