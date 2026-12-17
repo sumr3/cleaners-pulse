@@ -78,6 +78,7 @@ nav button[aria-current=true]{background:light-dark(#f6ecef,#2c2228)!important;c
 .grid .tot td{font-weight:700;background:light-dark(#e3e9d8,#25392e)}.chg-up{color:var(--bad);font-weight:600}.chg-dn{color:var(--ok);font-weight:600}
 .clk{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.clk:hover{background:light-dark(#f6ecef,#2c2228)}
 .why{border-color:var(--mauve);margin-bottom:14px}.why ul{margin:8px 0 0;padding-left:20px}.why li{margin:3px 0}.why .src{color:var(--mute);font-size:14px}
+nav button{display:flex;align-items:center;gap:10px}nav button svg{flex:none;opacity:.85}
 .hide{display:none}
 @media(min-width:900px){.hero{grid-template-columns:1.1fr .9fr}}
 </style>
@@ -354,10 +355,20 @@ function explain(box,rows,f,kind,d,i){
 }
 ['pw','iw'].forEach(k=>{$('v-'+(k==='pw'?'payroll':'ifthen')).addEventListener('click',e=>{if(e.target.closest('[data-close]')){$(k+'Why').classList.add('hide');return}const c=e.target.closest('.clk');if(!c)return;
  const rows=k==='pw'?weekRows(WEEKS.find(x=>x[0]===$('pw').value)[2]):IF, f=(k==='pw'?WEEKS.find(x=>x[0]===$('pw').value):IFW)[2];explain(k+'Why',rows,f,c.dataset.w,c.dataset.d,+c.dataset.i)})});
+const ICON={
+ setup:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+ smrt:'<path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0z"/><path d="M12 18v4"/>',
+ upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/>',
+ dash:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+ payroll:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>',
+ ifthen:'<path d="M4 7h11M15 3l4 4-4 4M20 17H9M9 13l-4 4 4 4"/>',
+ team:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+ bill:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>'};
+const ico=k=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]||''}</svg>`;
 const views=[['signin','Sign in'],['newco','New company'],['setup','Setup'],['smrt','Connect SMRT'],['upload','Upload data'],['dash','Dashboard'],['payroll','Weekly Payroll'],['ifthen','If/Then'],['team','Team'],['bill','Subscription']];
 
 function go(v){if(!S.user&&v!=='signin')v='signin';if(S.user&&!S.demo&&!S.company&&v!=='signin')v='newco';S.view=v;views.forEach(([k])=>$('v-'+k).classList.toggle('hide',k!==v));
- document.body.classList.toggle('out',!S.user||v==='newco');$('nav').innerHTML=views.filter(([k])=>k!=='signin'&&k!=='newco').map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${l}</button>`).join('');if(v==='dash')dash();if(v==='setup')setup();if(v==='smrt')smrt();if(v==='team')team();if(v==='payroll')payroll();if(v==='ifthen'&&!IF)ifLoad()}
+ document.body.classList.toggle('out',!S.user||v==='newco');$('nav').innerHTML=views.filter(([k])=>k!=='signin'&&k!=='newco').map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${ico(k)}<span>${l}</span></button>`).join('');if(v==='dash')dash();if(v==='setup')setup();if(v==='smrt')smrt();if(v==='team')team();if(v==='payroll')payroll();if(v==='ifthen'&&!IF)ifLoad()}
 $('menu').onclick=()=>{const o=$('nav').classList.toggle('open');$('menu').setAttribute('aria-expanded',o)};
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b){go(b.dataset.v);$('nav').classList.remove('open');$('menu').setAttribute('aria-expanded','false')}};
 const SB_URL='https://pdghkataxjrrufqoofcz.supabase.co',SB_KEY='sb_publishable_7wy6HRKe-beIFaG53KT04g_wAOVHHHE';
