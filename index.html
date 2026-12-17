@@ -114,6 +114,9 @@ th{font-size:12px!important}td{font-size:14px}
  header:hover .bt,header:hover nav button span,header:focus-within .bt,header:focus-within nav button span{opacity:1}
 }
 @media (prefers-reduced-motion:reduce){header{transition:none}}
+#kpis{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+@media(max-width:1100px){#kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:520px){#kpis{grid-template-columns:minmax(0,1fr)!important}}
 .hide{display:none}
 @media(min-width:900px){.hero{grid-template-columns:1.1fr .9fr}}
 </style>
