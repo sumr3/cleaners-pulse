@@ -4,7 +4,7 @@
 <meta name="claude:search" content="Cleaner's Pulse: a clickable prototype of a web app for dry cleaners. An owner signs in, fills in a setup form for stores, departments and goals, uploads CSV exports with automatic column matching, and sees a labor and productivity dashboard. Missing data shows as Not connected. Includes a test-mode subscription page.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fbf9f6,#141a18);--ink:light-dark(#22302b,#eef2ef);--mute:light-dark(#5e6e68,#a9b8b2);--line:light-dark(#e6e2dc,#2c3632);--card:light-dark(#f6efec,#1c2421);--g:#3f5a52;--lime:#f0dada;--coral:#b5727a;--ok:light-dark(#2f7a5a,#8fd4b3);--bad:light-dark(#b4412f,#ff8f7d)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141a18);--ink:light-dark(#22302b,#eef2ef);--mute:light-dark(#5e6e68,#a9b8b2);--line:light-dark(#e6e2dc,#2c3632);--card:light-dark(#f6efec,#1c2421);--g:#3f5a52;--lime:#f0dada;--coral:#b5727a;--ok:light-dark(#2f7a5a,#8fd4b3);--bad:light-dark(#b4412f,#ff8f7d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -16,19 +16,21 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 input,select{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style></head><body class="out">
 
 <style>
-header{background:var(--g);color:#fff}
+header{background:light-dark(#f4f5f4,#1a2220);color:var(--ink);border-right:1px solid var(--line)}
+body.out header{display:none}body.out{display:block!important}
 .top{padding:14px 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.brand{font:600 21px Outfit;margin-right:auto}
+.brand{font:600 21px Outfit;margin-right:auto;color:var(--g)}
 .tag{font-size:13px;background:var(--lime);color:var(--g);padding:3px 10px;border-radius:99px}
-#menu{background:transparent;color:#fff;border-color:#5c7a70;min-height:40px}
+#menu{background:transparent;color:var(--ink);border-color:var(--line);min-height:40px}
 nav{display:none;flex-direction:column;gap:4px;padding:0 12px 14px}
 nav.open{display:flex}
-nav button{background:transparent;color:#cfddd7;border:0;text-align:left;min-height:42px;border-radius:10px;padding:0 14px}
-nav button:hover{background:rgba(255,255,255,.08);color:#fff}
-nav button[aria-current=true]{background:var(--lime);color:var(--g);font-weight:600}
+nav button{background:transparent;color:var(--mute);border:0;text-align:left;min-height:42px;border-radius:10px;padding:0 14px;font-weight:500}
+nav button:hover{background:light-dark(#e9ecea,#243029);color:var(--ink)}
+nav button[aria-current=true]{background:light-dark(#fff,#243029);color:var(--g);font-weight:600;box-shadow:0 0 0 1px var(--line)}
+.me{margin-top:auto;padding:14px 18px;border-top:1px solid var(--line);font-size:14px}.me b{display:block;overflow-wrap:anywhere}.me button{min-height:36px;margin-top:8px;padding:0 12px;font-size:14px}
 .tags{display:flex;gap:6px;flex-wrap:wrap}
 @media(min-width:900px){body{display:grid;grid-template-columns:250px minmax(0,1fr)}
  header{position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column}
@@ -62,8 +64,8 @@ th{font-size:13px;color:var(--mute);font-weight:600}
 .hide{display:none}
 @media(min-width:900px){.hero{grid-template-columns:1.1fr .9fr}}
 </style>
-<header><div class="top"><span class="brand">Cleaner's Pulse</span><button type="button" id="menu" aria-expanded="false" aria-controls="nav">Menu</button><div class="tags"><span class="tag">Prototype · sample data</span><span class="tag" id="who">Not signed in</span></div></div>
-<nav id="nav" aria-label="Main"></nav></header>
+<header><div class="top"><span class="brand">Cleaner's Pulse</span><button type="button" id="menu" aria-expanded="false" aria-controls="nav">Menu</button><div class="tags"><span class="tag">Prototype · sample data</span></div></div>
+<nav id="nav" aria-label="Main"></nav><div class="me"><span class="note">Signed in as</span><b id="who"></b><span class="note" id="whoco">Sample Cleaners · Owner</span><br><button type="button" id="out">Sign out</button></div></header>
 
 <main>
 <section id="v-signin">
@@ -255,10 +257,11 @@ $('sched').onchange=()=>{const v=$('sched').value;$('pmsg').textContent=v==='man
 const views=[['signin','Sign in'],['setup','Setup'],['smrt','Connect SMRT'],['upload','Upload data'],['dash','Dashboard'],['team','Team'],['bill','Subscription']];
 
 function go(v){if(!S.user&&v!=='signin')v='signin';S.view=v;views.forEach(([k])=>$('v-'+k).classList.toggle('hide',k!==v));
- $('nav').innerHTML=views.map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${l}</button>`).join('');if(v==='dash')dash();if(v==='setup')setup();if(v==='smrt')smrt();if(v==='team')team()}
+ document.body.classList.toggle('out',!S.user);$('nav').innerHTML=views.filter(([k])=>k!=='signin').map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${l}</button>`).join('');if(v==='dash')dash();if(v==='setup')setup();if(v==='smrt')smrt();if(v==='team')team()}
 $('menu').onclick=()=>{const o=$('nav').classList.toggle('open');$('menu').setAttribute('aria-expanded',o)};
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b){go(b.dataset.v);$('nav').classList.remove('open');$('menu').setAttribute('aria-expanded','false')}};
-$('signin').onsubmit=e=>{e.preventDefault();S.user=$('em').value||'owner';$('who').textContent=S.user;go('setup')};
+$('signin').onsubmit=e=>{e.preventDefault();S.user=$('em').value||'owner';$('who').textContent=S.user;go('dash')};
+$('out').onclick=()=>{S.user=null;go('signin')};
 function setup(){$('stores').innerHTML=S.stores.map(s=>`<tr><td>${esc(s.n)}</td><td>${esc(s.t)}</td><td>${esc(s.n)}</td></tr>`).join('');
  $('depts').innerHTML=S.depts.map(d=>`<tr><td>${esc(d.n)}</td><td>${esc(d.c)}</td><td>${esc(d.m)}</td><td>${esc(d.b)}</td></tr>`).join('')}
 $('addS').onclick=()=>{const n=$('ns').value.trim();if(n){S.stores.push({n,t:'Store'});$('ns').value='';setup()}};
