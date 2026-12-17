@@ -83,7 +83,7 @@ nav button{display:flex;align-items:center;gap:10px}nav button svg{flex:none;opa
 :root{--line:light-dark(#e4e4e2,#2e3532)}
 body{font-size:15px}
 main{background:light-dark(#fafafa,#121715)}
-header{background:light-dark(#e3e9d8,#1f2f27)!important;border-right-color:light-dark(#cfd9c0,#2f4539)!important}
+header{background:light-dark(#f1f4ec,#1c2722)!important;border-right-color:light-dark(#dfe6d6,#2f4539)!important}
 h2{font-size:clamp(22px,2.4vw,28px)!important;letter-spacing:-.01em}
 h3{font-size:15px!important;font-weight:600}
 .card{border:1px solid var(--line)!important;border-radius:8px!important;box-shadow:none!important;padding:16px!important;background:light-dark(#fff,#1a201e)!important}
@@ -118,7 +118,7 @@ th{font-size:12px!important}td{font-size:14px}
 @media(max-width:1100px){#kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(max-width:520px){#kpis{grid-template-columns:minmax(0,1fr)!important}}
 @media(min-width:900px){body:not(.out) main{margin:0;width:auto;max-width:none;justify-self:stretch}}
-nav button:hover{background:light-dark(#d5dfc6,#2a3d33)!important}
+nav button:hover{background:light-dark(#e3e9d8,#2a3d33)!important}
 nav button[aria-current=true]{background:light-dark(#fbf9f2,#2f4539)!important;box-shadow:0 0 0 1px light-dark(#cfd9c0,#3a5245)!important}
 .hide{display:none}
 @media(min-width:900px){.hero{grid-template-columns:1.1fr .9fr}}
@@ -203,8 +203,9 @@ nav button[aria-current=true]{background:light-dark(#fbf9f2,#2f4539)!important;b
 </section>
 
 <section id="v-dash" class="hide">
- <div class="row" style="margin-top:0;justify-content:space-between"><h2 id="dtitle">This week</h2><div style="min-width:220px"><label for="va" style="margin-top:0">View as</label><select id="va"></select></div></div><p class="note">Sample numbers. Rows without an upload or connection say Not connected.</p>
+ <div class="row" style="margin-top:0;justify-content:space-between"><h2 id="dtitle">Dashboard</h2><div style="display:flex;gap:10px;flex-wrap:wrap"><div style="min-width:200px"><label for="dw" style="margin-top:0">Pay week</label><select id="dw"></select></div><div style="min-width:200px"><label for="va" style="margin-top:0">View as</label><select id="va"></select></div></div></div><p class="note">Sample numbers. Rows without an upload or connection say Not connected.</p>
  <div id="srcbox" class="card hide" style="margin-bottom:14px" aria-live="polite"></div><div class="grid" id="kpis"></div>
+ <div class="card" style="margin-top:14px"><h3>Stores</h3><p class="note" style="margin:0 0 6px">Counter labor is compared to that store's incoming sales. Route labor is compared to incoming route sales. Click any number for the math.</p><div class="scroll"><table><thead><tr><th>Store</th><th>Incoming sales</th><th>Share of sales</th><th>Counter hours</th><th>Counter labor $</th><th>Labor %</th><th>Goal</th></tr></thead><tbody id="stb"></tbody></table></div></div>
  <div class="card" style="margin-top:14px"><h3>Labor % by department vs goal</h3><div id="bars"></div></div>
  <div class="card" style="margin-top:14px"><h3>Department detail</h3><div class="scroll"><table><thead><tr><th>Department</th><th>Hours</th><th>Labor $</th><th>Sales</th><th>Labor %</th><th>Pieces / hr</th></tr></thead><tbody id="dt"></tbody></table></div></div>
 </section>
@@ -410,6 +411,20 @@ const ICON={
  team:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
  bill:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>'};
 const ico=k=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]||''}</svg>`;
+
+function storeRows(){const base=[15800,12400,9900,8600,7400,6100,5200,4400,3800];const hrs=[118,96,80,72,64,56,48,44,40];
+ const rows=S.stores.map((s,i)=>({n:s.n,sales:base[i%9],h:hrs[i%9],w:hrs[i%9]*13.1}));rows.push({n:'Routes',sales:16900,h:46,w:824,route:true});return rows}
+function drawStores(){const pay=S.got.pay,rows=storeRows(),tot=rows.reduce((a,r)=>a+r.sales,0),goal=+$('gc').value/100;
+ $('stb').innerHTML=rows.map((r,i)=>{const pc=r.w/r.sales;return `<tr><td>${esc(r.n)}</td><td class="clk" data-st="${i}" data-k="sales">${money(r.sales)}</td><td class="clk" data-st="${i}" data-k="share">${(r.sales/tot*100).toFixed(1)}%</td><td class="clk" data-st="${i}" data-k="hrs">${r.h.toFixed(1)}</td><td>${pay?`<span class="clk" data-st="${i}" data-k="wages">${money(r.w)}</span>`:'<span class="nc">Not connected</span>'}</td><td>${pay?`<span class="clk ${pc<=goal?'ok':'bad'}" data-st="${i}" data-k="pct">${(pc*100).toFixed(1)}%</span>`:'<span class="nc">Not connected</span>'}</td><td>${r.route?'Route goal':(goal*100).toFixed(0)+'%'}</td></tr>`}).join('')+`<tr class="tot"><td><b>Total</b></td><td><b>${money(tot)}</b></td><td>100%</td><td>${rows.reduce((a,r)=>a+r.h,0).toFixed(1)}</td><td>${pay?money(rows.reduce((a,r)=>a+r.w,0)):''}</td><td></td><td></td></tr>`}
+$('stb').addEventListener('click',e=>{const c=e.target.closest('[data-st]');if(!c)return;const rows=storeRows(),r=rows[+c.dataset.st],tot=rows.reduce((a,x)=>a+x.sales,0),k=c.dataset.k;
+ const task=r.route?'route driver tasks':`the counter task for ${r.n}`,src=r.route?'TOOLKIT - Incoming Sales Weekly → stores marked Routes (blank store)':`TOOLKIT - Incoming Sales Weekly → ${r.n}`;
+ const L={sales:[[`Pre-tax incoming sales for ${r.n} (by drop-off date)`],[src],money(r.sales)],
+  share:[[`${r.n} incoming sales ${money(r.sales)} ÷ all incoming sales ${money(tot)} × 100`],[src],(r.sales/tot*100).toFixed(1)+'%'],
+  hrs:[[`Hours clocked to ${task} this week`],['TOOLKIT - Hours by Labor Code Weekly'],r.h.toFixed(1)+' hours'],
+  wages:[[`Hours on ${task} × each person's pay rate, overtime at 1.5×`],['TOOLKIT - Hours by Labor Code Weekly','Payroll CSV or rates in Setup'],money(r.w)],
+  pct:[[`Labor $ ${money(r.w)} ÷ incoming sales ${money(r.sales)} × 100`,`Goal ${$('gc').value}% (Setup → Goals)`],['TOOLKIT - Hours by Labor Code Weekly','Payroll CSV or rates in Setup',src],(r.w/r.sales*100).toFixed(1)+'%']}[k];
+ $('srcbox').innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3>Where this number comes from</h3><button type="button" id="srcx">Close</button></div><dl><dt>Number</dt><dd>${esc(r.n)}</dd><dt>How it's figured</dt><dd>${L[0].map(esc).join('<br>')}</dd><dt>Result</dt><dd><b>${esc(L[2])}</b></dd><dt>Comes from</dt><dd>${L[1].map(esc).join('<br>')}</dd></dl>`;$('srcbox').classList.remove('hide');$('srcbox').scrollIntoView({block:'nearest'})});
+$('dw').innerHTML=WEEKS.map(w=>`<option value="${w[0]}">${w[1]}</option>`).join('');$('dw').onchange=()=>dash();
 const views=[['signin','Sign in'],['newco','New company'],['dash','Dashboard'],['payroll','Weekly Payroll'],['ifthen','If/Then'],['upload','Upload data'],['smrt','Connect SMRT'],['team','Team'],['bill','Subscription'],['setup','Setup']];
 
 function go(v){if(!S.user&&v!=='signin')v='signin';if(S.user&&!S.demo&&!S.company&&v!=='signin')v='newco';S.view=v;views.forEach(([k])=>$('v-'+k).classList.toggle('hide',k!==v));
@@ -478,8 +493,8 @@ $('ai').onclick=()=>{for(const f in m)if(!m[f].c){const g=cols.find(c=>/date|end
 $('imp').onclick=()=>{const miss=Object.keys(m).filter(f=>!m[f].c);if(miss.length){$('impmsg').textContent='Still missing: '+miss.join(', ');return}S.got[$('ut').value]=true;$('impmsg').textContent='Imported. Uploading the same week again replaces it.'};
 const D=[{n:'Laundry',h:412,p:9870,s:52400,g:10},{n:'Dry clean press',h:388,p:8120,s:68100,g:6},{n:'Counter (CSR)',h:296,p:null,s:121300,g:14},{n:'Routes',h:174,p:null,s:121300,g:9}];
 const money=n=>(n<0?'-$':'$')+Math.round(Math.abs(n)).toLocaleString();
-function dash(){const sel=$('va');if(!sel.options.length||sel.options.length!==S.team.length){const cur=sel.value;sel.innerHTML=S.team.map((t,i)=>`<option value="${i}">${esc(t.r==='Owner'?'Owner (everything)':t.e)}</option>`).join('');sel.value=cur||'0'}
- const me=S.team[+sel.value||0],all=me.d==='all',D2=all?D:D.filter(d=>me.d.includes(d.n)),pay=S.got.pay&&me.pay,rate=16.5,hid=me.pay?'<span class="nc">Not connected</span>':'<span class="nc">Hidden</span>';$('dtitle').textContent=all?(S.stores.length)+' stores · week of Dec 7':'Your departments · week of Dec 7';
+function dash(){setTimeout(drawStores,0);const sel=$('va');if(!sel.options.length||sel.options.length!==S.team.length){const cur=sel.value;sel.innerHTML=S.team.map((t,i)=>`<option value="${i}">${esc(t.r==='Owner'?'Owner (everything)':t.e)}</option>`).join('');sel.value=cur||'0'}
+ const me=S.team[+sel.value||0],all=me.d==='all',D2=all?D:D.filter(d=>me.d.includes(d.n)),pay=S.got.pay&&me.pay,rate=16.5,hid=me.pay?'<span class="nc">Not connected</span>':'<span class="nc">Hidden</span>';
  const totH=D2.reduce((a,d)=>a+d.h,0),totP=D2.reduce((a,d)=>a+(d.p||0),0),inc=121300,lab=totH*rate*1.04;
  const k=all?[['Hours worked',totH.toLocaleString(),'hours'],['Pieces',S.got.pieces?totP.toLocaleString():null,'pieces'],['Plant pieces / labor hr',S.got.pieces?(D.filter(d=>d.p).reduce((a,d)=>a+d.p,0)/D.filter(d=>d.p).reduce((a,d)=>a+d.h,0)).toFixed(1)+' <span class="note" style="font-size:14px">goal '+$('gh').value+'</span>':null,'plantpplh'],['Overtime this week','18.5 hrs <span class="note" style="font-size:14px">3 people over 40</span>','ot'],['Labor $',pay?money(lab):null,'labor'],['Total labor % of sales',pay?(lab/inc*100).toFixed(1)+'%':null,'total']]:[['Departments',D2.map(d=>d.n).join(', ')],['Hours worked',totH.toLocaleString(),'hours'],['Labor $',pay?money(lab):(me.pay?null:'Hidden by owner'),pay?'labor':'']];
  $('kpis').innerHTML=k.map(([l,v,s])=>`<div class="card"><div class="note">${l}</div><div class="big ${v?'':'nc'}" style="${v?'':'font-size:22px'}">${v??'Not connected'}</div>${v&&s?src(s):''}${v?'':'<div class="note">Upload a payroll CSV or type pay rates in Setup</div>'}</div>`).join('');
