@@ -76,6 +76,8 @@ nav button[aria-current=true]{background:light-dark(#f6ecef,#2c2228)!important;c
 .grid th,.grid td{text-align:center;padding:6px 8px;white-space:nowrap}.grid td:first-child,.grid th:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
 .grid input{min-height:34px;width:72px;padding:4px 6px;text-align:center;font-size:14px;background:light-dark(#f6ecef,#2c2228);border-color:transparent}
 .grid .tot td{font-weight:700;background:light-dark(#e3e9d8,#25392e)}.chg-up{color:var(--bad);font-weight:600}.chg-dn{color:var(--ok);font-weight:600}
+.clk{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.clk:hover{background:light-dark(#f6ecef,#2c2228)}
+.why{border-color:var(--mauve);margin-bottom:14px}.why ul{margin:8px 0 0;padding-left:20px}.why li{margin:3px 0}.why .src{color:var(--mute);font-size:14px}
 .hide{display:none}
 @media(min-width:900px){.hero{grid-template-columns:1.1fr .9fr}}
 </style>
@@ -158,13 +160,13 @@ nav button[aria-current=true]{background:light-dark(#f6ecef,#2c2228)!important;c
 
 <section id="v-payroll" class="hide">
  <div class="row" style="margin-top:0;justify-content:space-between"><h2>Weekly Payroll</h2><div style="min-width:220px"><label for="pw" style="margin-top:0">Pay week</label><select id="pw"></select></div></div>
- <p class="note">Sample data. Gross wages only, no employer taxes. Overtime is charged to the task the person was in when they passed 40 hours.</p>
+ <p class="note">Sample data. <b>Click any number</b> to see where it came from and the math. Gross wages only, no employer taxes.</p><div id="pwWhy" class="card hide why" aria-live="polite"></div>
  <div class="card"><h3>Department totals</h3><div class="scroll"><table><thead><tr><th>Department</th><th>Hours</th><th>Labor $</th><th>Sales</th><th>Labor %</th><th>Goal</th></tr></thead><tbody id="pwSum"></tbody></table></div></div>
  <div class="card" style="margin-top:14px"><h3>People</h3><div class="scroll"><table class="grid"><thead id="pwHead"></thead><tbody id="pwBody"></tbody></table></div></div>
 </section>
 <section id="v-ifthen" class="hide">
  <div class="row" style="margin-top:0;justify-content:space-between"><h2>If/Then</h2><div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap"><div style="min-width:220px"><label for="iw" style="margin-top:0">Pay week</label><select id="iw"></select></div><button type="button" id="ireset">Reset to actual</button></div></div>
- <p class="note">Change any shaded cell: hours, rate, PTO, bonus. Tick Remove to take someone out, or add a person at the bottom. Nothing here changes real payroll.</p>
+ <p class="note">Change any shaded cell: hours, rate, PTO, bonus. Tick Remove to take someone out, or add a person at the bottom. <b>Click any total</b> to see the math. Nothing here changes real payroll.</p><div id="iwWhy" class="card hide why" aria-live="polite"></div>
  <div class="card"><h3>Actual vs what-if</h3><div class="scroll"><table><thead><tr><th>Department</th><th>Actual $</th><th>What-if $</th><th>Change</th><th>Actual %</th><th>What-if %</th></tr></thead><tbody id="iwSum"></tbody></table></div></div>
  <div class="card" style="margin-top:14px"><h3>People</h3><div class="scroll"><table class="grid"><thead id="iwHead"></thead><tbody id="iwBody"></tbody></table></div>
   <div class="row"><input id="iname" placeholder="New person name" style="max-width:220px"><input id="irate" type="number" placeholder="Hourly rate" style="max-width:140px"><button type="button" id="iadd">Add person</button></div></div>
@@ -308,21 +310,42 @@ const fmtH=v=>v?v.toFixed(2):'';
 function fillWeeks(id){$(id).innerHTML=WEEKS.map(w=>`<option value="${w[0]}">${w[1]}</option>`).join('')}
 fillWeeks('pw');fillWeeks('iw');
 function payroll(){const w=WEEKS.find(x=>x[0]===$('pw').value),rows=weekRows(w[2]),t=deptTotals(rows,w[2]);
- let TH=0,TW=0,TS=0;$('pwSum').innerHTML=PDEPTS.map(d=>{const x=t[d],pc=x.w/x.s;TH+=x.h;TW+=x.w;TS+=x.s;return `<tr><td>${d}</td><td>${x.h.toFixed(1)}</td><td>${money(x.w)}</td><td>${money(x.s)}</td><td class="${pc<=PGOAL[d]?'ok':'bad'}">${(pc*100).toFixed(1)}%</td><td>${(PGOAL[d]*100).toFixed(0)}%</td></tr>`}).join('')+`<tr class="tot"><td>Total</td><td>${TH.toFixed(1)}</td><td>${money(TW)}</td><td>${money(TS)}</td><td>${(TW/TS*100).toFixed(1)}%</td><td></td></tr>`;
+ let TH=0,TW=0,TS=0;$('pwSum').innerHTML=PDEPTS.map(d=>{const x=t[d],pc=x.w/x.s;TH+=x.h;TW+=x.w;TS+=x.s;return `<tr><td>${d}</td><td class="clk" data-w="dh" data-d="${d}">${x.h.toFixed(1)}</td><td class="clk" data-w="dw" data-d="${d}">${money(x.w)}</td><td class="clk" data-w="ds" data-d="${d}">${money(x.s)}</td><td class="clk ${pc<=PGOAL[d]?'ok':'bad'}" data-w="dp" data-d="${d}">${(pc*100).toFixed(1)}%</td><td>${(PGOAL[d]*100).toFixed(0)}%</td></tr>`}).join('')+`<tr class="tot"><td>Total</td><td>${TH.toFixed(1)}</td><td>${money(TW)}</td><td>${money(TS)}</td><td>${(TW/TS*100).toFixed(1)}%</td><td></td></tr>`;
  $('pwHead').innerHTML=hdr(false);
- $('pwBody').innerHTML=rows.map(p=>{const th=PDEPTS.reduce((a,d)=>a+p.h[d][0]+p.h[d][1],0);return `<tr><td>${esc(p.n)}</td><td>${p.t}</td><td>${money(p.r)}</td>${PDEPTS.map(d=>`<td>${fmtH(p.h[d][0])}</td><td>${fmtH(p.h[d][1])}</td>`).join('')}<td>${th.toFixed(2)}</td><td>${p.pto?money(p.pto):''}</td><td>${p.b?money(p.b):''}</td><td><b>${money(payOf(p))}</b></td></tr>`}).join('')+`<tr class="tot"><td>Totals</td><td></td><td></td>${PDEPTS.map(d=>`<td>${rows.reduce((a,p)=>a+p.h[d][0],0).toFixed(1)}</td><td>${rows.reduce((a,p)=>a+p.h[d][1],0).toFixed(1)}</td>`).join('')}<td>${rows.reduce((a,p)=>a+PDEPTS.reduce((b,d)=>b+p.h[d][0]+p.h[d][1],0),0).toFixed(1)}</td><td>${money(rows.reduce((a,p)=>a+(+p.pto||0),0))}</td><td>${money(rows.reduce((a,p)=>a+(+p.b||0),0))}</td><td>${money(rows.reduce((a,p)=>a+payOf(p),0))}</td></tr>`}
+ $('pwBody').innerHTML=rows.map((p,i)=>{const th=PDEPTS.reduce((a,d)=>a+p.h[d][0]+p.h[d][1],0);return `<tr><td>${esc(p.n)}</td><td>${p.t}</td><td>${money(p.r)}</td>${PDEPTS.map(d=>{const hh=p.h[d][0]+p.h[d][1];return hh?`<td class="clk" data-w="hrs" data-d="${d}" data-i="${i}">${fmtH(p.h[d][0])}</td><td class="clk" data-w="hrs" data-d="${d}" data-i="${i}">${fmtH(p.h[d][1])}</td>`:'<td></td><td></td>'}).join('')}<td>${th.toFixed(2)}</td><td>${p.pto?money(p.pto):''}</td><td>${p.b?money(p.b):''}</td><td class="clk" data-w="pay" data-i="${i}"><b>${money(payOf(p))}</b></td></tr>`}).join('')+`<tr class="tot"><td>Totals</td><td></td><td></td>${PDEPTS.map(d=>`<td>${rows.reduce((a,p)=>a+p.h[d][0],0).toFixed(1)}</td><td>${rows.reduce((a,p)=>a+p.h[d][1],0).toFixed(1)}</td>`).join('')}<td>${rows.reduce((a,p)=>a+PDEPTS.reduce((b,d)=>b+p.h[d][0]+p.h[d][1],0),0).toFixed(1)}</td><td>${money(rows.reduce((a,p)=>a+(+p.pto||0),0))}</td><td>${money(rows.reduce((a,p)=>a+(+p.b||0),0))}</td><td>${money(rows.reduce((a,p)=>a+payOf(p),0))}</td></tr>`}
 $('pw').onchange=payroll;
 let IF=null,IFW=null;
 function ifLoad(){IFW=WEEKS.find(x=>x[0]===$('iw').value);IF=weekRows(IFW[2]);ifDraw()}
 function ifDraw(){const act=deptTotals(weekRows(IFW[2]),IFW[2]),wi=deptTotals(IF,IFW[2]);
- $('iwSum').innerHTML=PDEPTS.map(d=>{const c=wi[d].w-act[d].w;return `<tr><td>${d}</td><td>${money(act[d].w)}</td><td>${money(wi[d].w)}</td><td class="${c>0.5?'chg-up':c<-0.5?'chg-dn':''}">${c>0?'+':''}${money(c)}</td><td>${(act[d].w/act[d].s*100).toFixed(1)}%</td><td>${(wi[d].w/wi[d].s*100).toFixed(1)}%</td></tr>`}).join('');
+ $('iwSum').innerHTML=PDEPTS.map(d=>{const c=wi[d].w-act[d].w;return `<tr><td>${d}</td><td>${money(act[d].w)}</td><td class="clk" data-w="dw" data-d="${d}">${money(wi[d].w)}</td><td class="${c>0.5?'chg-up':c<-0.5?'chg-dn':''}">${c>0?'+':''}${money(c)}</td><td>${(act[d].w/act[d].s*100).toFixed(1)}%</td><td class="clk" data-w="dp" data-d="${d}">${(wi[d].w/wi[d].s*100).toFixed(1)}%</td></tr>`}).join('');
  $('iwHead').innerHTML=hdr(true);
  const inp=(i,k,v,w)=>`<input type="number" step="0.25" data-i="${i}" data-k="${k}" value="${v===''?'':v}" aria-label="${k}" ${w?`style="width:${w}px"`:''}>`;
- $('iwBody').innerHTML=IF.map((p,i)=>{const th=PDEPTS.reduce((a,d)=>a+p.h[d][0]+p.h[d][1],0);return `<tr style="${p.x?'opacity:.45':''}"><td>${esc(p.n)}</td><td>${p.t}</td><td>${inp(i,'r',p.r,84)}</td>${PDEPTS.map(d=>`<td>${p.t==='Salary'?'':inp(i,'h|'+d+'|0',p.h[d][0]||'')}</td><td>${p.t==='Salary'?'':inp(i,'h|'+d+'|1',p.h[d][1]||'')}</td>`).join('')}<td>${th.toFixed(2)}</td><td>${inp(i,'pto',p.pto||'',84)}</td><td>${inp(i,'b',p.b||'',84)}</td><td><input type="checkbox" data-i="${i}" data-k="x" ${p.x?'checked':''} aria-label="Remove ${esc(p.n)}" style="width:22px;min-height:22px"></td><td><b>${money(payOf(p))}</b></td></tr>`}).join('')+`<tr class="tot"><td>What-if totals</td><td></td><td></td>${PDEPTS.map(()=>'<td></td><td></td>').join('')}<td></td><td></td><td></td><td></td><td>${money(IF.reduce((a,p)=>a+payOf(p),0))}</td></tr>`}
+ $('iwBody').innerHTML=IF.map((p,i)=>{const th=PDEPTS.reduce((a,d)=>a+p.h[d][0]+p.h[d][1],0);return `<tr style="${p.x?'opacity:.45':''}"><td>${esc(p.n)}</td><td>${p.t}</td><td>${inp(i,'r',p.r,84)}</td>${PDEPTS.map(d=>`<td>${p.t==='Salary'?'':inp(i,'h|'+d+'|0',p.h[d][0]||'')}</td><td>${p.t==='Salary'?'':inp(i,'h|'+d+'|1',p.h[d][1]||'')}</td>`).join('')}<td>${th.toFixed(2)}</td><td>${inp(i,'pto',p.pto||'',84)}</td><td>${inp(i,'b',p.b||'',84)}</td><td><input type="checkbox" data-i="${i}" data-k="x" ${p.x?'checked':''} aria-label="Remove ${esc(p.n)}" style="width:22px;min-height:22px"></td><td class="clk" data-w="pay" data-i="${i}"><b>${money(payOf(p))}</b></td></tr>`}).join('')+`<tr class="tot"><td>What-if totals</td><td></td><td></td>${PDEPTS.map(()=>'<td></td><td></td>').join('')}<td></td><td></td><td></td><td></td><td>${money(IF.reduce((a,p)=>a+payOf(p),0))}</td></tr>`}
 $('iwBody').addEventListener('change',e=>{const el=e.target,i=+el.dataset.i,k=el.dataset.k;if(isNaN(i)||!k)return;const p=IF[i];
  if(k==='x')p.x=el.checked;else if(k.startsWith('h|')){const[,d,j]=k.split('|');p.h[d][+j]=+el.value||0}else p[k]=+el.value||0;ifDraw()});
 $('iw').onchange=ifLoad;$('ireset').onclick=ifLoad;
 $('iadd').onclick=()=>{const n=$('iname').value.trim(),r=+$('irate').value;if(!n||!r)return;IF.push({n,t:'Hourly',r,h:Object.fromEntries(PDEPTS.map(d=>[d,[0,0]])),pto:0,b:0,x:false});$('iname').value='';$('irate').value='';ifDraw()};
+
+const SRCH='SMRT report "Hours by Labor Code Weekly" (time punches, approved time cards)';
+const SRCP='Payroll CSV (pay rates, PTO, bonuses) or rates typed in Setup';
+const SRCS=d=>/Counter|Routes/.test(d)?'SMRT report "Incoming Sales Weekly" (pre-tax, by drop-off date)':'SMRT report "Assembled Sales Weekly" (pre-tax)';
+const m2=n=>(n<0?'-$':'$')+Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+function personLines(p){const L=[];if(p.x)return['Removed in this what-if: $0'];
+ if(p.t==='Salary')L.push(`Weekly salary ${m2(+p.r)} (salaried, hours not used)`);
+ else PDEPTS.forEach(d=>{const[r,o]=p.h[d];if(r)L.push(`${d}: ${r.toFixed(2)} reg hrs × ${m2(p.r)} = ${m2(r*p.r)}`);if(o)L.push(`${d}: ${o.toFixed(2)} OT hrs × ${m2(p.r)} × 1.5 = ${m2(o*p.r*1.5)}`)});
+ if(+p.pto)L.push(`PTO / holiday pay ${m2(+p.pto)} (counts as labor $, not as hours worked)`);if(+p.b)L.push(`Bonus ${m2(+p.b)}`);return L}
+function why(box,title,lines,srcs,result){$(box).innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3>${esc(title)}</h3><button type="button" data-close>Close</button></div><ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>${result?`<p><b>= ${esc(result)}</b></p>`:''}<p class="src">Comes from: ${srcs.map(esc).join(' · ')}</p>`;$(box).classList.remove('hide');$(box).scrollIntoView({block:'nearest'})}
+function explain(box,rows,f,kind,d,i){
+ if(kind==='pay'){const p=rows[i];return why(box,'Pay: '+p.n,personLines(p),[SRCH,SRCP],m2(payOf(p)))}
+ if(kind==='hrs'){const p=rows[i];const[r,o]=p.h[d];return why(box,`${p.n} · ${d} hours`,[`${(r+o).toFixed(2)} hours clocked to ${d} tasks this week`,`Regular ${r.toFixed(2)} · Overtime ${o.toFixed(2)}`,'Overtime starts after 40 hours in the week and is charged to the task the person was in when they passed 40'],[SRCH])}
+ const t=deptTotals(rows,f)[d];
+ if(kind==='dh')return why(box,d+' hours',rows.filter(p=>!p.x&&(p.h[d][0]+p.h[d][1])).map(p=>`${p.n}: ${(p.h[d][0]+p.h[d][1]).toFixed(2)} hrs`),[SRCH],t.h.toFixed(2)+' hours');
+ if(kind==='dw'){const L=[];rows.forEach(p=>{if(p.x)return;const[r,o]=p.h[d];if(p.t!=='Salary'&&(r||o))L.push(`${p.n}: ${r.toFixed(2)}×${m2(p.r)}${o?` + ${o.toFixed(2)}×${m2(p.r)}×1.5`:''} = ${m2(r*p.r+o*p.r*1.5)}`);if(homeOf(p)===d){if(p.t==='Salary')L.push(`${p.n}: weekly salary ${m2(+p.r)}`);if(+p.pto)L.push(`${p.n}: PTO / holiday ${m2(+p.pto)}`);if(+p.b)L.push(`${p.n}: bonus ${m2(+p.b)}`)}});return why(box,d+' labor $',L,[SRCH,SRCP],m2(t.w))}
+ if(kind==='ds')return why(box,d+' sales',[`Pre-tax ${/Counter|Routes/.test(d)?'incoming':'assembled'} sales for ${d} this week`],[SRCS(d)],m2(t.s));
+ if(kind==='dp')return why(box,d+' labor %',[`Labor $ ${m2(t.w)} ÷ sales ${m2(t.s)} × 100`,`Goal ${(PGOAL[d]*100).toFixed(0)}% (set in Setup → Goals)`,`${t.w/t.s<=PGOAL[d]?'At or under goal':'Over goal'}`],[SRCH,SRCP,SRCS(d)],(t.w/t.s*100).toFixed(1)+'%');
+}
+['pw','iw'].forEach(k=>{$('v-'+(k==='pw'?'payroll':'ifthen')).addEventListener('click',e=>{if(e.target.closest('[data-close]')){$(k+'Why').classList.add('hide');return}const c=e.target.closest('.clk');if(!c)return;
+ const rows=k==='pw'?weekRows(WEEKS.find(x=>x[0]===$('pw').value)[2]):IF, f=(k==='pw'?WEEKS.find(x=>x[0]===$('pw').value):IFW)[2];explain(k+'Why',rows,f,c.dataset.w,c.dataset.d,+c.dataset.i)})});
 const views=[['signin','Sign in'],['setup','Setup'],['smrt','Connect SMRT'],['upload','Upload data'],['dash','Dashboard'],['payroll','Weekly Payroll'],['ifthen','If/Then'],['team','Team'],['bill','Subscription']];
 
 function go(v){if(!S.user&&v!=='signin')v='signin';S.view=v;views.forEach(([k])=>$('v-'+k).classList.toggle('hide',k!==v));
