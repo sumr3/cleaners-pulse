@@ -220,6 +220,15 @@ body,main{color:var(--ink)}.note{color:var(--mute)}
  </div>
 </section>
 
+<section id="v-mfa" class="hide">
+ <div class="card" style="max-width:420px;margin:40px auto">
+  <h2>Two-step sign-in</h2>
+  <p class="note">Open your authenticator app and enter the 6-digit code for Clean Pulse.</p>
+  <label for="mfacode">Code</label><input id="mfacode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
+  <div class="row"><button class="p" type="button" id="mfago">Verify</button><button type="button" id="mfaout">Sign out</button></div>
+  <p class="note" id="mfamsg" role="status"></p>
+ </div>
+</section>
 <section id="v-newco" class="hide">
  <h2>Set up your company</h2><p>You're signed in. Name your company to get started. You'll be its owner.</p>
  <form class="card" id="newco" style="max-width:520px"><label for="nco">Company name</label><input id="nco" required placeholder="Your company name">
@@ -241,7 +250,14 @@ body,main{color:var(--ink)}.note{color:var(--mute)}
  </form>
 </section>
 <section id="v-setup" class="hide">
- <h2>Owner setup</h2><p class="note">Fill this in once. Every report reads these settings.</p>
+ <h2>Owner setup</h2>
+ <div class="card" id="mfacard" style="margin:12px 0"><h3>Two-step sign-in</h3>
+  <p class="note">Adds a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password and others) every time you sign in. Strongly recommended for owners, since you can see payroll.</p>
+  <p id="mfastate" style="margin:6px 0">Checking…</p>
+  <div id="mfaenroll" class="hide"><p class="note">1. Scan this with your authenticator app. 2. Enter the code it shows.</p><img id="mfaqr" alt="QR code for your authenticator app" width="180" height="180" style="background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px"><p class="note">Can't scan? Type this key: <code id="mfasecret"></code></p>
+   <label for="mfanew">Code from the app</label><input id="mfanew" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"></div>
+  <div class="row"><button class="p" type="button" id="mfaon">Turn on two-step sign-in</button><button type="button" id="mfaconfirm" class="p hide">Confirm code</button><button type="button" id="mfaoff" class="hide">Turn off</button><span class="note" id="mfasetmsg" role="status"></span></div>
+ </div><p class="note">Fill this in once. Every report reads these settings.</p>
  <div class="grid">
   <div class="card"><h3>1. Business</h3>
    <label for="co">Company name</label><input id="co" value="Sample Cleaners">
@@ -296,6 +312,7 @@ body,main{color:var(--ink)}.note{color:var(--mute)}
 </section>
 
 <section id="v-dash" class="hide">
+ <div id="mfanudge" class="card hide" style="border-color:var(--bad);margin-bottom:12px"><b>Protect your payroll:</b> turn on two-step sign-in. <button type="button" id="mfago2">Set it up</button></div>
  <div class="row" style="margin-top:0;justify-content:space-between"><h2 id="dtitle">Dashboard</h2><div style="display:flex;gap:10px;flex-wrap:wrap"><div style="min-width:200px"><label for="dw" style="margin-top:0">Pay week</label><select id="dw"></select></div><div style="min-width:200px"><label for="va" style="margin-top:0">View as</label><select id="va"></select></div></div></div><p class="note">Sample numbers. Rows without an upload or connection say Not connected.</p>
  <div id="srcbox" class="card hide" style="margin-bottom:14px" aria-live="polite"></div><div class="grid" id="kpis"></div>
  <div class="card" style="margin-top:14px"><h3>Stores</h3><p class="note" style="margin:0 0 6px">Counter labor is compared to that store's incoming sales. Route labor is compared to incoming route sales. Click any number for the math.</p><div class="scroll"><table><thead><tr><th>Store</th><th>Incoming sales</th><th>Share of sales</th><th>Counter hours</th><th>Counter labor $</th><th>Labor %</th><th>Goal</th></tr></thead><tbody id="stb"></tbody></table></div></div>
@@ -575,10 +592,10 @@ $('repf').onsubmit=async e=>{e.preventDefault();const m=$('rm').value.trim();if(
  const pg=(views.find(x=>x[0]===lastView)||[0,''])[1];const wk=$('dw')?.selectedOptions[0]?.text||'';
  $('rmsg').textContent='Sending…';const {error}=await sb.from('feedback').insert({company_id:S.company?.id||null,kind:$('rk').value,page:pg,pay_week:wk,message:m});
  if(error){$('rmsg').textContent='Could not send: '+error.message;return}$('rm').value='';$('rmsg').textContent='Sent. Thanks! We\'ll work out the wrinkles.'};
-const views=[['signin','Sign in'],['newco','New company'],['dash','Dashboard'],['payroll','Weekly Payroll'],['ifthen','If/Then'],['people','People and pay'],['upload','Upload data'],['pos','Connect your POS'],['team','Team'],['bill','Subscription'],['help','Help'],['setup','Setup'],['report','Report a problem']];
+const views=[['signin','Sign in'],['newco','New company'],['mfa','Two-step sign-in'],['dash','Dashboard'],['payroll','Weekly Payroll'],['ifthen','If/Then'],['people','People and pay'],['upload','Upload data'],['pos','Connect your POS'],['team','Team'],['bill','Subscription'],['help','Help'],['setup','Setup'],['report','Report a problem']];
 
-function go(v){if(!S.user&&v!=='signin')v='signin';if(S.user&&!S.demo&&!S.company&&v!=='signin')v='newco';S.view=v;views.forEach(([k])=>$('v-'+k).classList.toggle('hide',k!==v));
- document.body.classList.toggle('out',!S.user||v==='newco');$('nav').innerHTML=views.filter(([k])=>k!=='signin'&&k!=='newco'&&k!=='report').map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${ico(k)}<span>${l}</span></button>`).join('');if(v==='dash')dash();if(v==='setup')setup();if(v==='pos')posPage();if(v==='team')team();if(v==='payroll')payroll();if(v==='ifthen'&&!IF)ifLoad();if(v==='people')pLoad()}
+function go(v){if(!S.user&&v!=='signin')v='signin';if(S.mfaPending&&S.user&&v!=='signin')v='mfa';if(S.user&&!S.demo&&!S.company&&v!=='signin')v='newco';S.view=v;views.forEach(([k])=>$('v-'+k).classList.toggle('hide',k!==v));
+ document.body.classList.toggle('out',!S.user||v==='newco'||v==='mfa');$('nav').innerHTML=views.filter(([k])=>k!=='signin'&&k!=='newco'&&k!=='report'&&k!=='mfa').map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${ico(k)}<span>${l}</span></button>`).join('');if(v==='dash')dash();if(v==='setup'){setup();mfaRefresh()}if(v==='pos')posPage();if(v==='team')team();if(v==='payroll')payroll();if(v==='ifthen'&&!IF)ifLoad();if(v==='people')pLoad()}
 $('menu').onclick=()=>{const o=$('nav').classList.toggle('open');$('menu').setAttribute('aria-expanded',o)};
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b){go(b.dataset.v);$('nav').classList.remove('open');$('menu').setAttribute('aria-expanded','false')}};
 const SB_URL='https://pdghkataxjrrufqoofcz.supabase.co',SB_KEY='sb_publishable_7wy6HRKe-beIFaG53KT04g_wAOVHHHE';
@@ -592,17 +609,19 @@ function fillSetup(){const c=S.company;if(!c)return;$('co').value=c.name;$('tz')
 async function afterAuth(session){
  if(!session){if(!S.demo){S.user=null;S.company=null;go('signin')}return}
  S.demo=false;S.user=session.user.email;$('who').textContent=S.user;
+ try{const {data:al}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();S.mfaPending=!!(al&&al.nextLevel==='aal2'&&al.currentLevel!=='aal2');S.mfaOn=!!(al&&al.nextLevel==='aal2')}catch(e){S.mfaPending=false}
+ if(S.mfaPending){go('mfa');setTimeout(()=>$('mfacode').focus(),50);return}
  const {data,error}=await sb.from('memberships').select('role,departments,can_see_pay,companies(id,name,time_zone,week_starts_on,settings,pull_schedule)').limit(1);
  if(error){$('simsg').textContent='Signed in, but your company could not load: '+error.message;return}
  if(!data.length){S.company=null;go('newco');return}
- S.role=data[0].role;S.company=data[0].companies;$('whoco').textContent=S.company.name+' · '+S.role[0].toUpperCase()+S.role.slice(1);fillSetup();loadPos();go('dash')}
+ S.role=data[0].role;S.company=data[0].companies;$('whoco').textContent=S.company.name+' · '+S.role[0].toUpperCase()+S.role.slice(1);fillSetup();loadPos();go('dash');sb.auth.mfa.listFactors().then(({data})=>{S.mfaOn=(data?.totp||[]).some(f=>f.status==='verified');mfaNudge()})}
 if(sb)sb.auth.onAuthStateChange((_e,session)=>{setTimeout(()=>afterAuth(session),0)});
 $('signin').onsubmit=async e=>{e.preventDefault();const em=$('em').value.trim();if(!em){$('simsg').textContent='Enter your email.';return}
  if(!sb){$('simsg').textContent='Sign-in is unavailable right now. Try the demo.';return}
  $('simsg').textContent='Sending…';const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin}});
  $('simsg').textContent=error?'Could not send the link: '+error.message:'Check your email for the sign-in link. You can close this tab.'};
 $('demo').onclick=()=>{S.demo=true;S.user='demo';S.company=null;$('who').textContent='Demo';$('whoco').textContent='Sample Cleaners · Owner (sample data)';go('dash')};
-$('out').onclick=async()=>{if(sb&&!S.demo)await sb.auth.signOut();S.user=null;S.demo=false;S.company=null;go('signin')};
+$('out').onclick=async()=>{if(sb&&!S.demo)await sb.auth.signOut();S.user=null;S.demo=false;S.company=null;S.mfaPending=false;go('signin')};
 $('newco').onsubmit=async e=>{e.preventDefault();const n=$('nco').value.trim();if(!n){$('ncmsg').textContent='Enter a company name.';return}
  $('ncmsg').textContent='Creating…';const {error}=await sb.rpc('create_company',{company_name:n,tz:$('ntz').value});
  if(error){$('ncmsg').textContent='Could not create: '+error.message;return}const {data:{session}}=await sb.auth.getSession();afterAuth(session)};
@@ -669,6 +688,30 @@ function wheelLand(label){return new Promise(res=>{const w=$('wheel'),sv=$('wsvg
  w.classList.remove('spin');sv.style.transition='none';sv.style.transform=`rotate(${cur}deg)`;void sv.getBoundingClientRect();
  const i=Math.max(0,WSEG.indexOf(label)),n=WSEG.length,target=-(i*360/n)+(Math.random()*16-8);let end=target;while(end<cur+1080)end+=360;
  const slow=matchMedia('(prefers-reduced-motion: reduce)').matches;sv.style.transition=`transform ${slow?0.6:3.2}s cubic-bezier(.12,.75,.18,1)`;sv.style.transform=`rotate(${end}deg)`;setTimeout(res,slow?650:3250)})}
+
+/* Two-step sign-in (authenticator app) */
+let mfaNewId=null;
+async function mfaRefresh(){if(S.demo||!sb||!S.user){$('mfastate').textContent='Demo: sign in with your email to turn this on.';$('mfaon').classList.add('hide');return}
+ const {data,error}=await sb.auth.mfa.listFactors();if(error){$('mfastate').textContent='Could not check: '+error.message;return}
+ const on=(data.totp||[]).some(f=>f.status==='verified');S.mfaOn=on;
+ $('mfastate').innerHTML=on?'<b class="ok">On.</b> You\u2019ll enter a code each time you sign in.':'<b class="bad">Off.</b> Anyone who gets into your email could open your payroll.';
+ $('mfaon').classList.toggle('hide',on);$('mfaoff').classList.toggle('hide',!on);$('mfaconfirm').classList.add('hide');$('mfaenroll').classList.add('hide');mfaNudge()}
+function mfaNudge(){const n=$('mfanudge');if(!n)return;n.classList.toggle('hide',!(S.role==='owner'&&!S.demo&&S.mfaOn===false))}
+$('mfaon').onclick=async()=>{$('mfasetmsg').textContent='';const old=await sb.auth.mfa.listFactors();for(const f of (old.data?.totp||[]))if(f.status!=='verified')await sb.auth.mfa.unenroll({factorId:f.id});
+ const {data,error}=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'Clean Pulse'});if(error){$('mfasetmsg').textContent='Could not start: '+error.message;return}
+ mfaNewId=data.id;$('mfaqr').src=data.totp.qr_code;$('mfasecret').textContent=data.totp.secret;$('mfaenroll').classList.remove('hide');$('mfaon').classList.add('hide');$('mfaconfirm').classList.remove('hide');$('mfanew').focus()};
+$('mfaconfirm').onclick=async()=>{const code=$('mfanew').value.trim();if(!/^\d{6}$/.test(code)){$('mfasetmsg').textContent='Enter the 6-digit code from the app.';return}
+ const {error}=await sb.auth.mfa.challengeAndVerify({factorId:mfaNewId,code});if(error){$('mfasetmsg').textContent='That code didn\u2019t match. Try the newest code.';return}
+ $('mfanew').value='';$('mfasetmsg').textContent='Two-step sign-in is on.';mfaRefresh()};
+$('mfaoff').onclick=async()=>{const {data}=await sb.auth.mfa.listFactors();for(const f of (data?.totp||[])){const r=await sb.auth.mfa.unenroll({factorId:f.id});if(r.error){$('mfasetmsg').textContent='Could not turn off: '+r.error.message;return}}
+ $('mfasetmsg').textContent='Two-step sign-in is off.';mfaRefresh()};
+$('mfago').onclick=async()=>{const code=$('mfacode').value.trim();if(!/^\d{6}$/.test(code)){$('mfamsg').textContent='Enter the 6-digit code from your app.';return}
+ $('mfamsg').textContent='Checking…';const {data}=await sb.auth.mfa.listFactors();const f=(data?.totp||[]).find(x=>x.status==='verified');if(!f){$('mfamsg').textContent='No authenticator found. Sign out and back in.';return}
+ const {error}=await sb.auth.mfa.challengeAndVerify({factorId:f.id,code});if(error){$('mfamsg').textContent='That code didn\u2019t match. Try the newest code.';return}
+ $('mfacode').value='';$('mfamsg').textContent='';S.mfaPending=false;const {data:ss}=await sb.auth.getSession();afterAuth(ss.session)};
+$('mfacode').onkeydown=e=>{if(e.key==='Enter')$('mfago').click()};
+$('mfaout').onclick=()=>$('out').click();
+$('mfago2').onclick=()=>go('setup');
 
 /* People and pay rates */
 let PP=null,PDEL=[];

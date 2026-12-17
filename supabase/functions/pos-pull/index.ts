@@ -669,6 +669,11 @@ Deno.serve(async (req) => {
     const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
     const { data: u, error: ue } = await admin.auth.getUser(token);
     if (ue || !u || !u.user) return reply({ error: 'Please sign in again.' }, 401);
+    // Two-step sign-in: if this person turned it on, this session must have passed it.
+    let aal = 'aal1';
+    try { aal = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal || 'aal1'; } catch (_) { /* unreadable token */ }
+    const hasFactor = (u.user.factors || []).some((f) => f.status === 'verified');
+    if (hasFactor && aal !== 'aal2') return reply({ error: 'Enter your two-step sign-in code first.' }, 401);
     const body = await req.json().catch(() => ({}));
     const cid = body.company_id;
     if (!cid) return reply({ error: 'No company given.' }, 400);
