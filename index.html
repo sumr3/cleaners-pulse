@@ -158,7 +158,7 @@ table.ppl input{width:auto}table.ppl td{white-space:nowrap}.btnlike{border:1px s
 <section id="v-signin">
  <div class="hero">
   <div><h2>Labor and production numbers for your plant, every week</h2>
-  <p>Sign in, tell it about your stores and departments, connect SMRT or upload CSV exports, and see labor % and pieces per hour against your goals. Anything you haven't connected shows as <b>Not connected</b>, never $0.</p>
+  <p>Sign in, tell it about your stores and departments, connect your point-of-sale system (works with SMRT) or upload CSV exports, and see labor % and pieces per hour against your goals. Anything you haven't connected shows as <b>Not connected</b>, never $0.</p>
   <p class="note">Your data stays private to your company. Managers only see the departments you give them.</p></div>
   <form class="card" id="signin"><h3>Sign in</h3>
    <label for="em">Email</label><input id="em" type="email" placeholder="you@yourcleaners.com" autocomplete="email">
@@ -166,6 +166,7 @@ table.ppl input{width:auto}table.ppl td{white-space:nowrap}.btnlike{border:1px s
    <p class="note" id="simsg">We email you a one-time link. No password to remember.</p>
    <div class="row" style="border-top:1px solid var(--line);padding-top:14px"><button type="button" id="demo">Try the demo with sample data</button></div></form>
  </div>
+ <p class="note tm" style="margin-top:24px;font-size:12px">SMRT is a trademark of SMRT Systems. Clean Pulse is an independent tool and is not affiliated with or endorsed by SMRT Systems.</p>
 </section>
 
 <section id="v-newco" class="hide">
@@ -176,7 +177,8 @@ table.ppl input{width:auto}table.ppl td{white-space:nowrap}.btnlike{border:1px s
 </section>
 <section id="v-help" class="hide">
  <h2>Help</h2><p class="note">Quick answers. Still stuck? Click <b>Report a problem</b> at the top.</p>
- <details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Where does a number come from?</summary><p style="margin:8px 0 0">Click any underlined number. A panel shows how it's figured, the exact math with your numbers, and which SMRT report or upload it came from.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Why does it say Not connected?</summary><p style="margin:8px 0 0">That number needs data you haven't connected yet, usually pay rates (upload a payroll CSV or type rates in Setup) or a SMRT report (Connect SMRT). Missing data is never shown as $0.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">How is labor % figured?</summary><p style="margin:8px 0 0">Labor $ ÷ sales × 100. Labor $ is gross wages only, no employer taxes, and includes PTO, holiday and bonus pay. Production departments use assembled sales. Counter, routes and total labor use incoming sales (by drop-off date). Each store's counter labor is compared to that store's incoming sales.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">How is overtime charged?</summary><p style="margin:8px 0 0">Once someone passes 40 hours in the pay week, the rest of that shift and every later shift is overtime, charged to the task they were clocked into. Overtime is paid at 1.5×.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Why don't the hours match payroll?</summary><p style="margin:8px 0 0">Hours come from approved SMRT time cards. If a time card was edited after the pull, press Pull now on Connect SMRT. The hours check compares task hours to payroll hours person by person.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">I don't have WesVic. What changes?</summary><p style="margin:8px 0 0">Hours, pay, labor % and pieces per labor hour by department all still work from SMRT. Only per-person pressing speed needs a station counter like WesVic, and it shows as Not measured instead of a guess.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">How often does it pull from SMRT?</summary><p style="margin:8px 0 0">Your choice on Connect SMRT: weekly after payroll closes, daily, monthly, or off with a Pull now button.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">What can managers see?</summary><p style="margin:8px 0 0">Only the departments you give them on the Team page. Pay is hidden unless you turn it on for them. They never see the SMRT key, billing, Setup or other departments.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Is my data private?</summary><p style="margin:8px 0 0">Yes. Your data is locked to your company. Your SMRT API key is stored encrypted and can't be viewed by anyone, including you, after it's saved. Only the scheduled pull can use it.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Something looks wrong. What do I do?</summary><p style="margin:8px 0 0">Click Report a problem at the top of any page. It sends your note, the page and the pay week. It never sends pay or employee data.</p></details>
+ <details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Where does a number come from?</summary><p style="margin:8px 0 0">Click any underlined number. A panel shows how it's figured, the exact math with your numbers, and which SMRT report or upload it came from.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Why does it say Not connected?</summary><p style="margin:8px 0 0">That number needs data you haven't connected yet, usually pay rates (upload a payroll CSV or type rates in Setup) or a SMRT report (Connect your POS). Missing data is never shown as $0.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">How is labor % figured?</summary><p style="margin:8px 0 0">Labor $ ÷ sales × 100. Labor $ is gross wages only, no employer taxes, and includes PTO, holiday and bonus pay. Production departments use assembled sales. Counter, routes and total labor use incoming sales (by drop-off date). Each store's counter labor is compared to that store's incoming sales.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">How is overtime charged?</summary><p style="margin:8px 0 0">Once someone passes 40 hours in the pay week, the rest of that shift and every later shift is overtime, charged to the task they were clocked into. Overtime is paid at 1.5×.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Why don't the hours match payroll?</summary><p style="margin:8px 0 0">Hours come from approved SMRT time cards. If a time card was edited after the pull, press Pull now on Connect your POS. The hours check compares task hours to payroll hours person by person.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">I don't have WesVic. What changes?</summary><p style="margin:8px 0 0">Hours, pay, labor % and pieces per labor hour by department all still work from SMRT. Only per-person pressing speed needs a station counter like WesVic, and it shows as Not measured instead of a guess.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">How often does it pull from SMRT?</summary><p style="margin:8px 0 0">Your choice on Connect your POS: weekly after payroll closes, daily, monthly, or off with a Pull now button.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">What can managers see?</summary><p style="margin:8px 0 0">Only the departments you give them on the Team page. Pay is hidden unless you turn it on for them. They never see the SMRT key, billing, Setup or other departments.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Is my data private?</summary><p style="margin:8px 0 0">Yes. Your data is locked to your company. Your SMRT API key is stored encrypted and can't be viewed by anyone, including you, after it's saved. Only the scheduled pull can use it.</p></details><details class="card" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Something looks wrong. What do I do?</summary><p style="margin:8px 0 0">Click Report a problem at the top of any page. It sends your note, the page and the pay week. It never sends pay or employee data.</p></details>
+ <p class="note tm" style="margin-top:16px;font-size:12px">SMRT is a trademark of SMRT Systems. Clean Pulse is an independent tool and is not affiliated with or endorsed by SMRT Systems.</p>
 </section>
 <section id="v-report" class="hide">
  <h2>Report a problem</h2>
@@ -210,15 +212,15 @@ table.ppl input{width:auto}table.ppl td{white-space:nowrap}.btnlike{border:1px s
  <div class="row"><button class="p" id="saveSetup" type="button">Save setup</button><span id="saved" class="note"></span></div>
 </section>
 
-<section id="v-smrt" class="hide">
- <h2>Connect SMRT</h2>
+<section id="v-pos" class="hide">
+ <h2>Connect your POS (SMRT)</h2>
  <div class="card" style="margin-bottom:14px"><h3>How to connect your SMRT reports</h3>
  <ol style="margin:8px 0 0;padding-left:20px;line-height:1.7"><li>Click <b>Copy prompt</b> on a report below.</li><li>Open SMRT and <b>paste it into your SMRT AI assistant</b>. It builds the report for you.</li><li>Save the report in SMRT and copy its <b>API code</b>.</li><li>Paste the API code into the box under that report here.</li></ol>
  <p class="note">Do this once per report. Reports you skip show as <b>Not connected</b>, never $0.</p></div>
  <div class="grid">
   <div class="card"><h3>Your SMRT account</h3>
-   <label for="sdom">SMRT API address</label><input id="sdom" placeholder="From SMRT's API settings">
-   <label for="key">SMRT API key</label><input id="key" type="password" autocomplete="off" placeholder="Paste your key">
+   <label for="sdom">POS API address (from SMRT)</label><input id="sdom" placeholder="From SMRT's API settings">
+   <label for="key">POS API key (from SMRT)</label><input id="key" type="password" autocomplete="off" placeholder="Paste your key">
    <div class="row"><button class="p" type="button" id="ssave">Save SMRT connection</button><span class="note" id="skmsg"></span></div><p class="note">The key is stored encrypted. After saving, nobody can view it, including you. Only the scheduled pull can use it.</p></div>
   <div class="card"><h3>When to pull from SMRT</h3>
    <label for="sched">Automatic pulls</label><select id="sched"><option value="weekly">Weekly, after payroll closes</option><option value="daily">Daily (overnight)</option><option value="monthly">Monthly (1st of the month)</option><option value="manual">Off: I'll use Pull now</option></select>
@@ -360,7 +362,7 @@ Pounds = total weight of wash-dry-fold orders taken in that week.
 Date range: the last 8 complete weeks.
 Make the report available through the API and tell me its API code.`}];
 S.codes={};
-function smrt(){const w=$('wk').value;
+function posPage(){const w=$('wk').value;
  $('reps').innerHTML=R.map((r,i)=>`<div class="card rep"><div class="hd"><h3>${i+1}. ${r.n}</h3><span class="pill ${S.codes[r.k]?'on':''}">${S.codes[r.k]?'Connected':(r.req?'Needed':'Optional')}</span></div>
   <p class="note">Used for: ${r.why}</p><p class="note"><b>Paste this into your SMRT AI assistant:</b></p><pre id="pr-${r.k}">${esc(r.p(w))}</pre>
   <div class="row"><button type="button" class="p" data-copy="${r.k}">Copy prompt</button><input id="code-${r.k}" data-code="${r.k}" placeholder="Paste API code" value="${esc(S.codes[r.k]||'')}" style="max-width:260px" aria-label="API code for ${r.n}"><span class="note" id="cm-${r.k}"></span></div></div>`).join('');
@@ -368,7 +370,7 @@ function smrt(){const w=$('wk').value;
 $('reps').onclick=e=>{const k=e.target.dataset.copy;if(!k)return;const t=$('pr-'+k).textContent;navigator.clipboard.writeText(t).then(()=>$('cm-'+k).textContent='Copied. Now paste it into your SMRT AI assistant.',()=>$('cm-'+k).textContent='Select the text above and copy it')};
 $('reps').onchange=e=>{const k=e.target.dataset.code;if(!k)return;S.codes[k]=e.target.value.trim();smrt()};
 $('stest').onclick=async()=>{if(!S.demo&&sb&&S.company){if(S.role!=='owner'){$('smsg').textContent='Only the owner can test.';return}
-  $('smsg').textContent='Testing…';const {data,error}=await sb.functions.invoke('smrt-pull',{body:{company_id:S.company.id,action:'test'}});
+  $('smsg').textContent='Testing…';const {data,error}=await sb.functions.invoke('pos-pull',{body:{company_id:S.company.id,action:'test'}});
   if(error||data?.error){let m=data?.error||error.message;try{const j=await error.context.json();m=j.error||m}catch(e){}$('smsg').textContent='Test failed: '+m;return}
   $('smsg').innerHTML=data.ok?`Connected to ${esc(data.subdomain)} · ${data.stores.length} stores.<br>${data.reports.map(r=>`${esc(r.key)}: ${r.ok?'✓ '+esc(r.title):'<span class="bad">'+esc(r.error)+'</span>'}`).join('<br>')}`:'<span class="bad">'+esc(data.error)+'</span>';return}
 const miss=R.filter(r=>r.req&&!S.codes[r.k]).map(r=>r.n.replace('TOOLKIT - ',''));$('smsg').textContent=!$('key').value?'Add your API key first.':miss.length?'Connected. Still not connected: '+miss.join(', '):'All required reports connected (simulated). First pull would start now.'};
@@ -400,7 +402,7 @@ function showSrc(k,dn){const s=SRC[k],d=D.find(x=>x.n===dn);let r=s.r.slice();
 $('v-dash').addEventListener('click',e=>{if(e.target.id==='srcx'){$('srcbox').classList.add('hide');return}const b=e.target.closest('.src');if(b)showSrc(b.dataset.s,b.dataset.d)});
 
 $('pullnow').onclick=async()=>{if(!S.demo&&sb&&S.company){if(S.role!=='owner'){$('pmsg').textContent='Only the owner can pull.';return}
-  $('pmsg').textContent='Pulling from SMRT… this can take a minute.';const {data,error}=await sb.functions.invoke('smrt-pull',{body:{company_id:S.company.id}});
+  $('pmsg').textContent='Pulling from SMRT… this can take a minute.';const {data,error}=await sb.functions.invoke('pos-pull',{body:{company_id:S.company.id}});
   if(error||data?.error){let m=data?.error||error.message;try{const j=await error.context.json();m=j.error||m}catch(e){}$('pmsg').textContent='Pull failed: '+m;return}
   const t=new Date();$('pmsg').innerHTML=`Pulled week of ${esc(data.week.start)} · ${t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}<br>${data.done.map(esc).join('<br>')}${data.errors.length?'<br><span class="bad">'+data.errors.map(esc).join('<br>')+'</span>':''}${data.newPeople.length?`<br><b>New people:</b> ${data.newPeople.map(esc).join(', ')} (add their rates on People and pay)`:''}${data.unmapped.length?`<br><b>Labor codes with no department:</b> ${data.unmapped.map(esc).join(', ')} (add them in Setup)`:''}`;return}
 const c=Object.values(S.codes||{}).filter(Boolean).length;if(!$('key').value){$('pmsg').textContent='Add your API key first.';return}if(!c){$('pmsg').textContent='Connect at least one report first.';return}const t=new Date();$('pmsg').textContent=`Pulled ${c} report${c>1?'s':''} (simulated) · ${t.toLocaleDateString()} ${t.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`};
@@ -486,7 +488,7 @@ function explain(box,rows,f,kind,d,i){
  const rows=k==='pw'?weekRows(WEEKS.find(x=>x[0]===$('pw').value)[2]):IF, f=(k==='pw'?WEEKS.find(x=>x[0]===$('pw').value):IFW)[2];explain(k+'Why',rows,f,c.dataset.w,c.dataset.d,+c.dataset.i)})});
 const ICON={
  setup:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
- smrt:'<path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0z"/><path d="M12 18v4"/>',
+ pos:'<path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0z"/><path d="M12 18v4"/>',
  upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/>',
  dash:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
  payroll:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>',
@@ -520,10 +522,10 @@ $('repf').onsubmit=async e=>{e.preventDefault();const m=$('rm').value.trim();if(
  const pg=(views.find(x=>x[0]===lastView)||[0,''])[1];const wk=$('dw')?.selectedOptions[0]?.text||'';
  $('rmsg').textContent='Sending…';const {error}=await sb.from('feedback').insert({company_id:S.company?.id||null,kind:$('rk').value,page:pg,pay_week:wk,message:m});
  if(error){$('rmsg').textContent='Could not send: '+error.message;return}$('rm').value='';$('rmsg').textContent='Sent. Thank you!'};
-const views=[['signin','Sign in'],['newco','New company'],['dash','Dashboard'],['payroll','Weekly Payroll'],['ifthen','If/Then'],['people','People and pay'],['upload','Upload data'],['smrt','Connect SMRT'],['team','Team'],['bill','Subscription'],['help','Help'],['setup','Setup'],['report','Report a problem']];
+const views=[['signin','Sign in'],['newco','New company'],['dash','Dashboard'],['payroll','Weekly Payroll'],['ifthen','If/Then'],['people','People and pay'],['upload','Upload data'],['pos','Connect your POS'],['team','Team'],['bill','Subscription'],['help','Help'],['setup','Setup'],['report','Report a problem']];
 
 function go(v){if(!S.user&&v!=='signin')v='signin';if(S.user&&!S.demo&&!S.company&&v!=='signin')v='newco';S.view=v;views.forEach(([k])=>$('v-'+k).classList.toggle('hide',k!==v));
- document.body.classList.toggle('out',!S.user||v==='newco');$('nav').innerHTML=views.filter(([k])=>k!=='signin'&&k!=='newco'&&k!=='report').map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${ico(k)}<span>${l}</span></button>`).join('');if(v==='dash')dash();if(v==='setup')setup();if(v==='smrt')smrt();if(v==='team')team();if(v==='payroll')payroll();if(v==='ifthen'&&!IF)ifLoad();if(v==='people')pLoad()}
+ document.body.classList.toggle('out',!S.user||v==='newco');$('nav').innerHTML=views.filter(([k])=>k!=='signin'&&k!=='newco'&&k!=='report').map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${ico(k)}<span>${l}</span></button>`).join('');if(v==='dash')dash();if(v==='setup')setup();if(v==='pos')posPage();if(v==='team')team();if(v==='payroll')payroll();if(v==='ifthen'&&!IF)ifLoad();if(v==='people')pLoad()}
 $('menu').onclick=()=>{const o=$('nav').classList.toggle('open');$('menu').setAttribute('aria-expanded',o)};
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b){go(b.dataset.v);$('nav').classList.remove('open');$('menu').setAttribute('aria-expanded','false')}};
 const SB_URL='https://pdghkataxjrrufqoofcz.supabase.co',SB_KEY='sb_publishable_7wy6HRKe-beIFaG53KT04g_wAOVHHHE';
@@ -540,7 +542,7 @@ async function afterAuth(session){
  const {data,error}=await sb.from('memberships').select('role,departments,can_see_pay,companies(id,name,time_zone,week_starts_on,settings,pull_schedule)').limit(1);
  if(error){$('simsg').textContent='Signed in, but your company could not load: '+error.message;return}
  if(!data.length){S.company=null;go('newco');return}
- S.role=data[0].role;S.company=data[0].companies;$('whoco').textContent=S.company.name+' · '+S.role[0].toUpperCase()+S.role.slice(1);fillSetup();loadSmrt();go('dash')}
+ S.role=data[0].role;S.company=data[0].companies;$('whoco').textContent=S.company.name+' · '+S.role[0].toUpperCase()+S.role.slice(1);fillSetup();loadPos();go('dash')}
 if(sb)sb.auth.onAuthStateChange((_e,session)=>{setTimeout(()=>afterAuth(session),0)});
 $('signin').onsubmit=async e=>{e.preventDefault();const em=$('em').value.trim();if(!em){$('simsg').textContent='Enter your email.';return}
  if(!sb){$('simsg').textContent='Sign-in is unavailable right now. Try the demo.';return}
@@ -551,15 +553,15 @@ $('out').onclick=async()=>{if(sb&&!S.demo)await sb.auth.signOut();S.user=null;S.
 $('newco').onsubmit=async e=>{e.preventDefault();const n=$('nco').value.trim();if(!n){$('ncmsg').textContent='Enter a company name.';return}
  $('ncmsg').textContent='Creating…';const {error}=await sb.rpc('create_company',{company_name:n,tz:$('ntz').value});
  if(error){$('ncmsg').textContent='Could not create: '+error.message;return}const {data:{session}}=await sb.auth.getSession();afterAuth(session)};
-async function loadSmrt(){if(!sb||!S.company||S.role!=='owner')return;
- const {data:c}=await sb.from('smrt_connections').select('api_url,key_saved_at').eq('company_id',S.company.id).maybeSingle();
+async function loadPos(){if(!sb||!S.company||S.role!=='owner')return;
+ const {data:c}=await sb.from('pos_connections').select('api_url,key_saved_at').eq('company_id',S.company.id).maybeSingle();
  if(c){$('sdom').value=c.api_url||'';$('skmsg').textContent=c.key_saved_at?'Key saved '+new Date(c.key_saved_at).toLocaleDateString():'No key saved yet'}
  const {data:rc}=await sb.from('report_codes').select('report_key,report_id').eq('company_id',S.company.id);(rc||[]).forEach(r=>{S.codes[r.report_key]=r.report_id})}
 $('ssave').onclick=async()=>{if(S.demo||!sb||!S.company){$('skmsg').textContent='Demo: nothing is saved.';return}
  if(S.role!=='owner'){$('skmsg').textContent='Only the owner can change this.';return}
- $('skmsg').textContent='Saving…';const u=await sb.from('smrt_connections').update({api_url:$('sdom').value.trim()||null}).eq('company_id',S.company.id);
+ $('skmsg').textContent='Saving…';const u=await sb.from('pos_connections').update({api_url:$('sdom').value.trim()||null}).eq('company_id',S.company.id);
  if(u.error){$('skmsg').textContent='Could not save: '+u.error.message;return}
- const k=$('key').value.trim();if(k){const r=await sb.rpc('set_smrt_key',{c:S.company.id,api_key:k});$('key').value='';if(r.error){$('skmsg').textContent='Key not saved: '+r.error.message;return}}
+ const k=$('key').value.trim();if(k){const r=await sb.rpc('set_pos_key',{c:S.company.id,api_key:k});$('key').value='';if(r.error){$('skmsg').textContent='Key not saved: '+r.error.message;return}}
  const rows=Object.entries(S.codes).filter(([,v])=>v).map(([report_key,report_id])=>({company_id:S.company.id,report_key,report_id}));
  if(rows.length){const r2=await sb.from('report_codes').upsert(rows);if(r2.error){$('skmsg').textContent='Report codes not saved: '+r2.error.message;return}}
  $('skmsg').textContent='Saved '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+(k?' · key stored encrypted':'')};

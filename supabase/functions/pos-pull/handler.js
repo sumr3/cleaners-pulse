@@ -1,4 +1,4 @@
-/* ---- Clean Pulse server pull: SMRT -> database. Read-only toward SMRT. ---- */
+/* ---- Clean Pulse server pull: POS -> database. Read-only toward the POS. ---- */
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
@@ -20,11 +20,11 @@ function taskMap(settings) {
 }
 
 async function connect(admin, cid) {
-  const { data: sc } = await admin.from('smrt_connections').select('api_url').eq('company_id', cid).maybeSingle();
+  const { data: sc } = await admin.from('pos_connections').select('api_url').eq('company_id', cid).maybeSingle();
   const apiUrl = apiUrlOf(sc && sc.api_url);
-  if (!apiUrl) throw new Error('Add your SMRT API address on Connect SMRT first.');
-  const { data: key, error } = await admin.rpc('get_smrt_key', { c: cid });
-  if (error || !key) throw new Error('Save your SMRT API key on Connect SMRT first.');
+  if (!apiUrl) throw new Error('Add your POS API address on Connect your POS first.');
+  const { data: key, error } = await admin.rpc('get_pos_key', { c: cid });
+  if (error || !key) throw new Error('Save your POS API key on Connect your POS first.');
   return { apiUrl, apiKey: key };
 }
 
@@ -36,9 +36,9 @@ async function testCompany(admin, cid) {
   if (t.ok) for (const r of codes || []) {
     const c = await checkReport(conn, r.report_id);
     reports.push({ key: r.report_key, ok: c.ok, title: c.title || '', error: c.error || '' });
-    if (c.ok) await admin.from('report_codes').update({ smrt_title: c.title }).eq('company_id', cid).eq('report_key', r.report_key);
+    if (c.ok) await admin.from('report_codes').update({ pos_title: c.title }).eq('company_id', cid).eq('report_key', r.report_key);
   }
-  await admin.from('smrt_connections').update({ last_test: { at: new Date().toISOString(), ok: t.ok, error: t.error || '', stores: t.stores || [] } }).eq('company_id', cid);
+  await admin.from('pos_connections').update({ last_test: { at: new Date().toISOString(), ok: t.ok, error: t.error || '', stores: t.stores || [] } }).eq('company_id', cid);
   return { ok: t.ok, error: t.error || '', subdomain: t.subdomain || '', stores: t.stores || [], reports };
 }
 
@@ -79,7 +79,7 @@ async function pullCompany(admin, cid, weekStart) {
       } else {
         grid = hoursFromSummary(rep, wk.start, (p) => { const who = matchPerson(p, L); return (L.people[who] || {}).ignoreClockIns ? '' : who; }, (t) => deptOf(t, '', L));
       }
-      await replace('weekly_grid', grid.map((g) => ({ company_id: cid, week_start: wk.start, person: g.person, dept: g.dept, task: g.task, reg_hours: g.reg, ot_hours: g.ot, source: 'smrt' })), { source: 'smrt' });
+      await replace('weekly_grid', grid.map((g) => ({ company_id: cid, week_start: wk.start, person: g.person, dept: g.dept, task: g.task, reg_hours: g.reg, ot_hours: g.ot, source: 'pos' })), { source: 'pos' });
       await replace('weekly_punches', punches.map((p) => ({ company_id: cid, week_start: wk.start, person: p.person, dept: p.dept, task: p.task, start_at: p.start, end_at: p.end || null, hours: p.hours, reg_hours: p.reg, ot_hours: p.ot })));
       const known = new Set((ppl || []).map((p) => p.name.toLowerCase()));
       result.newPeople = [...new Set(grid.map((g) => g.person))].filter((n) => !known.has(n.toLowerCase()));
@@ -94,7 +94,7 @@ async function pullCompany(admin, cid, weekStart) {
     try {
       const rep = await fetchReport(conn, code[kind], s, e);
       const rows = salesFlexible(rep, wk.start, settings.routeLabel || 'Routes');
-      await replace('weekly_sales', rows.map((r) => ({ company_id: cid, week_start: wk.start, kind, dept: r.dept, store: r.store, sales: r.sales, source: 'smrt' })), { kind });
+      await replace('weekly_sales', rows.map((r) => ({ company_id: cid, week_start: wk.start, kind, dept: r.dept, store: r.store, sales: r.sales, source: 'pos' })), { kind });
       result.done.push(`${kind} sales: ${rows.length} rows`); await log(kind, 'ok', `${rows.length} rows`);
     } catch (err) { result.errors.push(kind + ' sales: ' + err.message); await log(kind, 'error', err.message); }
   }
@@ -103,7 +103,7 @@ async function pullCompany(admin, cid, weekStart) {
     try {
       const rep = await fetchReport(conn, code[kind], s, e);
       const o = countsFlexible(rep, wk.start);
-      await replace('weekly_counts', Object.entries(o).map(([dept, value]) => ({ company_id: cid, week_start: wk.start, kind, dept, value, source: 'smrt' })), { kind });
+      await replace('weekly_counts', Object.entries(o).map(([dept, value]) => ({ company_id: cid, week_start: wk.start, kind, dept, value, source: 'pos' })), { kind });
       result.done.push(`${kind}: ${Object.keys(o).length} departments`); await log(kind, 'ok', `${Object.keys(o).length} departments`);
     } catch (err) { result.errors.push(kind + ': ' + err.message); await log(kind, 'error', err.message); }
   }
@@ -123,7 +123,7 @@ Deno.serve(async (req) => {
     const cid = body.company_id;
     if (!cid) return reply({ error: 'No company given.' }, 400);
     const { data: m } = await admin.from('memberships').select('role').eq('company_id', cid).eq('user_id', u.user.id).maybeSingle();
-    if (!m || m.role !== 'owner') return reply({ error: 'Only the owner can connect or pull from SMRT.' }, 403);
+    if (!m || m.role !== 'owner') return reply({ error: 'Only the owner can connect or pull from the POS.' }, 403);
     if (body.action === 'test') return reply(await testCompany(admin, cid));
     if (body.week_start && !/^\d{4}-\d{2}-\d{2}$/.test(body.week_start)) return reply({ error: 'Bad week.' }, 400);
     return reply(await pullCompany(admin, cid, body.week_start));

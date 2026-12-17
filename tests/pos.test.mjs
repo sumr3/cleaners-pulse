@@ -1,6 +1,6 @@
 // Run: node tests/smrt.test.mjs  (fake SMRT responses only)
 import assert from 'node:assert/strict';
-import { testConnection, checkReport, fetchReport, smrtRequest, unpivot, employeeList, matchShortName, rateInEffect, isoInZone, lastPayWeek, centsToDollars } from '../lib/smrt.js';
+import { testConnection, checkReport, fetchReport, posRequest, unpivot, employeeList, matchShortName, rateInEffect, isoInZone, lastPayWeek, centsToDollars } from '../lib/pos.js';
 
 const conn = { apiUrl: 'https://example.invalid/graphql', apiKey: 'test-key' };
 
@@ -17,7 +17,7 @@ const fakeFetch = async (url, opts) => {
 const rep = await fetchReport(conn, 'rep-1', '2026-12-07T00:00:00-06:00', '2026-12-13T23:59:59-06:00', fakeFetch);
 assert.equal(rep.rows.length, 501); assert.equal(calls, 2);
 
-await assert.rejects(() => smrtRequest(conn, 'mutation { x }', {}, fakeFetch), /only reads/);
+await assert.rejects(() => posRequest(conn, 'mutation { x }', {}, fakeFetch), /only reads/);
 
 const sales = { columns: [{ name: 'Dept' }, { name: 'Store A' }, { name: 'Missing' }, { name: 'Total', index: 'total_column' }], rows: [['Dry Press', 12345, 500, 12845]] };
 const s = unpivot(sales, (dept, store, v) => [dept, store === 'Missing' ? 'Routes' : store, centsToDollars(v)]);
