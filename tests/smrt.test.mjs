@@ -1,6 +1,6 @@
 // Run: node tests/smrt.test.mjs  (fake SMRT responses only)
 import assert from 'node:assert/strict';
-import { fetchReport, smrtRequest, unpivot, employeeList, matchShortName, rateInEffect, isoInZone, lastPayWeek, centsToDollars } from '../lib/smrt.js';
+import { testConnection, checkReport, fetchReport, smrtRequest, unpivot, employeeList, matchShortName, rateInEffect, isoInZone, lastPayWeek, centsToDollars } from '../lib/smrt.js';
 
 const conn = { apiUrl: 'https://example.invalid/graphql', apiKey: 'test-key' };
 
@@ -35,4 +35,9 @@ assert.equal(isoInZone('2026-12-07', '00:00:00', 'America/Chicago'), '2026-12-07
 assert.equal(isoInZone('2026-07-06', '00:00:00', 'America/Chicago'), '2026-07-06T00:00:00-05:00');
 assert.deepEqual(lastPayWeek(new Date('2026-12-17T12:00:00Z')), { start: '2026-12-07', end: '2026-12-13' });
 assert.deepEqual(lastPayWeek(new Date('2026-12-17T12:00:00Z'), 0), { start: '2026-12-06', end: '2026-12-12' });
+const ok = async () => ({ status: 200, text: async () => JSON.stringify({ data: { business: { subdomain: 'sample', stores: [{ name: 'Main St' }, { name: 'Oak Plaza' }] } } }) });
+assert.deepEqual(await testConnection(conn, ok), { ok: true, subdomain: 'sample', stores: ['Main St', 'Oak Plaza'] });
+assert.equal((await testConnection(conn, async () => ({ status: 401, text: async () => '' }))).ok, false);
+const rpt = async () => ({ status: 200, text: async () => JSON.stringify({ data: { business: { getReport: { id: 'x', title: 'TOOLKIT - Pieces by Department Weekly', totalCount: 9 } } } }) });
+assert.equal((await checkReport(conn, 'x', rpt)).title, 'TOOLKIT - Pieces by Department Weekly');
 console.log('All SMRT tests passed.');
