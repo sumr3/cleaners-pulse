@@ -872,9 +872,8 @@ function setup(){try{drawSvcs()}catch(e){}$('stores').innerHTML=S.stores.map((s,
 const easter=y=>{const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(Date.UTC(y,mo-1,da))};
 const nth=(y,mo,wd,n)=>{if(n>0){const d=new Date(Date.UTC(y,mo,1));d.setUTCDate(1+((wd-d.getUTCDay()+7)%7)+7*(n-1));return d}const d=new Date(Date.UTC(y,mo+1,0));d.setUTCDate(d.getUTCDate()-((d.getUTCDay()-wd+7)%7));return d};
 const fx=(y,mo,da)=>new Date(Date.UTC(y,mo,da)),plus=(d,n)=>{const x=new Date(d);x.setUTCDate(x.getUTCDate()+n);return x};
-const HOLS=[['newyear','New Year\'s Day',y=>fx(y,0,1),1],['mlk','Martin Luther King Jr. Day',y=>nth(y,0,1,3)],['mardigras','Mardi Gras',y=>plus(easter(y),-47)],['presidents','Presidents\' Day',y=>nth(y,1,1,3)],['goodfriday','Good Friday',y=>plus(easter(y),-2)],
- ['memorial','Memorial Day',y=>nth(y,4,1,-1),1],['juneteenth','Juneteenth',y=>fx(y,5,19)],['july4','Independence Day',y=>fx(y,6,4),1],['labor','Labor Day',y=>nth(y,8,1,1),1],['veterans','Veterans Day',y=>fx(y,10,11)],
- ['thanks','Thanksgiving Day',y=>nth(y,10,4,4),1],['dayafter','Day after Thanksgiving',y=>plus(nth(y,10,4,4),1)],['xmaseve','Christmas Eve',y=>fx(y,11,24)],['xmas','Christmas Day',y=>fx(y,11,25),1],['nye','New Year\'s Eve',y=>fx(y,11,31)]];
+const HOLS=[['newyear','New Year\'s Day',y=>fx(y,0,1),1],['memorial','Memorial Day',y=>nth(y,4,1,-1),1],['july4','Independence Day',y=>fx(y,6,4),1],['labor','Labor Day',y=>nth(y,8,1,1),1],
+ ['thanks','Thanksgiving Day',y=>nth(y,10,4,4),1],['dayafter','Day after Thanksgiving',y=>plus(nth(y,10,4,4),1)],['xmaseve','Christmas Eve',y=>fx(y,11,24)],['xmas','Christmas Day',y=>fx(y,11,25),1]];
 const ymdU=d=>d.toISOString().slice(0,10);
 function holSet(){const st=(S.company&&S.company.settings)||{};if(!S.hol)S.hol=st.holidays?{...st.holidays}:Object.fromEntries(HOLS.filter(h=>h[3]).map(h=>[h[0],'paid']));return S.hol}
 function holDates(){const y=new Date().getFullYear(),out=[];for(const [k,,f] of HOLS)if(holSet()[k])for(const yy of [y-1,y,y+1])out.push(ymdU(f(yy)));return out}
