@@ -873,7 +873,7 @@ const easter=y=>{const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%
 const nth=(y,mo,wd,n)=>{if(n>0){const d=new Date(Date.UTC(y,mo,1));d.setUTCDate(1+((wd-d.getUTCDay()+7)%7)+7*(n-1));return d}const d=new Date(Date.UTC(y,mo+1,0));d.setUTCDate(d.getUTCDate()-((d.getUTCDay()-wd+7)%7));return d};
 const fx=(y,mo,da)=>new Date(Date.UTC(y,mo,da)),plus=(d,n)=>{const x=new Date(d);x.setUTCDate(x.getUTCDate()+n);return x};
 const HOLS=[['newyear','New Year\'s Day',y=>fx(y,0,1),1],['memorial','Memorial Day',y=>nth(y,4,1,-1),1],['july4','Independence Day',y=>fx(y,6,4),1],['labor','Labor Day',y=>nth(y,8,1,1),1],
- ['thanks','Thanksgiving Day',y=>nth(y,10,4,4),1],['dayafter','Day after Thanksgiving',y=>plus(nth(y,10,4,4),1)],['xmaseve','Christmas Eve',y=>fx(y,11,24)],['xmas','Christmas Day',y=>fx(y,11,25),1]];
+ ['thanks','Thanksgiving Day',y=>nth(y,10,4,4),1],['xmaseve','Christmas Eve',y=>fx(y,11,24)],['xmas','Christmas Day',y=>fx(y,11,25),1]];
 const ymdU=d=>d.toISOString().slice(0,10);
 function holSet(){const st=(S.company&&S.company.settings)||{};if(!S.hol)S.hol=st.holidays?{...st.holidays}:Object.fromEntries(HOLS.filter(h=>h[3]).map(h=>[h[0],'paid']));return S.hol}
 function holDates(){const y=new Date().getFullYear(),out=[];for(const [k,,f] of HOLS)if(holSet()[k])for(const yy of [y-1,y,y+1])out.push(ymdU(f(yy)));return out}
