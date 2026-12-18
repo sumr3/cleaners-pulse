@@ -1,5 +1,11 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Labor %, pieces per hour and overtime for dry cleaners, every week. Click any number to see the math.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="CleanPulse"><meta property="og:title" content="CleanPulse: take the pulse of your plant">
+<meta property="og:description" content="Labor %, pieces per hour and overtime for dry cleaners, every week. Click any number to see the math.">
+<meta property="og:url" content="https://cleaners-pulse.pages.dev/"><meta property="og:image" content="https://cleaners-pulse.pages.dev/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="CleanPulse logo with a pink pulse line">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://cleaners-pulse.pages.dev/og.png">
+<meta name="theme-color" content="#F0E8EC"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="CleanPulse">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg"><title>CleanPulse</title>
 <meta name="claude:search" content="CleanPulse: a clickable prototype of a web app for dry cleaners. An owner signs in, fills in a setup form for stores, departments and goals, uploads CSV exports with automatic column matching, and sees a labor and productivity dashboard. Missing data shows as Not connected. Includes a test-mode subscription page.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -185,6 +191,7 @@ table.edit input,table.edit select{min-height:34px;padding:4px 8px;font-size:14p
 .tbstat{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--mute)}body.out .tbstat{display:none}
 .vit{display:inline-flex;align-items:center;gap:6px;border:1px solid #E6D9DF;background:#F9F6F7;border-radius:99px;padding:3px 10px;font-size:13px;color:#263B33;cursor:pointer;min-height:30px}.vit:hover{background:#F0E8EC}.vit b{font-weight:600}.vit .dot{width:8px;height:8px;border-radius:50%;background:#9DAAA0}.vit.ok .dot{background:#4f8a6a}.vit.bad .dot{background:#b04a4a}
 @media (max-width:760px){.tbstat .tst,.vit .lb{display:none}.tbstat{flex-wrap:nowrap;gap:4px}.vit{white-space:nowrap;flex-shrink:0;padding:2px 8px;min-height:28px}}
+.mauve{color:#8A6676;font-weight:500}
 .hide{display:none}
 @media(min-width:900px){.hero{grid-template-columns:1.1fr .9fr}}
 </style>
@@ -524,6 +531,7 @@ function showSrc(k,dn){const s=SRC[k],d=D.find(x=>x.n===dn);let r=s.r.slice();
  if(k==='sales'&&d)r=[base(d)];if(k==='pct'&&d)r=['CLEAN PULSE - Hours by Labor Code Weekly → hours for labor code '+(S.depts.find(x=>x.n===d.n)?.c||''),'Payroll CSV → pay rates',base(d)];
  $('srcbox').innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3>Where this number comes from</h3><button type="button" id="srcx">Close</button></div>
  <dl><dt>Number</dt><dd>${esc(s.t)}${d?' · '+esc(d.n):''}</dd><dt>How it's figured</dt><dd>${esc(s.f)}</dd><dt>Comes from</dt><dd>${r.map(x=>esc(x)).join('<br>')}</dd><dt>Week</dt><dd>${esc($('dw').selectedOptions[0]?.text||'')}</dd><dt>Last pulled</dt><dd>${realOn()?(REAL.last?new Date(REAL.last).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Not pulled yet'):'Tue Dec 15, 9:00 PM (sample)'}</dd></dl>`;
+ if(realOn())$('srcbox').insertAdjacentHTML('beforeend',srcRows(k,dn));
  $('srcbox').classList.remove('hide');$('srcbox').scrollIntoView({block:'nearest'})}
 $('v-dash').addEventListener('click',e=>{if(e.target.id==='srcx'){$('srcbox').classList.add('hide');return}const b=e.target.closest('.src');if(b)showSrc(b.dataset.s,b.dataset.d)});
 
@@ -738,9 +746,9 @@ function showMap(headers){cols=headers;const t=$('ut').value;if(t==='pay'){$('ma
 function drawMap(){const t=$('ut').value;$('map').classList.remove('hide');$('mapnote').textContent=`${cols.length} columns and ${rowsCSV.length} rows found. Check the matches below.`;
  $('maprows').innerHTML=need[t].map(f=>`<tr><td>${f}</td><td><select data-f="${f}" aria-label="Column for ${f}"><option value="">— ${optF(f)?'none':'pick'} —</option>${cols.map(c=>`<option ${m[f].c===c?'selected':''}>${esc(c)}</option>`).join('')}</select></td><td class="${m[f].c||optF(f)?'ok':'nc'}">${m[f].how}</td></tr>`).join('')}
 $('maprows').onchange=e=>{const f=e.target.dataset.f;m[f]={c:e.target.value,how:e.target.value?'You picked':optF(f)?'Optional':'Not matched'};drawMap()};
-$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const R=csvRows(t).filter(r=>r.some(x=>String(x).trim()));rowsCSV=R.slice(1);showMap((R[0]||[]).map(x=>String(x).trim()).filter(Boolean))})};
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;S.upName=f.name;f.text().then(t=>{const R=csvRows(t).filter(r=>r.some(x=>String(x).trim()));rowsCSV=R.slice(1);showMap((R[0]||[]).map(x=>String(x).trim()).filter(Boolean))})};
 $('ut').onchange=()=>{if(cols.length)showMap(cols)};
-$('sample').onclick=()=>{$('ut').value='hours';rowsCSV=[['Jo M','MAINT-PLANT','8','2026-12-07'],['Jo M','MAINT-STORE','7.5','2026-12-08']];showMap(['Employee Name','Job','Hours','Work Date'])};
+$('sample').onclick=()=>{S.upName='sample.csv';$('ut').value='hours';rowsCSV=[['Jo M','MAINT-PLANT','8','2026-12-07'],['Jo M','MAINT-STORE','7.5','2026-12-08']];showMap(['Employee Name','Job','Hours','Work Date'])};
 $('ai').onclick=()=>{for(const f in m)if(!m[f].c&&!optF(f)){const g=cols.find(c=>c.toLowerCase().includes(f.split(' ')[0].toLowerCase()));if(g)m[f]={c:g,how:'Best guess, check it'}}drawMap()};
 const numOf=v=>{const x=String(v??'').trim().replace(/[$,]/g,'');if(/^\d+:\d{1,2}$/.test(x)){const[h,mm]=x.split(':');return +h+(+mm)/60}const n=parseFloat(x.replace(/^\((.*)\)$/,'-$1'));return isNaN(n)?0:n};
 const ymdOf=v=>{const x=String(v??'').trim();if(!x)return '';let d=/^\d{4}-\d{2}-\d{2}/.test(x)?new Date(x.slice(0,10)+'T12:00:00Z'):new Date(x+' 12:00 UTC');return isNaN(d)?'':d.toISOString().slice(0,10)};
@@ -762,6 +770,7 @@ $('imp').onclick=async()=>{const t=$('ut').value,miss=need[t].filter(f=>!optF(f)
   tb='weekly_sales';filt={kind:inc?'incoming':'assembled'};ins=Object.entries(agg).map(([k,sales])=>{const[dept,store]=k.split('|');return {company_id:c,week_start:ws,kind:inc?'incoming':'assembled',dept,store,sales:Math.round(sales*100)/100,source:'csv'}})}
  $('impmsg').textContent='Saving…';const d1=await del(tb,filt);if(d1.error){$('impmsg').textContent='Could not save: '+d1.error.message;return}
  for(let i=0;i<ins.length;i+=500){const r=await sb.from(tb).insert(ins.slice(i,i+500));if(r.error){$('impmsg').textContent='Could not save: '+r.error.message;return}}
+ try{await sb.from('pull_log').insert({company_id:c,week_start:ws,kind:'upload',status:'ok',detail:`${t}|${(S.upName||'upload.csv').replace(/\|/g,' ')}|${rows.length}`})}catch(e){}
  const un=t==='hours'?[...new Set(ins.filter(x=>x.dept==='Unmapped').map(x=>x.task))]:[];
  $('impmsg').textContent=`Saved ${ins.length} rows for the week of ${dayName(ws)}.`+(un.length?` Labor codes with no department: ${un.join(', ')} (add them in Setup).`:'');try{await realInit()}catch(e){}};
 let D=[{n:'Laundry',h:412,p:9870,s:52400,g:10},{n:'Dry clean press',h:388,p:8120,s:68100,g:6},{n:'Counter (CSR)',h:296,p:null,s:121300,g:14},{n:'Routes',h:174,p:null,s:121300,g:9}];
@@ -892,7 +901,8 @@ async function realWeek(ws){if(REAL.byWeek[ws])return REAL.byWeek[ws];const c=RE
   return {n,t,r,norate:!(r>0),home:pp?.home_dept||null,h,tasks,punchList,pto,b,x:false,noPerson:!pp}});
  const {SAL,unSales,pieces,pounds,unCounts,sum,isOut}=deptSales(depts,sales,counts);
  const stores={};sales.filter(x=>x.kind==='incoming').forEach(x=>{stores[x.store]=(stores[x.store]||0)+(+x.sales)});
- return REAL.byWeek[ws]={rows,depts,SAL,pieces,pounds,stores,unSales,unCounts,sentOut:sum('assembled',x=>isOut(x)),totalAssembled:sum('assembled',x=>!isOut(x)),extras,punches:pun,personPieces:pp.data||[],gridCount:grid.length,hasPunches:pun.length>0,totalIncoming:sum('incoming',()=>true)}}
+ let ups=[];if(S.role==='owner'){try{const u=await sb.from('pull_log').select('run_at,detail').eq('company_id',c).eq('week_start',ws).eq('kind','upload').order('run_at',{ascending:false});ups=(u.data||[]).map(x=>{const[t,f,n]=String(x.detail||'').split('|');return {t,f,n,at:x.run_at}})}catch(e){}}
+ return REAL.byWeek[ws]={raw:{grid,sales,counts,pp:pp.data||[]},uploads:ups,rows,depts,SAL,pieces,pounds,stores,unSales,unCounts,sentOut:sum('assembled',x=>isOut(x)),totalAssembled:sum('assembled',x=>!isOut(x)),extras,punches:pun,personPieces:pp.data||[],gridCount:grid.length,hasPunches:pun.length>0,totalIncoming:sum('incoming',()=>true)}}
 function useWeek(ws){const W=REAL.byWeek[ws];PDEPTS=W.depts;BASE=W.rows;SALES=W.SAL}
 function noData(where){const m='<p class="note">No pay weeks yet. Open <b>Connect your POS</b> and press <b>Pull now</b>, or use <b>Upload data</b>.</p>';
  if(where==='pw'){$('pwSum').innerHTML=`<tr><td colspan="6">${m}</td></tr>`;$('pwHead').innerHTML='';$('pwBody').innerHTML=''}
@@ -1001,7 +1011,7 @@ function plantRow(items,goals){const P=items.filter(x=>x.prod);if(!P.length)retu
  return {n:'Plant total',h:P.reduce((a,x)=>a+x.h,0),w:P.reduce((a,x)=>a+x.w,0),s:P.reduce((a,x)=>a+x.s,0),g:goals.prod??18,m:'Pieces',u:pc.reduce((a,x)=>a+(x.u||0),0)||null,uh:pc.reduce((a,x)=>a+x.h,0),pg:goals.pplh??25,total:true}}
 function detailRow(x,pay,i){const hid=`<span class="nc">${S.demo?'Not connected':'Hidden'}</span>`,pct=x.s?x.w/x.s*100:null,hrs=x.total?x.uh:x.h,ph=x.u&&hrs?x.u/hrs:null,lb=x.m==='Pounds';
  const okL=pct==null||!x.g?null:pct<=x.g,okP=ph==null||!x.pg?null:ph>=x.pg,ok=okL==null&&okP==null?null:(okL??true)&&(okP??true);
- return `<tr${x.total?' class="tot"':''}><td>${x.total?'<b>Plant total</b>':esc(x.n)}</td><td>${x.h.toFixed(1)}${x.total?'':src('hours')}</td><td>${pay?money(x.w):hid}</td><td>${x.s?money(x.s)+(x.total?'':src('sales',x.n)):'<span class="nc">No sales</span>'}</td><td>${pay?(pct==null?'<span class="nc">No sales</span>':`<span class="${okL===false?'bad':'ok'}">${pct.toFixed(1)}%</span>`):hid}</td><td>${x.g?x.g+'%':''}</td>
+ return `<tr${x.total?' class="tot"':''}><td>${x.total?'<b>Plant total</b>':esc(x.n)}</td><td>${x.h.toFixed(1)}${x.total?'':src('hours',x.n)}</td><td>${pay?money(x.w):hid}</td><td>${x.s?money(x.s)+(x.total?'':src('sales',x.n)):'<span class="nc">No sales</span>'}</td><td>${pay?(pct==null?'<span class="nc">No sales</span>':`<span class="${okL===false?'bad':'ok'}">${pct.toFixed(1)}%</span>`):hid}</td><td>${x.g?x.g+'%':''}</td>
  <td>${ph!=null?`<span class="${okP===false?'bad':'ok'}">${ph.toFixed(1)}</span> ${lb?'lbs':'pcs'}${x.total?'':src('pph')}`:'<span class="nc">'+(x.m==='—'?'Not measured':'No count')+'</span>'}</td><td>${x.pg&&x.m!=='—'?x.pg:''}</td><td>${pay&&x.u?money2(x.w/x.u)+(lb?' / lb':''):''}</td><td>${pay?ck(ok):ck(okP)}</td></tr>`}
 const money2=n=>'$'+(Math.round(n*100)/100).toFixed(2);
 function drawDetail(){const D=S.dash,pr=plantRow(D.items,D.goals);$('dt').innerHTML=D.items.map((x,i)=>detailRow(x,D.canPay,i)).join('')+(pr?detailRow(pr,D.canPay):'')||'<tr><td colspan="10" class="note">No hours this week.</td></tr>'}
@@ -1077,6 +1087,18 @@ function topbar(){const P=S.pc,el=$('tbstat');if(!el)return;if(!S.user){el.inner
   (pph!=null?v(pph>=P.pplhGoal?'ok':'bad','Pieces/hr',pph.toFixed(1),`Plant pieces per labor hour this week so far. Goal ${P.pplhGoal}.`):'')+
   v(ot?'bad':'ok','Overtime watch',ot,'People on pace to pass '+P.ot0+' hours this week')}
 $('tbstat').addEventListener('click',e=>{if(e.target.closest('.vit'))go('pulse')});
+
+/* The rows behind a number: every POS row and uploaded CSV row that went into it, with where each came from. */
+const UPT={hours:'Hours by labor code',pieces:'Pieces by department',pounds:'Pounds by department',personpieces:'Pieces by person',sales:'Assembled sales',incoming:'Incoming sales'};
+function srcRows(k,dn){const ws=$('dw').value,W=REAL&&REAL.byWeek[ws];if(!W||!W.raw)return '';const R=W.raw,dd=REAL.dd.find(x=>x.n===dn),lb=dd&&dd.m==='Pounds';
+ const up=t=>{const u=(W.uploads||[]).find(x=>x.t===t);return u?`CSV: ${esc(u.f)} (uploaded ${new Date(u.at).toLocaleDateString('en-US',{month:'short',day:'numeric'})})`:'CSV upload'};
+ const from=(x,t)=>x.source==='csv'?`<span class="mauve">${up(t)}</span>`:'POS';let head='',rows=[];
+ if(k==='hours'||k==='pph'&&!lb){const g=R.grid.filter(x=>!dn||x.dept===dn);head='<th>Person</th><th>Labor code</th><th>Regular</th><th>Overtime</th><th>From</th>';rows=g.map(x=>`<td>${esc(x.person)}</td><td>${esc(x.task)}</td><td>${(+x.reg_hours).toFixed(2)}</td><td>${(+x.ot_hours).toFixed(2)}</td><td>${from(x,'hours')}</td>`)}
+ else if(k==='sales'||k==='pct'){const b=String((dd||{}).b||'').toLowerCase(),inc=b==='incoming';const g=R.sales.filter(x=>inc?x.kind==='incoming'&&(isRoute(dn,REAL.st)?isRoute(x.store,REAL.st):!isRoute(x.store,REAL.st)):x.kind==='assembled'&&(b==='all sales'||!dn||mapDept(x.dept)===dn));
+  head='<th>POS department</th><th>Store</th><th>Sales</th><th>From</th>';rows=g.map(x=>`<td>${esc(x.dept||'—')}</td><td>${esc(x.store)}</td><td>${money(+x.sales)}</td><td>${from(x,x.kind==='incoming'?'incoming':'sales')}</td>`)}
+ else if(k==='pieces'||k==='pph'||k==='plantpplh'){const kind=lb?'pounds':'pieces',g=R.counts.filter(x=>x.kind===kind&&(!dn||mapDept(x.dept)===dn));head=`<th>POS department</th><th>${lb?'Pounds':'Pieces'}</th><th>Counts toward</th><th>From</th>`;rows=g.map(x=>`<td>${esc(x.dept)}</td><td>${Math.round(+x.value).toLocaleString()}</td><td>${esc(mapDept(x.dept)||'No department')}</td><td>${from(x,kind)}</td>`)}
+ if(!head)return '';const n=rows.length;
+ return `<details style="margin-top:10px" ${n<=12?'open':''}><summary style="cursor:pointer;font-weight:600">The ${n} row${n===1?'':'s'} behind this number</summary><div class="scroll"><table><thead><tr>${head}</tr></thead><tbody>${rows.slice(0,200).map(r=>'<tr>'+r+'</tr>').join('')||'<tr><td class="note">No rows this week.</td></tr>'}</tbody></table></div>${n>200?'<p class="note">Showing the first 200.</p>':''}</details>`}
 
 /* People and pay rates */
 let PP=null,PDEL=[];
