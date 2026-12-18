@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg"><title>CleanPulse — prototype</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><title>CleanPulse</title>
 <meta name="claude:search" content="CleanPulse: a clickable prototype of a web app for dry cleaners. An owner signs in, fills in a setup form for stores, departments and goals, uploads CSV exports with automatic column matching, and sees a labor and productivity dashboard. Missing data shows as Not connected. Includes a test-mode subscription page.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -183,7 +183,7 @@ body,main{color:var(--ink)}.note{color:var(--mute)}
 </style>
 <header><div class="top"><span class="brand"><span class="mark" aria-hidden="true"><svg width="20" height="14" viewBox="0 0 20 14"><path d="M1 7h4l2-5 3 10 2-5h7" fill="none" stroke="#e6d9df" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="bt"><span class="nm">Clean<i class="pz">Pulse</i></span></span></span><button type="button" id="menu" aria-expanded="false" aria-controls="nav">Menu</button></div>
 <nav id="nav" aria-label="Main"></nav></header>
-<div class="topbar"><div class="tbl"><span class="brand tbb"><span class="bt2"><span class="nm">Clean<i class="pz">Pulse</i></span></span></span><span class="tag">Prototype · sample data</span></div>
+<div class="topbar"><div class="tbl"><span class="brand tbb"><span class="bt2"><span class="nm">Clean<i class="pz">Pulse</i></span></span></span></div>
 <div class="who"><span>Signed in as <b id="who"></b> · <span id="whoco">Sample Cleaners · Owner</span></span><button type="button" id="rep">Report a problem</button><button type="button" id="out">Sign out</button></div></div>
 
 <main>
@@ -278,7 +278,7 @@ Never ask me to tell you my passwords, API keys or codes, and never change anyth
   <div class="card"><h3>1. Business</h3>
    <label for="co">Company name</label><input id="co" value="Sample Cleaners">
    <label for="tz">Time zone</label><select id="tz"><option>Central</option><option>Eastern</option><option>Mountain</option><option>Pacific</option></select>
-   <label for="wk">Pay week starts</label><select id="wk"><option>Monday</option><option>Sunday</option><option>Saturday</option></select></div>
+   <label for="wk">Pay week starts on</label><select id="wk"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select><p class="note" style="margin:4px 0 0">Match the pay week in your POS time clock, so hours and overtime line up.</p></div>
   <div class="card"><h3>2. Systems you use</h3>
    <label for="posdata">POS data</label><select id="posdata"><option value="csv">Upload CSV exports</option><option value="api">Connect with API key</option></select>
    <label for="pay">Payroll</label><select id="pay"><option value="csv">Upload payroll CSV (any system)</option><option value="typed">Type in pay rates</option><option value="none">None</option></select>
@@ -633,7 +633,7 @@ const SB_URL='https://pdghkataxjrrufqoofcz.supabase.co',SB_KEY='sb_publishable_7
 let sb=null;try{sb=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){}
 S.demo=false;S.company=null;S.role=null;
 const TZ={'America/Chicago':'Central','America/New_York':'Eastern','America/Denver':'Mountain','America/Los_Angeles':'Pacific'};
-const WK={Monday:1,Sunday:0,Saturday:6};
+const WK={Sunday:0,Monday:1,Tuesday:2,Wednesday:3,Thursday:4,Friday:5,Saturday:6};
 function fillSetup(){const c=S.company;if(!c)return;$('sched').value=['daily','weekly'].includes(c.pull_schedule)?c.pull_schedule:'manual';$('co').value=c.name;$('tz').value=TZ[c.time_zone]||'Central';$('wk').value=Object.keys(WK).find(k=>WK[k]===c.week_starts_on)||'Monday';
  const st=c.settings||{};if(st.systems){$('posdata').value=st.systems.pos||'csv';$('pay').value=st.systems.pay||'csv';$('wv').value=st.systems.wv||'none'}
  if(st.goals){$('gp').value=st.goals.prod??18;$('gc').value=st.goals.csr??14;$('gh').value=st.goals.pplh??25}}
