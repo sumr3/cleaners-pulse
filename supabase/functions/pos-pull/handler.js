@@ -126,22 +126,83 @@ async function pullCompany(admin, cid, weekStart, opts = {}) {
       result.done.push(`${kind}: ${Object.keys(o).length} departments`); await log(kind, 'ok', `${Object.keys(o).length} departments`);
     } catch (err) { result.errors.push(kind + ': ' + err.message); await log(kind, 'error', err.message); }
   }
-  if (opts.pulse && result.done.length) await admin.from('companies').update({ pulse_through: wk.end }).eq('id', cid);
+  if (code.personpieces) {
+    try {
+      const rep = await fetchReport(conn, code.personpieces, s, e);
+      const rows = personPiecesFlexible(rep, wk.start).map((r) => { const np = nameParts(r.name); return { person: matchPerson({ fullName: np.fullName, lastFirst: np.lastFirst }, L), pieces: r.pieces }; });
+      const agg = {}; rows.forEach((r) => { agg[r.person] = round2((agg[r.person] || 0) + r.pieces); });
+      await replace('weekly_person_pieces', Object.entries(agg).map(([person, pieces]) => ({ company_id: cid, week_start: wk.start, person, pieces, source: 'pos' })), { source: 'pos' });
+      result.done.push(`pieces by person: ${Object.keys(agg).length} people`); await log('personpieces', 'ok', `${Object.keys(agg).length} people`);
+    } catch (err) { result.errors.push('pieces by person: ' + err.message); await log('personpieces', 'error', err.message); }
+  }
+  if (opts.pulse && result.done.length) {
+    await admin.from('companies').update({ pulse_through: wk.end }).eq('id', cid);
+    // Save the week so far as it stood this morning, so the Dashboard can show yesterday and check the projections later.
+    try {
+      const day = wk.end, snap = [];
+      const pick = async (t) => (await admin.from(t).select('*').eq('company_id', cid).eq('week_start', wk.start)).data || [];
+      (await pick('weekly_grid')).forEach((r) => snap.push({ src: 'grid', person: r.person, dept: r.dept, kind: r.task, v1: r.reg_hours, v2: r.ot_hours }));
+      (await pick('weekly_sales')).forEach((r) => snap.push({ src: 'sales', kind: r.kind, dept: r.dept, store: r.store, v1: r.sales }));
+      (await pick('weekly_counts')).forEach((r) => snap.push({ src: 'counts', kind: r.kind, dept: r.dept, v1: r.value }));
+      await admin.from('pulse_snap').delete().eq('company_id', cid).eq('day', day);
+      const rows = snap.map((x) => ({ company_id: cid, week_start: wk.start, day, src: x.src, kind: x.kind || '', person: x.person || '', dept: x.dept || '', store: x.store || '', v1: x.v1 || 0, v2: x.v2 || 0 }));
+      for (let i = 0; i < rows.length; i += 500) await admin.from('pulse_snap').insert(rows.slice(i, i + 500));
+    } catch (_) { /* the snapshot is a nice-to-have; the pull itself already succeeded */ }
+  }
+  // A full-week pull made after the time-card approval time counts as official, even when the owner presses Pull now.
+  if (!opts.pulse && !weekStart) { const ap = settings.approval || { day: 2, hour: 13 }, n = localNow(tz); let d = addDays(wk.end, 1); while (new Date(d + 'T12:00:00Z').getUTCDay() !== +ap.day) d = addDays(d, 1); if (n.ymd > d || (n.ymd === d && n.hour >= +ap.hour)) opts.official = true; }
+  if (opts.official && result.done.length) await admin.from('official_weeks').upsert({ company_id: cid, week_start: wk.start, marked_at: new Date().toISOString() });
   return result;
 }
 
-// Hourly job: at local midnight, pull the week so far for companies that turned on nightly pulls,
-// and the finished week for companies on weekly pulls (the night after the week closes).
+// Weekly summary email: department labor % and pieces per hour only. No pay, no names. Needs RESEND_API_KEY and EMAIL_FROM secrets.
+async function weeklyEmail(admin, cid, wk) {
+  const key = Deno.env.get('RESEND_API_KEY'), from = Deno.env.get('EMAIL_FROM');
+  const { data: co } = await admin.from('companies').select('name,settings').eq('id', cid).single();
+  const to = (((co || {}).settings || {}).weeklyEmail || {}).to || [];
+  if (!to.length) return 'no recipients';
+  if (!key || !from) return 'email not set up';
+  const st = co.settings || {}, depts = st.depts || [];
+  const q = async (t) => (await admin.from(t).select('*').eq('company_id', cid).eq('week_start', wk.start)).data || [];
+  const [grid, sales, counts, ppl] = await Promise.all([q('weekly_grid'), q('weekly_sales'), q('weekly_counts'), admin.from('people').select('name,rate,pay_type,weekly_salary,home_dept,active').eq('company_id', cid).then((r) => r.data || [])]);
+  const P = Object.fromEntries(ppl.map((p) => [p.name.toLowerCase(), p])), out = new Set((st.sentOut || []).map((x) => x.toLowerCase()));
+  const mapD = (n) => { const x = String(n || '').trim().toLowerCase(); const d = depts.find((d) => (d.sd ? String(d.sd).split(',') : [d.n]).some((y) => y.trim().toLowerCase() === x)); return d ? d.n : null; };
+  const isR = (n) => /route/i.test(n || '');
+  const rows = depts.map((d) => {
+    let h = 0, w = 0;
+    grid.filter((g) => g.dept === d.n).forEach((g) => { h += +g.reg_hours + +g.ot_hours; const p = P[g.person.toLowerCase()]; if (p && p.pay_type !== 'Salary') w += g.reg_hours * p.rate + g.ot_hours * p.rate * 1.5; });
+    ppl.filter((p) => p.active && p.pay_type === 'Salary' && p.home_dept === d.n).forEach((p) => { w += +p.weekly_salary || 0; });
+    const b = String(d.b || 'Assembled').toLowerCase();
+    const sv = sales.filter((x) => (b === 'incoming' ? x.kind === 'incoming' && (isR(d.n) ? isR(x.store) : !isR(x.store)) : x.kind === 'assembled' && !out.has(String(x.dept).toLowerCase()) && (b === 'all sales' || mapD(x.dept) === d.n))).reduce((a, x) => a + +x.sales, 0);
+    const u = counts.filter((c) => c.kind === (d.m === 'Pounds' ? 'pounds' : 'pieces') && mapD(c.dept) === d.n).reduce((a, c) => a + +c.value, 0);
+    return { n: d.n, pct: sv ? w / sv * 100 : null, g: d.g, ph: d.m !== '—' && u && h ? u / h : null, pg: d.pg, lb: d.m === 'Pounds' };
+  });
+  const cell = 'padding:6px 10px;border-bottom:1px solid #E6D9DF;text-align:left';
+  const html = `<div style="font-family:Arial,sans-serif;color:#263B33"><h2 style="margin:0 0 4px">${co.name}: week of ${wk.start}</h2><p style="color:#56695F;margin:0 0 12px">Official numbers, after time cards were approved.</p>` +
+    `<table style="border-collapse:collapse"><tr><th style="${cell}">Department</th><th style="${cell}">Labor %</th><th style="${cell}">Goal</th><th style="${cell}">Per labor hr</th><th style="${cell}">Goal</th></tr>` +
+    rows.map((r) => `<tr><td style="${cell}">${r.n}</td><td style="${cell};color:${r.pct != null && r.g && r.pct > r.g ? '#A33' : '#263B33'}">${r.pct == null ? '' : r.pct.toFixed(1) + '%'}</td><td style="${cell}">${r.g ? r.g + '%' : ''}</td><td style="${cell}">${r.ph == null ? '' : r.ph.toFixed(1) + (r.lb ? ' lbs' : ' pcs')}</td><td style="${cell}">${r.pg && r.ph != null ? r.pg : ''}</td></tr>`).join('') +
+    `</table><p style="color:#56695F;font-size:13px;margin-top:14px">Open CleanPulse and click any number to see the math.</p></div>`;
+  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to, subject: `${co.name}: week of ${wk.start} is official`, html }) });
+  return r.ok ? 'sent' : 'email failed: ' + r.status;
+}
+
+// Hourly job. Nightly pulls (pull_schedule 'daily'): at local midnight, the week so far.
+// Both 'daily' and 'weekly': on the time-card approval day and hour, the finished week, marked Official, then the weekly email.
 async function nightly(admin) {
-  const { data: cos } = await admin.from('companies').select('id,time_zone,week_starts_on,pull_schedule').in('pull_schedule', ['daily', 'weekly']);
+  const { data: cos } = await admin.from('companies').select('id,time_zone,week_starts_on,pull_schedule,settings').in('pull_schedule', ['daily', 'weekly']);
   let ran = 0, failed = 0;
   for (const c of cos || []) {
-    const tz = c.time_zone || 'America/Chicago';
-    if (localNow(tz).hour !== 0) continue;
-    const w = weekSoFar(tz, c.week_starts_on ?? 1);
-    if (c.pull_schedule === 'weekly' && w.dayIndex !== 6) continue;
-    try { const r = await pullCompany(admin, c.id, null, { pulse: true, nightly: true }); ran++; if (r.errors.length) failed++; }
-    catch (err) { failed++; await admin.from('pull_log').insert({ company_id: c.id, week_start: w.start, kind: 'nightly', status: 'error', detail: String((err && err.message) || err) }); }
+    const tz = c.time_zone || 'America/Chicago', now = localNow(tz), ap = ((c.settings || {}).approval) || { day: 2, hour: 13 };
+    const dow = new Date(now.ymd + 'T12:00:00Z').getUTCDay();
+    const jobs = [];
+    if (c.pull_schedule === 'daily' && now.hour === 0) jobs.push({ pulse: true, nightly: true });
+    if (dow === +ap.day && now.hour === +ap.hour) jobs.push({ official: true, nightly: true });
+    for (const o of jobs) {
+      try {
+        const r = await pullCompany(admin, c.id, null, o); ran++; if (r.errors.length) failed++;
+        if (o.official && r.done.length) { const m = await weeklyEmail(admin, c.id, r.week).catch((e) => 'email failed: ' + e.message); await admin.from('pull_log').insert({ company_id: c.id, week_start: r.week.start, kind: 'email', status: m === 'sent' ? 'ok' : 'skipped', detail: m }); }
+      } catch (err) { failed++; await admin.from('pull_log').insert({ company_id: c.id, week_start: null, kind: 'nightly', status: 'error', detail: String((err && err.message) || err) }); }
+    }
   }
   return { ran, failed };
 }
