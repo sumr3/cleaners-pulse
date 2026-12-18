@@ -234,6 +234,19 @@ Deno.serve(async (req) => {
     if (!m || m.role !== 'owner') return reply({ error: 'Only the owner can connect or pull from the POS.' }, 403);
     if (body.action === 'test') return reply(await testCompany(admin, cid));
     if (body.action === 'pulse') return reply(await pullCompany(admin, cid, null, { pulse: true }));
+    if (body.action === 'backfill') {
+      // Older weeks, oldest first, as many as fit in about 100 seconds. The page calls again with "next" until done.
+      const ok = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x || '');
+      if (!ok(body.from) || !ok(body.to) || body.from > body.to) return reply({ error: 'Pick a start and end week.' }, 400);
+      const t0 = Date.now(), done = [], errors = [];
+      let w = body.from;
+      while (w <= body.to && Date.now() - t0 < 100000) {
+        try { const r = await pullCompany(admin, cid, w, { nightly: true, official: true }); done.push(w); if (r.errors.length) errors.push(w + ': ' + r.errors.join('; ')); }
+        catch (err) { errors.push(w + ': ' + String((err && err.message) || err)); }
+        w = addDays(w, 7);
+      }
+      return reply({ done, errors, next: w <= body.to ? w : null });
+    }
     if (body.week_start && !/^\d{4}-\d{2}-\d{2}$/.test(body.week_start)) return reply({ error: 'Bad week.' }, 400);
     return reply(await pullCompany(admin, cid, body.week_start));
   } catch (err) {

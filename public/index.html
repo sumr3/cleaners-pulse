@@ -357,6 +357,9 @@ Never ask me to tell you my passwords, API keys or codes, and never change anyth
    <div class="row"><button class="p" type="button" id="pullnow">Pull now</button><span id="pmsg" class="note">Last pulled: never</span></div>
    <div id="wheel" class="wheel hide" aria-hidden="true"><div class="wptr"></div><svg id="wsvg" viewBox="-110 -110 220 220" width="220" height="220"></svg><div class="whub">PULL</div></div>
    <p class="note">Pull now grabs the latest complete week for every connected report. Fewer pulls = fewer API calls to your POS.</p></div>
+  <div class="card"><h3>Pull older weeks</h3><p class="note" style="margin:0 0 6px">Fill in history, like last year for "Same week last year" and trends. Pulls one week at a time, oldest first.</p>
+   <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin:0"><div><label for="bf1" style="margin-top:0">From</label><input id="bf1" type="date"></div><div><label for="bf2" style="margin-top:0">To</label><input id="bf2" type="date"></div><button type="button" id="bfgo">Pull these weeks</button></div>
+   <p class="note" id="bfmsg" aria-live="polite"></p></div>
   <div class="card"><h3>Progress</h3><div class="big" id="sprog">0 of 0</div><p class="note">reports connected</p><div class="bar"><i id="sbar" style="width:0"></i></div></div>
  </div>
  <div id="reps"></div>
@@ -899,9 +902,10 @@ function realUI(){const on=realOn();$('va').parentElement.classList.toggle('hide
  $('pnote').innerHTML=on?'<b>Click any number</b> to see where it came from and the math. Gross wages only, no employer taxes.':'Sample data. <b>Click any number</b> to see where it came from and the math. Gross wages only, no employer taxes.';
  ['pw','iw','dw'].forEach(fillWeeks)}
 async function realInit(){const c=S.company.id,st=S.company.settings||{},dd=(st.depts&&st.depts.length?st.depts:CP_DEFAULTS.depts);
- const {data:wk}=await sb.from('weekly_grid').select('week_start').eq('company_id',c).order('week_start',{ascending:false}).limit(5000);
+ let wk=null;try{const r=await sb.rpc('week_list',{c});if(!r.error&&r.data)wk=r.data.map(x=>({week_start:typeof x==='string'?x:x.week_list||Object.values(x)[0]}))}catch(e){}
+ if(!wk){const r=await sb.from('weekly_grid').select('week_start').eq('company_id',c).order('week_start',{ascending:false}).limit(5000);wk=r.data}
  const pt=S.company.pulse_through,wso=S.company.week_starts_on??1,openWk=pt?(()=>{const i=(new Date(pt+'T12:00:00Z').getUTCDay()-wso+7)%7;return i<6?addDay(pt,-i):null})():null;
- const weeks=[...new Set((wk||[]).map(r=>r.week_start))].filter(w=>w!==openWk).slice(0,26);
+ const weeks=[...new Set((wk||[]).map(r=>r.week_start))].filter(w=>w!==openWk).slice(0,60);
  const {data:ppl}=await sb.from('people').select('*').eq('company_id',c);
  let last=null;if(S.role==='owner'){const l=await sb.from('pull_log').select('run_at').eq('company_id',c).order('run_at',{ascending:false}).limit(1);last=l.data?.[0]?.run_at||null}
  let hist={},daysOff=[];try{const h=await sb.from('pay_rate_history').select('person,effective,rate,weekly_salary').eq('company_id',c).order('effective');(h.data||[]).forEach(r=>{(hist[r.person.toLowerCase()]=hist[r.person.toLowerCase()]||[]).push(r)});const d=await sb.from('days_off').select('*').eq('company_id',c);daysOff=d.data||[]}catch(e){}
@@ -1192,6 +1196,18 @@ async function onePager(){areaOpts();const ws=WEEKS.map(w=>w[0]),fill=(id,v)=>{c
   return `<tr class="tot"><td><b>${esc(ar)}</b></td><td><b>${h.toFixed(1)}</b></td><td><b>${canPay?money(w):hid}</b></td><td><b>${money(s2)}</b></td><td><b>${canPay?pc(w,s2):hid}</b></td><td></td></tr>`+R.map(r=>`<tr><td>&nbsp;&nbsp;&nbsp;${esc(r.d)}</td><td>${r.h.toFixed(1)}</td><td>${canPay?money(r.w):hid}</td><td>${r.s?money(r.s):'<span class="nc">No sales</span>'}</td><td>${canPay?pc(r.w,r.s):hid}</td><td>${r.g?r.g+'%':''}</td></tr>`).join('')}).join('')+
   `<tr class="tot"><td><b>Total payroll vs. incoming sales</b></td><td><b>${TH.toFixed(1)}</b></td><td><b>${canPay?money(TW):hid}</b></td><td><b>${money(inc)}</b></td><td><b>${canPay?pc(TW,inc):hid}</b></td><td></td></tr>`}
 ['op1','op2','oparea'].forEach(id=>$(id).onchange=()=>onePager());$('opprint').onclick=()=>window.print();
+
+/* Pull older weeks (backfill) */
+(function(){const d=new Date(),y=new Date(d.getTime()-371*864e5),f=x=>x.toISOString().slice(0,10);$('bf1').value=f(y);$('bf2').value=f(new Date(d.getTime()-14*864e5))})();
+$('bfgo').onclick=async()=>{if(S.demo||!sb||!S.company){$('bfmsg').textContent='Demo: nothing is pulled.';return}if(S.role!=='owner'){$('bfmsg').textContent='Only the owner can pull.';return}
+ let from=weekOf($('bf1').value),to=weekOf($('bf2').value);if(!from||!to||from>to){$('bfmsg').textContent='Pick a From date before the To date.';return}
+ const total=Math.round((Date.parse(to)-Date.parse(from))/6048e5)+1;let n=0,errs=[];$('bfgo').disabled=true;
+ try{while(from){$('bfmsg').textContent=`Pulling… ${n} of ${total} weeks done. You can keep working in another tab.`;
+  const {data,error}=await sb.functions.invoke('pos-pull',{body:{company_id:S.company.id,action:'backfill',from,to}});
+  if(error){let m=error.message;try{m=(await error.context.json()).error||m}catch(_){}throw new Error(m)}
+  n+=data.done.length;errs=errs.concat(data.errors||[]);from=data.next}
+  $('bfmsg').textContent=`Fresh off the press! ${n} weeks pulled.`+(errs.length?` Trouble with ${errs.length}: ${errs.slice(0,3).join(' · ')}`:'');try{await realInit()}catch(e){}}
+ catch(e){$('bfmsg').textContent=`Wrinkle after ${n} weeks: ${e.message}`}finally{$('bfgo').disabled=false}};
 
 /* People and pay rates */
 let PP=null,PDEL=[];

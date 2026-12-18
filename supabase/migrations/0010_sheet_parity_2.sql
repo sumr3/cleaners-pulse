@@ -56,3 +56,11 @@ grant select, insert, update, delete on public.pay_rate_history, public.days_off
 revoke all on public.pay_rate_history, public.days_off, public.payroll_paid from anon;
 revoke truncate, references, trigger on public.pay_rate_history, public.days_off, public.payroll_paid from authenticated;
 grant all on public.pay_rate_history, public.days_off, public.payroll_paid to service_role;
+
+-- The list of pay weeks with hours (row rules still apply, so people only see weeks they can see).
+create or replace function public.week_list(c uuid) returns setof date
+language sql stable security invoker set search_path = '' as $$
+  select distinct week_start from public.weekly_grid where company_id = c order by 1 desc limit 120;
+$$;
+revoke all on function public.week_list(uuid) from public, anon;
+grant execute on function public.week_list(uuid) to authenticated;
