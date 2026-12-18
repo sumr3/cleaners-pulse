@@ -361,7 +361,7 @@ Never ask me to tell you my passwords, API keys or codes, and never change anyth
  <div class="card" id="fillcard" style="margin-top:14px;border-color:var(--mauve,#8A6676)"><h3>Step 2: Fill in from your POS</h3><p class="note" style="margin:0 0 6px">After Step 1, click this. It pulls your latest week if you haven't pulled yet, then adds the store names your POS uses, and lists every labor code and sales category it found that isn't in a department yet, so you only pick where each one goes. Goals start from the Golden Rules.</p>
   <div class="row"><button type="button" class="p" id="fillgo">Fill in from my POS</button><span class="note" id="fillmsg" aria-live="polite"></span></div>
   <div id="fillbox" class="hide"><div class="scroll"><table class="edit"><thead><tr><th>Found in your POS</th><th>Kind</th><th>Goes to</th></tr></thead><tbody id="fillrows"></tbody></table></div>
-  <div class="row"><button type="button" class="p" id="fillapply">Add these to my departments</button><span class="note">Then press <b>Save setup</b>, and <b>Pull now</b> again so the hours land in the right departments.</span></div></div></div>
+  <div class="row"><button type="button" class="p" id="fillapply">Add these to my departments</button><span class="note">Saves and re-pulls for you.</span></div></div></div>
  <h3 style="margin:22px 0 4px" id="handhd">Check and adjust (the manual way)</h3><p class="note" style="margin:0 0 6px">Step 2 fills in stores and departments from your POS. Look these over, change anything, then click <b>Save setup</b>. Without a POS connection, fill them in here by hand.</p>
   <div class="stack">
   <div class="card"><h3>1. Business</h3>
@@ -372,7 +372,7 @@ Never ask me to tell you my passwords, API keys or codes, and never change anyth
    <label for="posdata">POS data</label><select id="posdata"><option value="csv">Upload CSV exports</option><option value="api">Connect with API key</option></select>
    <label for="pay">Payroll</label><select id="pay"><option value="csv">Upload payroll CSV (any system)</option><option value="claude">Send from your payroll app with Claude (CleanPulse connector)</option><option value="typed">Type in pay rates</option><option value="none">None</option></select>
    <label for="wv">Assembly system (WesVic etc.)</label><select id="wv"><option value="none">Don't have one (presser rankings stay hidden)</option><option value="wesvic">Wesvic PieceCounter (connect on Connect your POS)</option><option value="csv">Upload CSV from it</option><option value="pos">My POS tracks pieces by person</option></select>
-   <h3 style="margin:14px 0 4px">Services</h3><p class="note" style="margin:0 0 6px">Check what you offer. Unchecking one takes its department off your dashboard, reports and setup. Checking it adds the department with Golden Rules goals. Press <b>Save setup</b> after.</p>
+   <h3 style="margin:14px 0 4px">Services</h3><p class="note" style="margin:0 0 6px">Check what you offer. Unchecking one takes its department off your dashboard, reports and setup. Checking it adds the department with Golden Rules goals. Saves as soon as you click.</p>
    <div id="svcs" style="display:grid;gap:6px"></div></div>
 
  </div>
@@ -910,7 +910,7 @@ $('fillgo').onclick=async()=>{if(S.demo||!sb||!S.company){$('fillmsg').textConte
  $('fillrows').innerHTML=S.fill.map((f,i)=>{const g=guess(f),sel=v=>v===g?' selected':'';return `<tr><td>${esc(f.n)}</td><td>${f.k}</td><td><select data-fi="${i}" aria-label="Where ${esc(f.n)} goes"${g?'':' style="border-color:var(--mauve,#8A6676)"'}><option value="">Not placed yet (skip for now)</option>${dn.map(d=>`<option${sel(d)}>${esc(d)}</option>`).join('')}<option value="__new"${sel('__new')}>New department named “${esc(f.n)}”</option>${f.k==='Sales category'?'<option value="__out">Sent out (leave out)</option>':'<option value="__x">Leave out (counts toward overtime only)</option>'}</select></td></tr>`}).join('');
  $('fillbox').classList.toggle('hide',!S.fill.length);
  $('fillmsg').textContent=(added?`Added ${added} store${added===1?'':'s'} below. `:'Stores already match. ')+(S.fill.length?`${S.fill.length} item${S.fill.length===1?'':'s'} to place. Each one has a best guess picked. Fix any that are wrong, then click Add:`:'Every labor code and sales category already has a department.')};
-$('fillapply').onclick=()=>{let n=0;const left=[];
+$('fillapply').onclick=async()=>{let n=0;const left=[];
  document.querySelectorAll('#fillrows select').forEach(sel=>{const f=S.fill[+sel.dataset.fi],v=sel.value;if(!v){left.push(f);return}n++;
   const addTo=(d,k)=>{const cur=String(d[k]||'').split(',').map(x=>x.trim()).filter(Boolean);if(!cur.some(x=>x.toLowerCase()===f.n.toLowerCase()))cur.push(f.n);d[k]=cur.join(', ')};
   if(v==='__out'){$('sout').value=[...splitList($('sout').value),f.n].join(', ');return}
@@ -918,7 +918,12 @@ $('fillapply').onclick=()=>{let n=0;const left=[];
   if(!d){d={n:f.n,c:'',b:'Assembled',m:'—',x:v==='__x'};S.depts.push(d)}
   if(f.k==='Labor code')addTo(d,'c');else{if(!d.sd)d.sd=d.n;addTo(d,'sd')}});
  S.fill=left;setup();$('fillbox').classList.toggle('hide',!left.length);
- $('fillmsg').textContent=`Placed ${n}. ${left.length?left.length+' still to choose. ':''}Press Save setup, then Pull now again on Connect your POS.`;
+ $('fillmsg').textContent=`Placed ${n}. Saving…`;await $('saveSetup').onclick();
+ if(!/^Saved|Demo/.test($('saved').textContent)){$('fillmsg').textContent=`Placed ${n}. Not saved: ${$('saved').textContent}`;return}
+ if(S.demo||!sb){$('fillmsg').textContent=`Placed ${n}. Saved.`;return}
+ $('fillmsg').textContent=`Placed ${n} and saved. Re-pulling so hours land in the right departments…`;
+ try{const {error}=await sb.functions.invoke('pos-pull',{body:{company_id:S.company.id}});if(error)throw error;await realInit();$('fillmsg').textContent=`Placed ${n}, saved and re-pulled.${left.length?' '+left.length+' not placed yet.':''} Your Dashboard is ready.`}
+ catch(e){$('fillmsg').textContent=`Placed ${n} and saved. The re-pull didn't finish: use Pull now on Connect your POS.`}
  if(left.length)$('fillgo').onclick()};
 $('addS').onclick=()=>{const n=$('ns').value.trim();if(n){S.stores.push({n,t:'Store'});$('ns').value='';setup()}};
 // Services: each one is a department. Matching is by the department's service tag, or its name for older setups.
@@ -937,10 +942,10 @@ const hasSvc=k=>S.depts.some(d=>{const x=svcOf(d);return x&&x.k===k});
 function offersWF(){const o=(S.company?.settings||{}).offers;return !o||o.wf!==false}
 S.svcStash={};
 function drawSvcs(){const b=$('svcs');if(!b)return;b.innerHTML=SERVICES.map(x=>`<label class="chk" style="font-weight:400"><input type="checkbox" data-svc="${x.k}" ${hasSvc(x.k)?'checked':''}> ${esc(x.l)}</label>`).join('')}
-$('svcs').addEventListener('change',e=>{const k=e.target.dataset.svc;if(!k)return;const x=SERVICES.find(y=>y.k===k),on=e.target.checked;
+$('svcs').addEventListener('change',async e=>{const k=e.target.dataset.svc;if(!k)return;const x=SERVICES.find(y=>y.k===k),on=e.target.checked;
  if(!on){S.svcStash[k]=S.depts.filter(d=>{const y=svcOf(d);return y&&y.k===k});S.depts=S.depts.filter(d=>!S.svcStash[k].includes(d))}
  else if(!hasSvc(k))S.depts.push(...(S.svcStash[k]&&S.svcStash[k].length?S.svcStash[k]:[{...x.d,svc:k}]));
- setup();$('saved').textContent=(on?x.l+' added.':x.l+' removed.')+' Press Save setup to keep it.'});
+ setup();$('saved').textContent='Saving…';await $('saveSetup').onclick();$('saved').textContent=(on?x.l+' added':x.l+' removed')+(/^Saved|Demo/.test($('saved').textContent)?' and saved.':'. '+$('saved').textContent)});
 $('addD').onclick=()=>{const n=$('nd').value.trim();if(n){S.depts.push({n,c:'',b:'Assembled',m:'—'});$('nd').value='';setup()}};
 $('addCD').onclick=()=>{const d=$('ncd').value;if(d&&!S.closed.includes(d)){S.closed.push(d);$('ncd').value='';drawClosed()}};
 const splitList=v=>String(v||'').split(',').map(x=>x.trim()).filter(Boolean);
