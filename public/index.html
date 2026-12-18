@@ -841,9 +841,12 @@ async function loadPos(){if(!sb||!S.company||S.role!=='owner')return;
  const {data:rc}=await sb.from('report_codes').select('report_key,report_id').eq('company_id',S.company.id);(rc||[]).forEach(r=>{S.codes[r.report_key]=r.report_id})}
 $('ssave').onclick=async()=>{if(S.demo||!sb||!S.company){$('skmsg').textContent='Demo: nothing is saved.';return}
  if(S.role!=='owner'){$('skmsg').textContent='Only the owner can change this.';return}
- $('skmsg').textContent='Saving…';const u=await sb.from('pos_connections').update({api_url:(()=>{let v=$('sdom').value.trim();if(!v)return null;try{const h=new URL(/^https?:/i.test(v)?v:'https://'+v).host;$('sdom').value=h;return h}catch(_){return v}})()}).eq('company_id',S.company.id);
- if(u.error){$('skmsg').textContent='Could not save: '+u.error.message;return}
+ $('skmsg').textContent='Saving…';const addr=(()=>{let v=$('sdom').value.trim();if(!v)return null;try{const h=new URL(/^https?:/i.test(v)?v:'https://'+v).host;$('sdom').value=h;return h}catch(_){return v}})();
  const k=$('key').value.trim();if(k){const r=await sb.rpc('set_pos_key',{c:S.company.id,api_key:k});$('key').value='';if(r.error){$('skmsg').textContent='Key not saved: '+r.error.message;return}}
+ // Save the address after the key, so the connection row exists the first time.
+ const u=await sb.from('pos_connections').update({api_url:addr}).eq('company_id',S.company.id).select('company_id');
+ if(u.error){$('skmsg').textContent='Could not save: '+u.error.message;return}
+ if(!u.data||!u.data.length){$('skmsg').textContent='Paste your API key too, then save.';return}
  const rows=Object.entries(S.codes).filter(([,v])=>v).map(([report_key,report_id])=>({company_id:S.company.id,report_key,report_id}));
  if(rows.length){const r2=await sb.from('report_codes').upsert(rows);if(r2.error){$('skmsg').textContent='Report codes not saved: '+r2.error.message;return}}
  $('skmsg').textContent='Saved '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+(k?' · key stored encrypted':'')};
