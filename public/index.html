@@ -358,7 +358,9 @@ Never ask me to tell you my passwords, API keys or codes, and never change anyth
   <div class="card"><h3>2. Systems you use</h3>
    <label for="posdata">POS data</label><select id="posdata"><option value="csv">Upload CSV exports</option><option value="api">Connect with API key</option></select>
    <label for="pay">Payroll</label><select id="pay"><option value="csv">Upload payroll CSV (any system)</option><option value="typed">Type in pay rates</option><option value="none">None</option></select>
-   <label for="wv">Assembly system (WesVic etc.)</label><select id="wv"><option value="none">Don't have one (presser rankings stay hidden)</option><option value="wesvic">Wesvic PieceCounter (connect on Connect your POS)</option><option value="csv">Upload CSV from it</option><option value="pos">My POS tracks pieces by person</option></select></div>
+   <label for="wv">Assembly system (WesVic etc.)</label><select id="wv"><option value="none">Don't have one (presser rankings stay hidden)</option><option value="wesvic">Wesvic PieceCounter (connect on Connect your POS)</option><option value="csv">Upload CSV from it</option><option value="pos">My POS tracks pieces by person</option></select>
+   <h3 style="margin:14px 0 4px">What you offer</h3><p class="note" style="margin:0 0 6px">Turn off anything you don't sell. It comes off your dashboard, reports and setup.</p>
+   <label class="chk"><input type="checkbox" id="offwf" checked> Wash and fold by the pound</label></div>
   <div class="card"><h3>3. Goals</h3>
    <label for="gp">Production labor % goal</label><input id="gp" type="number" value="18">
    <label for="gc">Counter (CSR) labor % goal</label><input id="gc" type="number" value="14">
@@ -601,11 +603,11 @@ Make the report available through the API and tell me its API code.`}];
 S.codes={};
 function posPage(){const w=$('wk').value;
  // A report another one covers isn't needed: punches replace hours; Wesvic covers pieces by employee.
- const covered=r=>r.k==='hours'&&S.codes.punches?'Not needed: Time Punches covers this.':r.k==='personpieces'&&S.wvOn?'Not needed: Wesvic covers this.':'';
- $('reps').innerHTML=R.map((r,i)=>covered(r)?`<div class="card rep"><div class="hd"><h3>${i+1}. ${r.n}</h3><span class="pill on">Covered</span></div><p class="note">${covered(r)}</p></div>`:`<div class="card rep"><div class="hd"><h3>${i+1}. ${r.n}</h3><span class="pill ${S.codes[r.k]?'on':''}">${S.codes[r.k]?'Connected':(r.req?'Needed':'Optional')}</span></div>
+ const RR=R.filter(r=>!(r.k==='pounds'&&!offersWF())),covered=r=>r.k==='hours'&&S.codes.punches?'Not needed: Time Punches covers this.':r.k==='personpieces'&&S.wvOn?'Not needed: Wesvic covers this.':'';
+ $('reps').innerHTML=RR.map((r,i)=>covered(r)?`<div class="card rep"><div class="hd"><h3>${i+1}. ${r.n}</h3><span class="pill on">Covered</span></div><p class="note">${covered(r)}</p></div>`:`<div class="card rep"><div class="hd"><h3>${i+1}. ${r.n}</h3><span class="pill ${S.codes[r.k]?'on':''}">${S.codes[r.k]?'Connected':(r.req?'Needed':'Optional')}</span></div>
   <p class="note">Used for: ${r.why}</p>${S.codes[r.k]?'<p class="note">Found automatically. Nothing to do.</p>':`<p class="note"><b>Not found in your POS. Paste this into your POS AI assistant to make it:</b></p><pre id="pr-${r.k}">${esc(r.p(w))}</pre>`}
   <div class="row">${S.codes[r.k]?'':`<button type="button" class="p" data-copy="${r.k}">Copy prompt</button>`}<input id="code-${r.k}" data-code="${r.k}" placeholder="Paste API code" value="${esc(S.codes[r.k]||'')}" style="max-width:260px" aria-label="API code for ${r.n}"><span class="note" id="cm-${r.k}"></span></div></div>`).join('');
- const need=R.filter(r=>r.req&&!covered(r)),done=need.filter(r=>S.codes[r.k]).length;$('sprog').textContent=`${done} of ${need.length}`;$('sbar').style.width=(done/need.length*100)+'%'}
+ const need=RR.filter(r=>r.req&&!covered(r)),done=need.filter(r=>S.codes[r.k]).length;$('sprog').textContent=`${done} of ${need.length}`;$('sbar').style.width=(done/need.length*100)+'%'}
 $('reps').onclick=e=>{const k=e.target.dataset.copy;if(!k)return;const t=$('pr-'+k).textContent;navigator.clipboard.writeText(t).then(()=>$('cm-'+k).textContent='Copied. Now paste it into your POS AI assistant.',()=>$('cm-'+k).textContent='Select the text above and copy it')};
 $('reps').onchange=e=>{const k=e.target.dataset.code;if(!k)return;S.codes[k]=e.target.value.trim();posPage()};
 $('stest').onclick=async()=>{if(!S.demo&&sb&&S.company){if(S.role!=='owner'){$('smsg').textContent='Only the owner can test.';return}
@@ -785,7 +787,7 @@ S.demo=false;S.company=null;S.role=null;
 const TZ={'America/Chicago':'Central','America/New_York':'Eastern','America/Denver':'Mountain','America/Los_Angeles':'Pacific'};
 const WK={Sunday:0,Monday:1,Tuesday:2,Wednesday:3,Thursday:4,Friday:5,Saturday:6};
 function fillSetup(){const c=S.company;if(!c)return;try{applyMode()}catch(e){}$('sched').value=['daily','weekly'].includes(c.pull_schedule)?c.pull_schedule:'manual';$('co').value=c.name;$('tz').value=TZ[c.time_zone]||'Central';$('wk').value=Object.keys(WK).find(k=>WK[k]===c.week_starts_on)||'Monday';
- const st=c.settings||{};if(st.systems){$('posdata').value=st.systems.pos||'csv';$('pay').value=st.systems.pay||'csv';$('wv').value=st.systems.wv||'none'}
+ const st=c.settings||{};$('offwf').checked=!st.offers||st.offers.wf!==false;{const o=document.querySelector('#ut option[value="pounds"]');if(o)o.hidden=o.disabled=!($('offwf').checked)}if(st.systems){$('posdata').value=st.systems.pos||'csv';$('pay').value=st.systems.pay||'csv';$('wv').value=st.systems.wv||'none'}
  if(st.goals){$('gp').value=st.goals.prod??18;$('gc').value=st.goals.csr??14;$('gh').value=st.goals.pplh??25}
  const pd=st.productionDepts||CP_DEFAULTS.productionDepts;S.depts=(st.depts&&st.depts.length?st.depts:CP_DEFAULTS.depts).map(d=>({...d,b:normBase(d),prod:d.prod??pd.includes(d.n)}));S.stores=(st.stores||[]).map(x=>({...x}));S.closed=[...(st.closedDays||[])]}
 const CONSENT_ID=location.pathname.startsWith('/oauth/consent')?new URLSearchParams(location.search).get('authorization_id'):null;
@@ -903,6 +905,11 @@ $('fillapply').onclick=()=>{let n=0;const left=[];
  $('fillmsg').textContent=`Placed ${n}. ${left.length?left.length+' still to choose. ':''}Press Save setup, then Pull now again on Connect your POS.`;
  if(left.length)$('fillgo').onclick()};
 $('addS').onclick=()=>{const n=$('ns').value.trim();if(n){S.stores.push({n,t:'Store'});$('ns').value='';setup()}};
+function offersWF(){const o=(S.company?.settings||{}).offers;return !o||o.wf!==false}
+$('offwf').onchange=()=>{const on=$('offwf').checked;
+ if(!on)S.depts=S.depts.filter(d=>d.m!=='Pounds');
+ else if(!S.depts.some(d=>d.m==='Pounds')){const wf=(CP_DEFAULTS.depts||[]).find(d=>d.m==='Pounds');if(wf)S.depts.push({...wf})}
+ setup();($('saved').textContent=on?'Wash & fold added back. Press Save setup.':'Wash & fold removed. Press Save setup.')};
 $('addD').onclick=()=>{const n=$('nd').value.trim();if(n){S.depts.push({n,c:'',b:'Assembled',m:'—'});$('nd').value='';setup()}};
 $('addCD').onclick=()=>{const d=$('ncd').value;if(d&&!S.closed.includes(d)){S.closed.push(d);$('ncd').value='';drawClosed()}};
 const splitList=v=>String(v||'').split(',').map(x=>x.trim()).filter(Boolean);
@@ -912,7 +919,7 @@ $('saveSetup').onclick=async()=>{S.got.pay=$('pay').value==='typed'?true:S.got.p
  const tz=Object.keys(TZ).find(k=>TZ[k]===$('tz').value)||'America/Chicago';
  const bad=S.depts.find(d=>!String(d.n||'').trim());if(bad){$('saved').textContent='Every department needs a name.';return}
  const depts=S.depts.map(d=>({...d,n:d.n.trim()})),salesBase=Object.fromEntries(depts.map(d=>[d.n,d.b==='Incoming'?'incoming':d.b==='All sales'?'all':'assembled']));
- const settings={...(S.company.settings||{}),...(S.golden||{}),systems:{pos:$('posdata').value,pay:$('pay').value,wv:$('wv').value},goals:{prod:+$('gp').value,csr:+$('gc').value,pplh:+$('gh').value},stores:S.stores.filter(x=>String(x.n||'').trim()),depts,salesBase,productionDepts:depts.filter(d=>d.prod).map(d=>d.n),
+ const settings={...(S.company.settings||{}),...(S.golden||{}),systems:{pos:$('posdata').value,pay:$('pay').value,wv:$('wv').value},offers:{wf:$('offwf').checked},goals:{prod:+$('gp').value,csr:+$('gc').value,pplh:+$('gh').value},stores:S.stores.filter(x=>String(x.n||'').trim()),depts,salesBase,productionDepts:depts.filter(d=>d.prod).map(d=>d.n),
   workdays:+$('sdays').value,closedDays:[...S.closed],sentOut:splitList($('sout').value),excludeStores:splitList($('sxst').value),presserMinHours:$('pmin').value===''?5:+$('pmin').value,approval:{day:+$('apday').value,hour:+$('aphr').value},weeklyEmail:{on:$('won').checked,to:emails('wemail')},dailyEmail:{on:$('don').checked,to:emails('demail')},alertEmail:{on:$('aon').checked,to:emails('aemail')}};
  $('saved').textContent='Saving…';const {error}=await sb.from('companies').update({name:$('co').value.trim(),time_zone:tz,week_starts_on:WK[$('wk').value],settings}).eq('id',S.company.id);
  if(error){$('saved').textContent='Could not save: '+error.message;return}S.company={...S.company,name:$('co').value.trim(),time_zone:tz,week_starts_on:WK[$('wk').value],settings};if(realOn()){try{await realInit()}catch(e){}}$('whoco').textContent=S.company.name+' · Owner';$('saved').textContent='Saved. Reports now use these settings.'};
@@ -1010,7 +1017,7 @@ async function gsCheck(){const c=S.company,st=c?.settings||{};const q=async(t,ex
  let wv=false;try{const {data}=await sb.from('wesvic_connections').select('saved_at').eq('company_id',c.id).maybeSingle();wv=!!(data&&data.saved_at)}catch(e){}
  const real=(typeof WEEKS!=='undefined'&&realOn&&realOn())?WEEKS.length:0;
  const mode=setupMode(),mfa={k:'mfa',t:'Turn on two-step sign-in',d:'Protects pay data. Takes 2 minutes with an authenticator app on your phone.',v:'setup',done:!!S.mfaOn},
-  basics={k:'basics',t:'Company basics and calendar',d:'Pay week start day, time zone, days open, holidays, and when time cards are approved.',v:'setup',done:!!st.approval},
+  basics={k:'basics',t:'Company basics and calendar',d:'Pay week start day, time zone, days open, holidays, when time cards are approved, and what you offer (turn off wash and fold if you don\'t sell it).',v:'setup',done:!!st.approval},
   wvs={k:'wv',t:'Connect Wesvic',d:'Pieces by presser, pulled every night. Skip if you don\'t use Wesvic.',v:'pos',done:wv,opt:true},
   people={k:'people',t:'Add people and pay',d:'Upload a CSV from your payroll system, then set standard hours for salaried staff.',v:'people',done:ppl>0},
   teams={k:'team',t:'Invite your managers',d:'Each manager sees only their departments. Pay stays hidden unless you allow it.',v:'team',done:team>1,opt:true};
@@ -1447,7 +1454,7 @@ async function sourcesPage(){const real=realOn(),own=S.demo||S.role==='owner';if
   ['Salaries, standard hours and home departments','You','People and pay','By hand or payroll CSV','When a salary or role changes','Current'],
   ['Holidays, closures and salaried days off','You','People and pay → Days off','By hand','As they happen','Current'],
   ['What payroll actually paid (payroll check)','Your payroll system','Payroll register CSV on Upload data','Upload a CSV','Weekly, after payroll runs',nw(newest.paid)],
-  ['Goals, departments, stores and rules','You (starts with the Golden Rules)','Setup','By hand','Anytime','Current']];
+  ['Goals, departments, stores and rules','You (starts with the Golden Rules)','Setup','By hand','Anytime','Current']].filter(r=>offersWF()||!/^Pounds/.test(r[0]));
  $('srcbody').innerHTML=R.map(r=>'<tr>'+r.map((c,i)=>`<td>${i===5?c:esc(c)}</td>`).join('')+'</tr>').join('');
  $('srclog').innerHTML=log.map(x=>{const up=x.kind==='upload',[t,f,n]=String(x.detail||'').split('|');return `<tr><td>${new Date(x.run_at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</td><td>${x.week_start?esc(dayName(x.week_start)):''}</td><td>${up?'Upload: '+esc(UPT[t]||t):esc(x.kind)}</td><td class="${x.status==='ok'?'ok':x.status==='skipped'?'nc':'bad'}">${up?esc(f)+' · '+esc(n)+' rows':esc(x.detail||x.status)}</td></tr>`}).join('')||'<tr><td colspan="4" class="note">No pulls or uploads yet.</td></tr>'}
 
