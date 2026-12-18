@@ -339,6 +339,11 @@ Never ask me to tell you my passwords, API keys or codes, and never change anyth
    <label for="wemail">Weekly summary email to (labor % and pieces per hour only, no pay or names)</label><input id="wemail" placeholder="manager@yourcleaners.com, another@…"></div>
  </div></div>
  <div class="row"><button class="p" id="saveSetup" type="button">Save setup</button><button type="button" id="goldReset">Reset to the Golden Rules</button><span id="saved" class="note"></span></div>
+ <div class="card" style="margin-top:18px;border-color:#b04a4a"><h3>Your data</h3><p class="note" style="margin:0 0 8px">Download everything CleanPulse holds for this company. If you cancel, your data is kept 30 days so you can download it or come back, then it's erased for good. You can also erase it now.</p>
+  <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" id="dlall">Download all my data</button><button type="button" id="eraseAsk" style="color:#b04a4a;border-color:#b04a4a">Erase this company now</button></div>
+  <div id="eraseBox" class="hide" style="margin-top:10px"><p style="margin:0 0 6px"><b>This permanently deletes</b> every pay week, person, pay rate, upload, setting and sign-in for this company, plus its sealed POS and Wesvic logins. It can't be undone. Type the company name to confirm.</p>
+   <input id="eraseName" placeholder="Company name" style="max-width:320px"><div class="row" style="gap:8px"><button type="button" id="eraseYes" style="background:#b04a4a;color:#fff;border-color:#b04a4a">Erase everything</button><button type="button" id="eraseNo">Cancel</button></div></div>
+  <p class="note" id="datamsg" aria-live="polite"></p></div>
  <div id="goldAsk" class="card hide" style="margin-top:10px;border-color:var(--g)"><p style="margin:0">Put goals and rules back to <b>the Golden Rules</b>? Your stores, labor codes and people stay as they are.</p><div class="row"><button class="p" type="button" id="goldYes">Yes, reset</button><button type="button" id="goldNo">Cancel</button></div></div>
 </section>
 
@@ -1291,6 +1296,16 @@ $('wvnow').onclick=async()=>{if(S.demo||!sb||!S.company){$('wvmsg').textContent=
  if(error){let m=error.message;try{m=(await error.context.json()).error||m}catch(_){}$('wvmsg').textContent='Wrinkle: '+m;return}
  const t=new Date(data.next_at);$('wvmsg').textContent=`Queued. The first step starts about ${t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}; with ${data.steps} step${data.steps>1?'s':''} 5 minutes apart, numbers land in about ${data.steps*5+5} minutes. Come back and refresh this page.`};
 $('wvon').onchange=async()=>{if(S.demo||!sb||!S.company)return;const {error}=await sb.from('wesvic_connections').update({enabled:$('wvon').checked}).eq('company_id',S.company.id);$('wvmsg').textContent=error?'Could not save: '+error.message:($('wvon').checked?'Nightly Wesvic pull is on.':'Nightly Wesvic pull is off.')};
+
+/* Your data: download it all, or erase the company */
+$('dlall').onclick=async()=>{if(!realOn()||S.role!=='owner'){$('datamsg').textContent='Sign in as the owner to download your data.';return}$('datamsg').textContent='Gathering…';const c=S.company.id,out={company:{name:S.company.name,time_zone:S.company.time_zone,week_starts_on:S.company.week_starts_on,settings:S.company.settings},exported_at:new Date().toISOString()};
+ for(const t of ['people','pay_rate_history','days_off','report_codes','weekly_grid','weekly_punches','weekly_sales','weekly_counts','weekly_extras','weekly_person_pieces','payroll_paid','official_weeks','pull_log']){let all=[],from=0;for(;;){const r=await sb.from(t).select('*').eq('company_id',c).range(from,from+999);if(r.error||!r.data)break;all=all.concat(r.data);if(r.data.length<1000)break;from+=1000}out[t]=all}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));a.download=`CleanPulse ${S.company.name} data ${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);$('datamsg').textContent='Downloaded.'};
+$('eraseAsk').onclick=()=>{if(!realOn()||S.role!=='owner'){$('datamsg').textContent='Only the owner can erase a company.';return}$('eraseBox').classList.remove('hide');$('eraseName').value='';$('eraseName').focus()};
+$('eraseNo').onclick=()=>$('eraseBox').classList.add('hide');
+$('eraseYes').onclick=async()=>{if($('eraseName').value.trim()!==S.company.name){$('datamsg').textContent='The name doesn\u2019t match. Nothing was erased.';return}
+ $('datamsg').textContent='Erasing…';const {error}=await sb.rpc('erase_company',{c:S.company.id});if(error){$('datamsg').textContent='Could not erase: '+error.message;return}
+ try{localStorage.removeItem('cp_company')}catch(e){}$('eraseBox').classList.add('hide');await sb.auth.signOut().catch(()=>{});S.user=null;S.company=null;demoRestore();go('signin');$('simsg').textContent='Your company and all its data were erased.'};
 
 /* People and pay rates */
 let PP=null,PDEL=[];
