@@ -22,7 +22,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 input,select{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.chk{display:flex;gap:8px;align-items:center;font-weight:600}.chk input{width:18px;min-height:18px;margin:0}.stack{display:flex;flex-direction:column;gap:14px;max-width:760px}.stack>.card{margin:0}</style></head><body class="out">
+.chk{display:flex;gap:8px;align-items:center;font-weight:600}.chk input{width:18px;height:18px;min-height:18px;margin:0;flex:none}.stack{display:flex;flex-direction:column;gap:14px;max-width:760px}.stack>.card{margin:0}</style></head><body class="out">
 
 <style>
 header{background:light-dark(#f4f5f2,#1a2c23);color:var(--ink);border-right:1px solid var(--line)}
@@ -910,7 +910,7 @@ const SERVICES=[
  {k:'dry',l:'Dry cleaning',re:/dry ?clean|dry press|^dc$/i,d:{n:'Dry clean press',c:'DC',m:'Pieces',b:'Assembled',g:6,pg:25,prod:true,area:'Production'}},
  {k:'shirts',l:'Shirt laundry',re:/shirt|^laundry$/i,d:{n:'Laundry',c:'LNDY',m:'Pieces',b:'Assembled',g:10,pg:40,prod:true,area:'Production'}},
  {k:'wetpress',l:'Wet press and other items',re:/wet press|wp ?\/ ?other|^other/i,d:{n:'Wet press / other',c:'WP',m:'Pieces',b:'Assembled',pg:17,prod:true,area:'Production'}},
- {k:'household',l:'Household items (comforters, rugs, drapes)',re:/household|^hh$/i,d:{n:'Household',c:'HH',m:'Pieces',b:'Assembled',pg:15,prod:true,area:'Production'}},
+ {k:'household',l:'Household (comforters, rugs, drapes)',re:/household|^hh$/i,d:{n:'Household',c:'HH',m:'Pieces',b:'Assembled',pg:15,prod:true,area:'Production'}},
  {k:'leather',l:'Leather and suede',re:/leather|suede/i,d:{n:'Leather and suede',c:'LTHR',m:'—',b:'Assembled',prod:true,area:'Production'}},
  {k:'wf',l:'Wash and fold by the pound',re:/wash|fold|wdf|pound/i,d:{n:'Wash & fold',c:'WDF',m:'Pounds',b:'Assembled',pg:40,prod:true,area:'Production'}},
  {k:'alter',l:'Alterations and repairs',re:/alteration|tailor|sewing|repair/i,d:{n:'Alterations',c:'ALT',m:'—',b:'Assembled',area:'Production'}},
