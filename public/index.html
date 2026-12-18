@@ -591,19 +591,11 @@ Columns, in this order: Employee Name, Employee ID, Default Labor Code, Home Sto
 Include inactive employees.
 Do not include pay rates, phone numbers, addresses or any other personal details.
 Make the report available through the API and tell me its API code.`},
- {k:'pounds',n:'CLEAN PULSE - Wash & Fold Pounds Weekly',why:'Pounds per hour (only if you sell by the pound)',req:false,
+ {k:'pounds',n:'CLEAN PULSE - Wash & Fold Pounds Weekly',why:'Pounds per hour. Skip this if you don\u2019t sell wash and fold by the pound.',req:false,
   p:w=>`Create a saved report (KPI) named "CLEAN PULSE - Wash & Fold Pounds Weekly".
 One row per department sold by the pound, per week. Weeks start on ${w}.
 Columns, in this order: Week Start Date, Department, Pounds.
 Pounds = total weight of by-the-pound orders finished (assembled) that week.
-Date range: the last 8 complete weeks.
-Make the report available through the API and tell me its API code.`},
- {k:'personpieces',n:'CLEAN PULSE - Pieces by Employee Weekly',why:'Presser rankings: each person\u2019s pieces per hour',req:false,
-  p:w=>`Create a saved report (KPI) named "CLEAN PULSE - Pieces by Employee Weekly".
-One row per employee, per week. Weeks start on ${w}.
-Columns, in this order: Week Start Date, Employee Name, Pieces.
-Pieces = pieces that employee finished (assembled, pressed or bagged) that week, excluding sent-out items.
-If the POS doesn't record who finished each piece, tell me, and I'll upload the counts from my assembly system instead.
 Date range: the last 8 complete weeks.
 Make the report available through the API and tell me its API code.`}];
 S.codes={};
@@ -1450,7 +1442,7 @@ async function sourcesPage(){const real=realOn(),own=S.demo||S.role==='owner';if
   ['Incoming sales (no tax), by store','POS','CLEAN PULSE - Incoming Sales Weekly',how('incoming'),when('incoming'),nw(newest.inc)],
   ['Pieces by department','POS','CLEAN PULSE - Pieces by Department Weekly',how('pieces'),when('pieces'),nw(newest.pc)],
   ['Pounds (sold by the pound)','POS','CLEAN PULSE - Wash & Fold Pounds Weekly',how('pounds'),when('pounds'),nw(newest.lb)],
-  ['Pieces by person (presser rankings)','Wesvic PieceCounter, POS or assembly system',S.wvOn?'Wesvic Work Session History (pieces and station hours)':'CLEAN PULSE - Pieces by Employee Weekly, or an assembly-system CSV',S.wvOn?'Automatic pull through the Wesvic API':how('personpieces'),S.wvOn?'Every night after midnight, one call every 5 minutes':when('personpieces'),nw(newest.pp)],
+  ['Pieces by person (presser rankings)','Wesvic PieceCounter or assembly system',S.wvOn?'Wesvic Work Session History (pieces and station hours)':'CLEAN PULSE - Pieces by Employee Weekly, or an assembly-system CSV',S.wvOn?'Automatic pull through the Wesvic API':how('personpieces'),S.wvOn?'Every night after midnight, one call every 5 minutes':when('personpieces'),nw(newest.pp)],
   ['Hourly rates and raises','You','People and pay (typed or payroll CSV)','By hand or payroll CSV','When a rate changes (raises keep their start date)','Current'],
   ['Salaries, standard hours and home departments','You','People and pay','By hand or payroll CSV','When a salary or role changes','Current'],
   ['Holidays, closures and salaried days off','You','People and pay → Days off','By hand','As they happen','Current'],
