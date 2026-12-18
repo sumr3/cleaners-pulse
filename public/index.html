@@ -339,6 +339,10 @@ Never ask me to tell you my passwords, API keys or codes, and never change anyth
    <label for="gc">Counter (CSR) labor % goal</label><input id="gc" type="number" value="14">
    <label for="gh">Pieces per labor hour goal</label><input id="gh" type="number" value="25"></div>
  </div>
+ <div class="card" id="fillcard" style="margin-top:14px;border-color:var(--mauve,#8A6676)"><h3>Fill in from your POS</h3><p class="note" style="margin:0 0 6px">Connect your POS and press <b>Pull now</b> first. Then this adds the store names your POS uses, and lists every labor code and sales category it found that isn't in a department yet, so you only pick where each one goes. Goals start from the Golden Rules.</p>
+  <div class="row"><button type="button" class="p" id="fillgo">Fill in from my POS</button><span class="note" id="fillmsg" aria-live="polite"></span></div>
+  <div id="fillbox" class="hide"><div class="scroll"><table class="edit"><thead><tr><th>Found in your POS</th><th>Kind</th><th>Goes to</th></tr></thead><tbody id="fillrows"></tbody></table></div>
+  <div class="row"><button type="button" class="p" id="fillapply">Add these to my departments</button><span class="note">Then press <b>Save setup</b>, and <b>Pull now</b> again so the hours land in the right departments.</span></div></div></div>
  <div class="card" style="margin-top:14px"><h3>4. Stores</h3><p class="note" style="margin:0 0 6px">Use each store's name exactly as your POS shows it. Groups add stores together on the Dashboard (like East Run). Leave the goal blank to use the counter goal above.</p><div class="scroll"><table class="edit"><thead><tr><th>Store (name in your POS)</th><th>Group</th><th>Counter labor % goal</th><th></th></tr></thead><tbody id="stores"></tbody></table></div>
   <div class="row"><input id="ns" placeholder="New store name" style="max-width:280px"><button id="addS" type="button">Add store</button></div></div>
  <div class="card" style="margin-top:14px"><h3>5. Departments</h3><p class="note" style="margin:0 0 6px">Labor codes: the jobs people clock into in your POS. POS sales departments: which of your POS's sales departments count toward this one (blank = same name). Production departments add up to the plant total. Areas group departments on Weekly Payroll, If/Then and the One-Pager. Sales base: which sales the department's labor % is measured against. Leave out: hours still count toward overtime, but the department is left out of every total (for example a sister business that shares your time clock).</p><div class="scroll"><table class="edit"><thead><tr><th>Department</th><th>Area</th><th>POS labor codes</th><th>POS sales departments</th><th>Sales base</th><th>Labor % goal</th><th>Measured by</th><th>Per labor hr goal</th><th>Production</th><th title="Counts toward overtime, but left out of every total (for example a sister business that shares your time clock)">Leave out</th><th></th></tr></thead><tbody id="depts"></tbody></table></div><datalist id="arealist"><option>Production</option><option>Retail</option><option>Route</option><option>Maintenance</option><option>Admin</option></datalist>
@@ -814,6 +818,33 @@ $('v-setup').addEventListener('click',e=>{const t=e.target.closest('button');if(
  if(t.dataset.rs!=null){S.stores.splice(+t.dataset.rs,1);setup()}if(t.dataset.rd!=null){S.depts.splice(+t.dataset.rd,1);setup()}if(t.dataset.rc!=null){S.closed.splice(+t.dataset.rc,1);drawClosed()}});
 $('addco').onclick=()=>{if(S.demo||!sb||!S.user){$('saved').textContent='Demo: sign in to add a business.';return}$('nco').value='';$('ncback').classList.remove('hide');go('newco')};
 $('ncback').onclick=()=>{$('ncback').classList.add('hide');go('setup')};
+
+/* Fill in Setup from what the POS pulls brought in: store names, labor codes and sales categories not yet in a department. */
+$('fillgo').onclick=async()=>{if(S.demo||!sb||!S.company){$('fillmsg').textContent='Sign in to your company first. In the demo nothing is saved.';return}
+ $('fillmsg').textContent='Looking at your pulls…';const c=S.company.id;
+ const [g,sa]=await Promise.all([sb.from('weekly_grid').select('task,dept').eq('company_id',c).limit(5000),sb.from('weekly_sales').select('kind,dept,store').eq('company_id',c).limit(5000)]);
+ const grid=g.data||[],sales=sa.data||[];if(!grid.length&&!sales.length){$('fillmsg').textContent='No pulls yet. Open Connect your POS and press Pull now, then come back.';return}
+ const st=S.company.settings||{},isR=n=>/route/i.test(n||''),have=new Set(S.stores.map(x=>x.n.toLowerCase()));let added=0;
+ [...new Set(sales.filter(x=>x.kind==='incoming').map(x=>String(x.store||'').trim()))].filter(n=>n&&!isR(n)&&!have.has(n.toLowerCase())&&!(st.excludeStores||[]).some(y=>y.toLowerCase()===n.toLowerCase())).sort().forEach(n=>{S.stores.push({n,t:'Store'});added++});
+ const codeIn=new Set(S.depts.flatMap(d=>String(d.c||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean)));
+ const sdIn=new Set(S.depts.flatMap(d=>(d.sd?String(d.sd).split(','):[d.n]).map(x=>x.trim().toLowerCase())));const out=new Set(splitList($('sout').value).map(x=>x.toLowerCase()));
+ const codes=[...new Set(grid.map(x=>String(x.task||'').trim()).filter(Boolean))].filter(t=>!codeIn.has(t.toLowerCase())&&!/^\(no task\)$/i.test(t)).sort();
+ const cats=[...new Set(sales.filter(x=>x.kind==='assembled').map(x=>String(x.dept||'').trim()).filter(Boolean))].filter(t=>!sdIn.has(t.toLowerCase())&&!out.has(t.toLowerCase())).sort();
+ S.fill=[...codes.map(n=>({n,k:'Labor code'})),...cats.map(n=>({n,k:'Sales category'}))];setup();
+ const dn=S.depts.map(d=>d.n);
+ $('fillrows').innerHTML=S.fill.map((f,i)=>`<tr><td>${esc(f.n)}</td><td>${f.k}</td><td><select data-fi="${i}" aria-label="Where ${esc(f.n)} goes"><option value="">Choose…</option>${dn.map(d=>`<option>${esc(d)}</option>`).join('')}<option value="__new">New department named “${esc(f.n)}”</option>${f.k==='Sales category'?'<option value="__out">Sent out (leave out)</option>':'<option value="__x">Leave out (counts toward overtime only)</option>'}</select></td></tr>`).join('');
+ $('fillbox').classList.toggle('hide',!S.fill.length);
+ $('fillmsg').textContent=(added?`Added ${added} store${added===1?'':'s'} below. `:'Stores already match. ')+(S.fill.length?`${S.fill.length} item${S.fill.length===1?'':'s'} to place:`:'Every labor code and sales category already has a department.')};
+$('fillapply').onclick=()=>{let n=0;const left=[];
+ document.querySelectorAll('#fillrows select').forEach(sel=>{const f=S.fill[+sel.dataset.fi],v=sel.value;if(!v){left.push(f);return}n++;
+  const addTo=(d,k)=>{const cur=String(d[k]||'').split(',').map(x=>x.trim()).filter(Boolean);if(!cur.some(x=>x.toLowerCase()===f.n.toLowerCase()))cur.push(f.n);d[k]=cur.join(', ')};
+  if(v==='__out'){$('sout').value=[...splitList($('sout').value),f.n].join(', ');return}
+  let d=v==='__new'||v==='__x'?S.depts.find(x=>x.n.toLowerCase()===f.n.toLowerCase()):S.depts.find(x=>x.n===v);
+  if(!d){d={n:f.n,c:'',b:'Assembled',m:'—',x:v==='__x'};S.depts.push(d)}
+  if(f.k==='Labor code')addTo(d,'c');else{if(!d.sd)d.sd=d.n;addTo(d,'sd')}});
+ S.fill=left;setup();$('fillbox').classList.toggle('hide',!left.length);
+ $('fillmsg').textContent=`Placed ${n}. ${left.length?left.length+' still to choose. ':''}Press Save setup, then Pull now again on Connect your POS.`;
+ if(left.length)$('fillgo').onclick()};
 $('addS').onclick=()=>{const n=$('ns').value.trim();if(n){S.stores.push({n,t:'Store'});$('ns').value='';setup()}};
 $('addD').onclick=()=>{const n=$('nd').value.trim();if(n){S.depts.push({n,c:'',b:'Assembled',m:'—'});$('nd').value='';setup()}};
 $('addCD').onclick=()=>{const d=$('ncd').value;if(d&&!S.closed.includes(d)){S.closed.push(d);$('ncd').value='';drawClosed()}};
@@ -924,9 +955,9 @@ async function gsCheck(){const c=S.company,st=c?.settings||{};const q=async(t,ex
  return [
   {k:'mfa',t:'Turn on two-step sign-in',d:'Protects pay data. Takes 2 minutes with an authenticator app on your phone.',v:'setup',done:!!S.mfaOn},
   {k:'basics',t:'Company basics and calendar',d:'Pay week start day, time zone, days open, holidays, and when time cards are approved.',v:'setup',done:!!st.approval},
-  {k:'stores',t:'Add your stores',d:'Each store, its group, and its counter labor goal.',v:'setup',done:(st.stores||[]).length>0},
-  {k:'depts',t:'Departments and goals',d:'Default goals are already filled in from the Golden Rules. You can change them anytime in Setup. Once your first week is pulled, any labor code that doesn\'t match a department shows up on the Dashboard under Data checks.',v:'setup',done:true},
   {k:'pos',t:'Connect your POS',d:'Your POS web address, the report codes, then your key (you type it; nobody can view it after). Or skip this and upload CSVs.',v:'pos',done:!!(pos&&pos.key_saved_at)&&codes>0},
+  {k:'stores',t:'Add your stores',d:'After your first pull, press Fill in from my POS in Setup to add store names, then set groups and counter goals.',v:'setup',done:(st.stores||[]).length>0},
+  {k:'depts',t:'Departments and goals',d:'Default goals are already filled in from the Golden Rules. You can change them anytime in Setup. Once your first week is pulled, any labor code that doesn\'t match a department shows up on the Dashboard under Data checks.',v:'setup',done:true},
   {k:'wv',t:'Connect Wesvic',d:'Pieces by presser, pulled every night. Skip if you don\'t use Wesvic.',v:'pos',done:wv,opt:true},
   {k:'people',t:'Add people and pay',d:'Upload a CSV from your payroll system, then set standard hours for salaried staff.',v:'people',done:ppl>0},
   {k:'pull',t:'Pull your first weeks',d:'On Connect your POS: Pull now, then Pull older weeks. Or upload CSVs on Upload data.',v:'pos',done:real>0},
