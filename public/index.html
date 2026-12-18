@@ -316,6 +316,15 @@ Never ask me to tell you my passwords, API keys or codes, and never change anyth
  <ol id="gslist" style="list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px"></ol>
  <div class="row"><button type="button" class="p" id="gsdash">Go to the dashboard</button><button type="button" id="gsre">Check again</button></div>
 </section>
+<section id="v-consent" class="hide">
+ <div class="card" style="max-width:560px;margin:30px auto"><h2 style="margin-top:0">Connect to Clean<i class="pz">Pulse</i></h2>
+  <p id="cnwho" class="note"></p>
+  <p><b id="cnapp">An app</b> wants to use CleanPulse as you.</p>
+  <p class="note" style="margin:0 0 6px">It can do what you can do in CleanPulse: read your numbers and, if you are an owner, add people, pay rates, paid time off, days off and hours from your payroll system. It sees only what your role lets you see. You can remove it any time from Setup.</p>
+  <p class="note" id="cnscope"></p>
+  <div class="row"><button type="button" class="p" id="cnyes">Allow</button><button type="button" id="cnno">Don't allow</button></div>
+  <p class="note" id="cnmsg" aria-live="polite"></p></div>
+</section>
 <section id="v-setup" class="hide">
  <h2>Owner setup</h2>
  <p class="note" style="margin:4px 0 0">Your company starts with <b>the Golden Rules</b>, the healthy range for your pulse: departments, labor % goals, overtime after 40 hours, and which sales each department is measured against. Change anything here.</p>
@@ -763,10 +772,10 @@ $('repf').onsubmit=async e=>{e.preventDefault();const m=$('rm').value.trim();if(
  const pg=(views.find(x=>x[0]===lastView)||[0,''])[1];const wk=$('dw')?.selectedOptions[0]?.text||'';
  $('rmsg').textContent='Sending…';const {error}=await sb.from('feedback').insert({company_id:S.company?.id||null,kind:$('rk').value,page:pg,pay_week:wk,message:m});
  if(error){$('rmsg').textContent='Could not send: '+error.message;return}$('rm').value='';$('rmsg').textContent='Sent. Thanks! We\'ll work out the wrinkles.'};
-const views=[['signin','Sign in'],['newco','New company'],['mfa','Two-step sign-in'],['start','Get started'],['dash','Dashboard'],['pulse','Pulse Check'],['payroll','Weekly Payroll'],['onepager','One-Pager'],['ifthen','If/Then'],['people','People and pay'],['upload','Upload data'],['pos','Connect your POS'],['team','Team'],['bill','Subscription'],['sources','Where numbers come from'],['help','Help'],['setup','Setup'],['report','Report a problem']];
+const views=[['consent','Connect'],['signin','Sign in'],['newco','New company'],['mfa','Two-step sign-in'],['start','Get started'],['dash','Dashboard'],['pulse','Pulse Check'],['payroll','Weekly Payroll'],['onepager','One-Pager'],['ifthen','If/Then'],['people','People and pay'],['upload','Upload data'],['pos','Connect your POS'],['team','Team'],['bill','Subscription'],['sources','Where numbers come from'],['help','Help'],['setup','Setup'],['report','Report a problem']];
 
 function go(v){try{if(!realOn()&&DEMO.BASE){PDEPTS=[...DEMO.PDEPTS];BASE=DEMO.BASE.map(p=>({...p,h:{...p.h}}))}}catch(e){}if(!S.user&&v!=='signin')v='signin';if(S.mfaPending&&S.user&&v!=='signin')v='mfa';if(S.user&&!S.demo&&!S.company&&v!=='signin')v='newco';S.view=v;views.forEach(([k])=>$('v-'+k).classList.toggle('hide',k!==v));
- document.body.classList.toggle('out',!S.user||v==='newco'||v==='mfa');$('nav').innerHTML=views.filter(([k])=>k!=='signin'&&k!=='newco'&&k!=='report'&&k!=='mfa'&&(k!=='start'||(S.role==='owner'&&!S.demo))).map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${ico(k)}<span>${l}</span></button>`).join('');if(v==='start')gsPage();if(v==='dash')dash();if(v==='pulse')pulse();if(v==='setup')posStat();if(v==='setup'){setup();mfaRefresh()}if(v==='pos'){posPage();wvLoad()}if(v==='team')team();if(v==='payroll')payroll();if(v==='onepager')onePager();if(v==='sources')sourcesPage();if(v==='ifthen'&&!IF)ifLoad();if(v==='people')pLoad()}
+ document.body.classList.toggle('out',!S.user||v==='newco'||v==='mfa'||v==='consent');$('nav').innerHTML=views.filter(([k])=>k!=='signin'&&k!=='consent'&&k!=='newco'&&k!=='report'&&k!=='mfa'&&(k!=='start'||(S.role==='owner'&&!S.demo))).map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${ico(k)}<span>${l}</span></button>`).join('');if(v==='start')gsPage();if(v==='dash')dash();if(v==='pulse')pulse();if(v==='setup')posStat();if(v==='setup'){setup();mfaRefresh()}if(v==='pos'){posPage();wvLoad()}if(v==='team')team();if(v==='payroll')payroll();if(v==='onepager')onePager();if(v==='sources')sourcesPage();if(v==='ifthen'&&!IF)ifLoad();if(v==='people')pLoad()}
 $('menu').onclick=()=>{const o=$('nav').classList.toggle('open');$('menu').setAttribute('aria-expanded',o)};
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b){go(b.dataset.v);$('nav').classList.remove('open');$('menu').setAttribute('aria-expanded','false')}};
 const SB_URL='https://pdghkataxjrrufqoofcz.supabase.co',SB_KEY='sb_publishable_7wy6HRKe-beIFaG53KT04g_wAOVHHHE';
@@ -778,11 +787,21 @@ function fillSetup(){const c=S.company;if(!c)return;$('sched').value=['daily','w
  const st=c.settings||{};if(st.systems){$('posdata').value=st.systems.pos||'csv';$('pay').value=st.systems.pay||'csv';$('wv').value=st.systems.wv||'none'}
  if(st.goals){$('gp').value=st.goals.prod??18;$('gc').value=st.goals.csr??14;$('gh').value=st.goals.pplh??25}
  const pd=st.productionDepts||CP_DEFAULTS.productionDepts;S.depts=(st.depts&&st.depts.length?st.depts:CP_DEFAULTS.depts).map(d=>({...d,b:normBase(d),prod:d.prod??pd.includes(d.n)}));S.stores=(st.stores||[]).map(x=>({...x}));S.closed=[...(st.closedDays||[])]}
+const CONSENT_ID=location.pathname.startsWith('/oauth/consent')?new URLSearchParams(location.search).get('authorization_id'):null;
+if(CONSENT_ID){try{sessionStorage.setItem('cp_consent',location.href)}catch(e){}}
+async function consentFlow(){go('consent');$('cnwho').textContent='Signed in as '+S.user;
+ try{const {data,error}=await sb.auth.oauth.getAuthorizationDetails(CONSENT_ID);if(error)throw error;
+  if(!data.authorization_id&&data.redirect_url){location.href=data.redirect_url;return}
+  $('cnapp').textContent=(data.client&&(data.client.name||data.client.client_name))||'An app';$('cnscope').textContent=data.scope?'Asks for: '+String(data.scope).split(' ').join(', '):'';
+ }catch(e){$('cnmsg').textContent='This connection request has expired or is not valid. Start it again from the app that sent you here.';$('cnyes').disabled=true}}
+$('cnyes').onclick=async()=>{$('cnmsg').textContent='Connecting…';const {data,error}=await sb.auth.oauth.approveAuthorization(CONSENT_ID);if(error){$('cnmsg').textContent='Could not connect: '+error.message;return}try{sessionStorage.removeItem('cp_consent')}catch(e){}location.href=data.redirect_url};
+$('cnno').onclick=async()=>{const {data,error}=await sb.auth.oauth.denyAuthorization(CONSENT_ID);try{sessionStorage.removeItem('cp_consent')}catch(e){}if(!error&&data&&data.redirect_url)location.href=data.redirect_url;else $('cnmsg').textContent='Not connected. You can close this tab.'};
 async function afterAuth(session){
- if(!session){if(!S.demo){S.user=null;S.company=null;go('signin')}return}
+ if(!session){if(!S.demo){S.user=null;S.company=null;go('signin');if(CONSENT_ID)$('simsg').textContent='Sign in to connect your app to CleanPulse.'}return}
  S.demo=false;S.user=session.user.email;$('who').textContent=S.user;
  try{const {data:al}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();S.mfaPending=!!(al&&al.nextLevel==='aal2'&&al.currentLevel!=='aal2');S.mfaOn=!!(al&&al.nextLevel==='aal2')}catch(e){S.mfaPending=false}
  if(S.mfaPending){go('mfa');setTimeout(()=>$('mfacode').focus(),50);return}
+ if(CONSENT_ID)return consentFlow();
  const {data:all,error}=await sb.from('memberships').select('role,departments,can_see_pay,companies(id,name,time_zone,week_starts_on,settings,pull_schedule,pulse_through)');
  let pick=null;try{pick=localStorage.getItem('cp_company')}catch(e){}const data=all?[...all].sort((a,b)=>(b.companies?.id===pick)-(a.companies?.id===pick)):all;S.memberships=all||[];
  if(error){$('simsg').textContent='Signed in, but your company could not load: '+error.message;return}
@@ -791,7 +810,7 @@ async function afterAuth(session){
 if(sb)sb.auth.onAuthStateChange((_e,session)=>{setTimeout(()=>afterAuth(session),0)});
 async function sendLink(){const em=$('em').value.trim();if(!em){$('simsg').textContent='Enter your email.';return}
  if(!sb){$('simsg').textContent='Sign-in is unavailable right now. Try the demo.';return}
- $('simsg').textContent='Sending…';const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin}});
+ $('simsg').textContent='Sending…';let back=location.origin;try{back=sessionStorage.getItem('cp_consent')||back}catch(e){}const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:back}});
  $('simsg').textContent=error?'Could not send the link: '+error.message:'Check your email for the sign-in link. You can close this tab.'}
 $('silink').onclick=sendLink;
 $('pwsave').onclick=async()=>{const a=$('pw1').value,b=$('pw2').value;if(S.demo||!sb||!S.user){$('pwmsg').textContent='Sign in first. The demo has no account.';return}
