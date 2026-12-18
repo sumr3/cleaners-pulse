@@ -899,10 +899,17 @@ $('fillgo').onclick=async()=>{if(S.demo||!sb||!S.company){$('fillmsg').textConte
  const codes=[...new Set(grid.map(x=>String(x.task||'').trim()).filter(Boolean))].filter(t=>!codeIn.has(t.toLowerCase())&&!/^\(no task\)$/i.test(t)).sort();
  const cats=[...new Set(sales.filter(x=>x.kind==='assembled').map(x=>String(x.dept||'').trim()).filter(Boolean))].filter(t=>!sdIn.has(t.toLowerCase())&&!out.has(t.toLowerCase())).sort();
  S.fill=[...codes.map(n=>({n,k:'Labor code'})),...cats.map(n=>({n,k:'Sales category'}))];setup();
- const dn=S.depts.map(d=>d.n);
- $('fillrows').innerHTML=S.fill.map((f,i)=>`<tr><td>${esc(f.n)}</td><td>${f.k}</td><td><select data-fi="${i}" aria-label="Where ${esc(f.n)} goes"><option value="">Choose…</option>${dn.map(d=>`<option>${esc(d)}</option>`).join('')}<option value="__new">New department named “${esc(f.n)}”</option>${f.k==='Sales category'?'<option value="__out">Sent out (leave out)</option>':'<option value="__x">Leave out (counts toward overtime only)</option>'}</select></td></tr>`).join('');
+ const dn=S.depts.map(d=>d.n),byK=k=>(S.depts.find(d=>{const x=svcOf(d);return x&&x.k===k})||{}).n;
+ // Best guess for each item, by name. The owner checks them before adding.
+ const GUESS=[['wf',/wash|fold|\bwdf\b|pound/i],['counter',/^csr\b|^csr-|counter|front desk/i],['shirts',/shirt|^laundry$/i],['household',/household/i],['wetpress',/wet press|^other$/i],['leather',/leather|suede|fur\b/i],['alter',/alteration|tailor|sewing/i],['dry',/dry ?clean|dry\/wet|dry press|\bdc\b|formal|uniform|wedding|gown/i]];
+ const guess=f=>{const ex=dn.find(d=>d.toLowerCase()===f.n.toLowerCase());if(ex)return ex;
+  if(f.k==='Labor code'&&/detail|shuttle/i.test(f.n))return '__new';
+  if(f.k==='Labor code'&&/route|driver|delivery/i.test(f.n))return byK('routes')||'__new';
+  for(const [k,re] of GUESS)if(re.test(f.n)){const d=byK(k);if(d)return d}
+  return f.k==='Labor code'?'__new':''};
+ $('fillrows').innerHTML=S.fill.map((f,i)=>{const g=guess(f),sel=v=>v===g?' selected':'';return `<tr><td>${esc(f.n)}</td><td>${f.k}</td><td><select data-fi="${i}" aria-label="Where ${esc(f.n)} goes"><option value="">Choose…</option>${dn.map(d=>`<option${sel(d)}>${esc(d)}</option>`).join('')}<option value="__new"${sel('__new')}>New department named “${esc(f.n)}”</option>${f.k==='Sales category'?'<option value="__out">Sent out (leave out)</option>':'<option value="__x">Leave out (counts toward overtime only)</option>'}</select></td></tr>`}).join('');
  $('fillbox').classList.toggle('hide',!S.fill.length);
- $('fillmsg').textContent=(added?`Added ${added} store${added===1?'':'s'} below. `:'Stores already match. ')+(S.fill.length?`${S.fill.length} item${S.fill.length===1?'':'s'} to place:`:'Every labor code and sales category already has a department.')};
+ $('fillmsg').textContent=(added?`Added ${added} store${added===1?'':'s'} below. `:'Stores already match. ')+(S.fill.length?`${S.fill.length} item${S.fill.length===1?'':'s'} to place. Each one has a best guess picked. Fix any that are wrong, then click Add:`:'Every labor code and sales category already has a department.')};
 $('fillapply').onclick=()=>{let n=0;const left=[];
  document.querySelectorAll('#fillrows select').forEach(sel=>{const f=S.fill[+sel.dataset.fi],v=sel.value;if(!v){left.push(f);return}n++;
   const addTo=(d,k)=>{const cur=String(d[k]||'').split(',').map(x=>x.trim()).filter(Boolean);if(!cur.some(x=>x.toLowerCase()===f.n.toLowerCase()))cur.push(f.n);d[k]=cur.join(', ')};
