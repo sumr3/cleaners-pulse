@@ -760,8 +760,8 @@ async function sendMail(to, subject, html) {
 const wrap = (title, sub, body) => `<div style="font-family:Arial,sans-serif;color:#263B33"><h2 style="margin:0 0 4px">${title}</h2><p style="color:#56695F;margin:0 0 12px">${sub}</p>${body}<p style="color:#56695F;font-size:13px;margin-top:14px">Labor % = gross wages ÷ sales. Open CleanPulse and click any number to see the math.</p></div>`;
 async function weeklyEmail(admin, cid, wk) {
   const { data: co } = await admin.from('companies').select('name,settings').eq('id', cid).single();
-  const st = (co || {}).settings || {}, to = (st.weeklyEmail || {}).to || [];
-  if (!to.length) return 'no recipients';
+  const st = (co || {}).settings || {}, we = st.weeklyEmail || {}, to = we.on === true ? (we.to || []) : [];
+  if (!to.length) return 'turned off';
   const q = async (t) => (await admin.from(t).select('*').eq('company_id', cid).eq('week_start', wk.start)).data || [];
   const [grid, sales, counts, ppl] = await Promise.all([q('weekly_grid'), q('weekly_sales'), q('weekly_counts'), admin.from('people').select('name,rate,pay_type,weekly_salary,home_dept,active').eq('company_id', cid).then((r) => r.data || [])]);
   const R = emailRows(st, grid, sales, counts, ppl, 1);
@@ -770,7 +770,7 @@ async function weeklyEmail(admin, cid, wk) {
 // Daily snapshot (Pulse Check): yesterday and the week so far, from this morning's pull. Unofficial until time cards are approved.
 async function dailyEmail(admin, cid, wk) {
   const { data: co } = await admin.from('companies').select('name,settings').eq('id', cid).single();
-  const st = (co || {}).settings || {}, to = (st.dailyEmail || {}).to || [];
+  const st = (co || {}).settings || {}, de = st.dailyEmail || {}, to = de.on === true ? (de.to || []) : [];
   if (!to.length) return 'no recipients';
   const ppl = (await admin.from('people').select('name,rate,pay_type,weekly_salary,home_dept,active').eq('company_id', cid)).data || [];
   const snap = async (day) => {
@@ -800,7 +800,7 @@ async function dailyEmail(admin, cid, wk) {
 async function alertOwner(admin, cid, what, detail) {
   try {
     const { data: co } = await admin.from('companies').select('name,settings').eq('id', cid).single();
-    const st = (co || {}).settings || {}, to = (st.alertEmail || {}).to || (st.weeklyEmail || {}).to || [];
+    const st = (co || {}).settings || {}, ae = st.alertEmail || {}, to = ae.on === true ? (ae.to || []) : [];
     return await sendMail(to.slice(0, 3), `${co.name}: ${what} did not finish`, wrap(`${what} did not finish`, 'CleanPulse will try again at the next scheduled time. You can also press Pull now on Connect your POS.', `<p>${String(detail).replace(/</g, '&lt;')}</p>`));
   } catch (_) { return 'alert failed'; }
 }
