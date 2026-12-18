@@ -313,6 +313,9 @@ Never ask me to tell you my passwords, API keys or codes, and never change anyth
 <section id="v-start" class="hide">
  <h2>Get started</h2><p class="note" style="margin-top:0">Work down the list. Each step opens the page where you do it, and checks itself off when it's saved. Steps marked optional can wait.</p>
  <div class="card"><div id="gsbar" style="height:8px;background:var(--fill,#E1E5E0);border-radius:99px;overflow:hidden"><div id="gsfill" style="height:100%;width:0;background:var(--mauve,#8A6676)"></div></div><p class="note" id="gscount" style="margin:8px 0 0"></p></div>
+ <div class="card" id="gsmode" style="margin-top:14px"><h3 style="margin-top:0">How do you want to set up?</h3><p class="note" style="margin:0 0 8px">Pick one. You can switch later.</p>
+  <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" data-mode="api">Connect my POS (automatic)</button><button type="button" data-mode="manual">Set up by hand (CSV uploads)</button></div>
+  <p class="note" id="gsmodenote" style="margin:8px 0 0"></p></div>
  <ol id="gslist" style="list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px"></ol>
  <div class="row"><button type="button" class="p" id="gsdash">Go to the dashboard</button><button type="button" id="gsre">Check again</button></div>
 </section>
@@ -346,7 +349,7 @@ Never ask me to tell you my passwords, API keys or codes, and never change anyth
   <div class="row"><button type="button" class="p" id="fillgo">Fill in from my POS</button><span class="note" id="fillmsg" aria-live="polite"></span></div>
   <div id="fillbox" class="hide"><div class="scroll"><table class="edit"><thead><tr><th>Found in your POS</th><th>Kind</th><th>Goes to</th></tr></thead><tbody id="fillrows"></tbody></table></div>
   <div class="row"><button type="button" class="p" id="fillapply">Add these to my departments</button><span class="note">Then press <b>Save setup</b>, and <b>Pull now</b> again so the hours land in the right departments.</span></div></div></div>
- <h3 style="margin:22px 0 4px">Check and adjust (the manual way)</h3><p class="note" style="margin:0 0 6px">Step 2 fills in stores and departments from your POS. Look these over, change anything, then click <b>Save setup</b>. Without a POS connection, fill them in here by hand.</p>
+ <h3 style="margin:22px 0 4px" id="handhd">Check and adjust (the manual way)</h3><p class="note" style="margin:0 0 6px">Step 2 fills in stores and departments from your POS. Look these over, change anything, then click <b>Save setup</b>. Without a POS connection, fill them in here by hand.</p>
   <div class="grid">
   <div class="card"><h3>1. Business</h3>
    <label for="co">Company name</label><input id="co" value="Sample Cleaners">
@@ -361,11 +364,13 @@ Never ask me to tell you my passwords, API keys or codes, and never change anyth
    <label for="gc">Counter (CSR) labor % goal</label><input id="gc" type="number" value="14">
    <label for="gh">Pieces per labor hour goal</label><input id="gh" type="number" value="25"></div>
  </div>
+ <details id="handbox" open style="margin-top:14px"><summary id="handsum" style="cursor:pointer;font-weight:600">Stores and departments</summary>
  <div class="card" style="margin-top:14px"><h3>4. Stores</h3><p class="note" style="margin:0 0 6px">Use each store's name exactly as your POS shows it. Groups add stores together on the Dashboard (like East Run). Leave the goal blank to use the counter goal above.</p><div class="scroll"><table class="edit"><thead><tr><th>Store (name in your POS)</th><th>Group</th><th>Counter labor % goal</th><th></th></tr></thead><tbody id="stores"></tbody></table></div>
   <div class="row"><input id="ns" placeholder="New store name" style="max-width:280px"><button id="addS" type="button">Add store</button></div></div>
  <div class="card" style="margin-top:14px"><h3>5. Departments</h3><p class="note" style="margin:0 0 6px">Labor codes: the jobs people clock into in your POS. POS sales departments: which of your POS's sales departments count toward this one (blank = same name). Production departments add up to the plant total. Areas group departments on Weekly Payroll, If/Then and the One-Pager. Sales base: which sales the department's labor % is measured against. Leav
 e out: hours still count toward overtime, but the department is left out of every total (for example a sister business that shares your time clock).</p><div class="scroll"><table class="edit"><thead><tr><th>Department</th><th>Area</th><th>POS labor codes</th><th>POS sales departments</th><th>Sales base</th><th>Labor % goal</th><th>Measured by</th><th>Per labor hr goal</th><th>Production</th><th title="Counts toward overtime, but left out of every total (for example a sister business that shares your time clock)">Leave out</th><th></th></tr></thead><tbody id="depts"></tbody></table></div><datalist id="arealist"><option>Production</option><option>Retail</option><option>Route</option><option>Maintenance</option><option>Admin</option></datalist>
   <div class="row"><input id="nd" placeholder="New department name" style="max-width:280px"><button id="addD" type="button">Add department</button></div></div>
+ </details>
  <div class="card" style="margin-top:14px"><h3>6. Calendar and weekly routine</h3><div class="grid">
   <div><label for="sdays">Days open per week</label><select id="sdays"><option>5</option><option>6</option><option>7</option></select>
    <label for="ncd">Holidays and closed days (whole business)</label><div class="row" style="margin:0"><input id="ncd" type="date" style="max-width:200px"><button type="button" id="addCD">Add</button></div><div id="cdays" class="note" style="margin-top:6px"></div></div>
@@ -785,7 +790,7 @@ let sb=null;try{sb=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){}
 S.demo=false;S.company=null;S.role=null;
 const TZ={'America/Chicago':'Central','America/New_York':'Eastern','America/Denver':'Mountain','America/Los_Angeles':'Pacific'};
 const WK={Sunday:0,Monday:1,Tuesday:2,Wednesday:3,Thursday:4,Friday:5,Saturday:6};
-function fillSetup(){const c=S.company;if(!c)return;$('sched').value=['daily','weekly'].includes(c.pull_schedule)?c.pull_schedule:'manual';$('co').value=c.name;$('tz').value=TZ[c.time_zone]||'Central';$('wk').value=Object.keys(WK).find(k=>WK[k]===c.week_starts_on)||'Monday';
+function fillSetup(){const c=S.company;if(!c)return;try{applyMode()}catch(e){}$('sched').value=['daily','weekly'].includes(c.pull_schedule)?c.pull_schedule:'manual';$('co').value=c.name;$('tz').value=TZ[c.time_zone]||'Central';$('wk').value=Object.keys(WK).find(k=>WK[k]===c.week_starts_on)||'Monday';
  const st=c.settings||{};if(st.systems){$('posdata').value=st.systems.pos||'csv';$('pay').value=st.systems.pay||'csv';$('wv').value=st.systems.wv||'none'}
  if(st.goals){$('gp').value=st.goals.prod??18;$('gc').value=st.goals.csr??14;$('gh').value=st.goals.pplh??25}
  const pd=st.productionDepts||CP_DEFAULTS.productionDepts;S.depts=(st.depts&&st.depts.length?st.depts:CP_DEFAULTS.depts).map(d=>({...d,b:normBase(d),prod:d.prod??pd.includes(d.n)}));S.stores=(st.stores||[]).map(x=>({...x}));S.closed=[...(st.closedDays||[])]}
@@ -808,7 +813,7 @@ async function afterAuth(session){
  let pick=null;try{pick=localStorage.getItem('cp_company')}catch(e){}const data=all?[...all].sort((a,b)=>(b.companies?.id===pick)-(a.companies?.id===pick)):all;S.memberships=all||[];
  if(error){$('simsg').textContent='Signed in, but your company could not load: '+error.message;return}
  if(!data.length){S.company=null;go('newco');return}
- S.role=data[0].role;S.canPay=!!data[0].can_see_pay;S.myDepts=data[0].departments||[];S.company=data[0].companies;REAL=null;S.pc=null;S.codes={};drawWhoco();fillSetup();loadPos();wvLoad().catch(()=>{});try{await realInit()}catch(e){console.error(e)}try{const {data:mf}=await sb.auth.mfa.listFactors();S.mfaOn=(mf?.totp||[]).some(f=>f.status==='verified')}catch(e){}let land='dash';if(S.role==='owner'){try{const g=await gsCheck();if(g.filter(x=>!x.opt&&!x.done).length)land='start'}catch(e){}}if(!S.switching){try{const sv=sessionStorage.getItem('cp_view');if(sv&&views.some(([k])=>k===sv))land=sv}catch(e){}}if(!S.landed||S.switching)go(land);S.landed=true;S.switching=false;pulse().catch(()=>{});mfaNudge()}
+ S.role=data[0].role;S.canPay=!!data[0].can_see_pay;S.myDepts=data[0].departments||[];S.company=data[0].companies;REAL=null;S.pc=null;S.codes={};drawWhoco();fillSetup();loadPos();wvLoad().catch(()=>{});try{await realInit()}catch(e){console.error(e)}try{const {data:mf}=await sb.auth.mfa.listFactors();S.mfaOn=(mf?.totp||[]).some(f=>f.status==='verified')}catch(e){}let land='dash';if(S.role==='owner'){try{const g=await gsCheck();if(!setupMode()||g.filter(x=>!x.opt&&!x.done).length)land='start'}catch(e){}}if(!S.switching){try{const sv=sessionStorage.getItem('cp_view');if(sv&&views.some(([k])=>k===sv))land=sv}catch(e){}}if(!S.landed||S.switching)go(land);S.landed=true;S.switching=false;pulse().catch(()=>{});mfaNudge()}
 if(sb)sb.auth.onAuthStateChange((ev,session)=>{
  // Token refreshes and focus events fire often: if this person is already loaded, stay on the page they're on.
  if(session&&S.user===session.user.email&&S.company&&ev!=='SIGNED_IN'&&ev!=='INITIAL_SESSION')return;
@@ -1010,21 +1015,34 @@ async function gsCheck(){const c=S.company,st=c?.settings||{};const q=async(t,ex
  const [codes,ppl,team]=await Promise.all([q('report_codes'),q('people'),q('memberships')]);
  let wv=false;try{const {data}=await sb.from('wesvic_connections').select('saved_at').eq('company_id',c.id).maybeSingle();wv=!!(data&&data.saved_at)}catch(e){}
  const real=(typeof WEEKS!=='undefined'&&realOn&&realOn())?WEEKS.length:0;
- return [
-  {k:'mfa',t:'Turn on two-step sign-in',d:'Protects pay data. Takes 2 minutes with an authenticator app on your phone.',v:'setup',done:!!S.mfaOn},
-  {k:'basics',t:'Company basics and calendar',d:'Pay week start day, time zone, days open, holidays, and when time cards are approved.',v:'setup',done:!!st.approval},
-  {k:'pos',t:'Connect your POS',d:'Your POS web address and API key (you type it; nobody can view it after), then Test connection. It finds your reports for you. Or skip this and upload CSVs.',v:'pos',done:!!(pos&&pos.key_saved_at)&&codes>0},
-  {k:'stores',t:'Add your stores',d:'Test connection only counts your stores. Go to Setup → Step 2: Fill in from your POS. It adds your stores, labor codes and sales categories for you.',v:'setup',done:(st.stores||[]).length>0},
-  {k:'depts',t:'Departments and goals',d:'Default goals are already filled in from the Golden Rules. You can change them anytime in Setup. Once your first week is pulled, any labor code that doesn\'t match a department shows up on the Dashboard under Data checks.',v:'setup',done:true},
-  {k:'wv',t:'Connect Wesvic',d:'Pieces by presser, pulled every night. Skip if you don\'t use Wesvic.',v:'pos',done:wv,opt:true},
-  {k:'people',t:'Add people and pay',d:'Upload a CSV from your payroll system, then set standard hours for salaried staff.',v:'people',done:ppl>0},
-  {k:'pull',t:'Pull your first weeks',d:'On Connect your POS: Pull now, then Pull older weeks. Or upload CSVs on Upload data.',v:'pos',done:real>0},
-  {k:'team',t:'Invite your managers',d:'Each manager sees only their departments. Pay stays hidden unless you allow it.',v:'team',done:team>1,opt:true}]}
+ const mode=setupMode(),mfa={k:'mfa',t:'Turn on two-step sign-in',d:'Protects pay data. Takes 2 minutes with an authenticator app on your phone.',v:'setup',done:!!S.mfaOn},
+  basics={k:'basics',t:'Company basics and calendar',d:'Pay week start day, time zone, days open, holidays, and when time cards are approved.',v:'setup',done:!!st.approval},
+  wvs={k:'wv',t:'Connect Wesvic',d:'Pieces by presser, pulled every night. Skip if you don\'t use Wesvic.',v:'pos',done:wv,opt:true},
+  people={k:'people',t:'Add people and pay',d:'Upload a CSV from your payroll system, then set standard hours for salaried staff.',v:'people',done:ppl>0},
+  teams={k:'team',t:'Invite your managers',d:'Each manager sees only their departments. Pay stays hidden unless you allow it.',v:'team',done:team>1,opt:true};
+ if(!mode)return [];
+ if(mode==='api')return [mfa,basics,
+  {k:'pos',t:'Connect your POS',d:'Type your POS web address and API key (nobody can view the key after), then Test connection. It finds your reports for you.',v:'pos',done:!!(pos&&pos.key_saved_at)&&codes>0},
+  {k:'fill',t:'Fill in from your POS',d:'One click in Setup. It pulls your latest week and adds your stores, labor codes and sales categories. Departments start from the Golden Rules goals.',v:'setup',done:(st.stores||[]).length>0},
+  wvs,people,
+  {k:'older',t:'Pull older weeks',d:'On Connect your POS, so your trends have history.',v:'pos',done:real>1,opt:true},teams];
+ return [mfa,basics,
+  {k:'stores',t:'Add your stores',d:'In Setup under Stores. Use each store\'s name exactly as your POS spells it.',v:'setup',done:(st.stores||[]).length>0},
+  {k:'depts',t:'Check departments and goals',d:'Goals start from the Golden Rules. Add the labor codes your people clock into under each department.',v:'setup',done:true},
+  people,
+  {k:'upload',t:'Upload your weekly numbers',d:'Export hours, pieces and sales from your POS as CSVs and add them on Upload data.',v:'upload',done:real>0},
+  wvs,teams]}
 async function gsPage(){const L=$('gslist');if(!S.company||S.demo){L.innerHTML='<li class="card">Sign in to your company to see your setup steps.</li>';return}
- L.innerHTML='<li class="card note">Checking…</li>';const g=await gsCheck();const req=g.filter(x=>!x.opt),dn=req.filter(x=>x.done).length;
+ L.innerHTML='<li class="card note">Checking…</li>';const md=setupMode();document.querySelectorAll('#gsmode [data-mode]').forEach(b=>b.classList.toggle('p',b.dataset.mode===md));$('gsmodenote').textContent=md==='api'?'Automatic: your POS fills in stores, labor codes and sales. Nothing to upload by hand.':md==='manual'?'By hand: you type your stores and departments and upload CSVs each week.':'';const g=await gsCheck();if(!md){L.innerHTML='';$('gsfill').style.width='0';$('gscount').textContent='Pick how you want to set up.';return}const req=g.filter(x=>!x.opt),dn=req.filter(x=>x.done).length;
  $('gsfill').style.width=Math.round(dn/req.length*100)+'%';$('gscount').textContent=dn===req.length?'All set! Your pulse is live.':`${dn} of ${req.length} steps done`;
  L.innerHTML=g.map((x,i)=>`<li class="card" style="display:flex;gap:12px;align-items:flex-start${x.done?';opacity:.7':''}"><span aria-hidden="true" style="flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:600;${x.done?'background:var(--mauve,#8A6676);color:#fff':'border:2px solid var(--mauve,#8A6676);color:var(--mauve,#8A6676)'}">${x.done?'✓':i+1}</span><div style="flex:1"><b>${x.t}</b>${x.opt?' <span class="note">(optional)</span>':''}<p class="note" style="margin:4px 0 0">${x.d}</p></div><button type="button" data-gv="${x.v}" ${x.done?'':'class="p"'} aria-label="${x.done?'Review':'Start'}: ${x.t}">${x.done?'Review':'Start'}</button></li>`).join('')}
 $('gslist').addEventListener('click',e=>{const b=e.target.closest('[data-gv]');if(b)go(b.dataset.gv)});
+function setupMode(){const st=S.company?.settings||{};return st.setupMode||null}
+async function setMode(m){if(!S.company||S.demo)return;const st={...(S.company.settings||{}),setupMode:m};const {error}=await sb.from('companies').update({settings:st}).eq('id',S.company.id);if(!error){S.company.settings=st;applyMode()}gsPage()}
+function applyMode(){const m=setupMode(),api=m!=='manual';['poscard','fillcard'].forEach(id=>$(id)&&$(id).classList.toggle('hide',m==='manual'));
+ if($('handbox')){$('handbox').open=!api;$('handsum').textContent=api?'Stores and departments by hand (optional, Fill in does this for you)':'Stores and departments'}
+ if($('handhd'))$('handhd').textContent=api?'Check and adjust':'Set up by hand'}
+$('gsmode').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b)setMode(b.dataset.mode)});
 $('gsdash').onclick=()=>go('dash');$('gsre').onclick=()=>gsPage();
 function mfaNudge(){const n=$('mfanudge');if(!n)return;n.classList.toggle('hide',!(S.role==='owner'&&!S.demo&&S.mfaOn===false))}
 $('mfaon').onclick=async()=>{$('mfasetmsg').textContent='';const old=await sb.auth.mfa.listFactors();for(const f of (old.data?.totp||[]))if(f.status!=='verified')await sb.auth.mfa.unenroll({factorId:f.id});
