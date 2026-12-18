@@ -44,6 +44,28 @@ async function connect(admin, cid) {
 async function testCompany(admin, cid) {
   const conn = await connect(admin, cid);
   const t = await testConnection(conn);
+  // Find the owner's saved reports by name, so nobody has to copy report codes by hand. Codes the owner already set are kept.
+  let found = {}, defs = [];
+  if (t.ok) {
+    const L = await listReports(conn);
+    if (L.ok) {
+      found = matchReports(L.reports);
+      // Same name saved more than once: keep the copy that actually returns rows.
+      for (const [k, v] of Object.entries(found)) {
+        if (v.count < 2) continue;
+        let best = null;
+        for (const r of L.reports.filter((x) => x.title === v.title)) {
+          try { const q = await posRequest(conn, 'query ($id: String!) { business { getReport(id: $id, limit: 1) { totalCount } } }', { id: r.id }); const n = (JSON.parse(q.body).data.business.getReport || {}).totalCount || 0; if (!best || n > best.n) best = { id: r.id, n }; } catch (_) { /* skip a copy that errors */ }
+        }
+        if (best) found[k] = { ...v, id: best.id };
+      }
+      const { data: have } = await admin.from('report_codes').select('report_key').eq('company_id', cid);
+      const set = new Set((have || []).map((x) => x.report_key));
+      if (found.punches) delete found.hours; // punches give hours and overtime by task, so the weekly summary isn't needed
+      for (const [k, v] of Object.entries(found)) if (!set.has(k)) await admin.from('report_codes').insert({ company_id: cid, report_key: k, report_id: v.id, pos_title: v.title });
+      defs = L.reports.filter((r) => Object.values(found).some((f) => f.id === r.id)).map((r) => ({ id: r.id, title: r.title, config: r.config }));
+    }
+  }
   const { data: codes } = await admin.from('report_codes').select('report_key,report_id').eq('company_id', cid);
   const reports = [];
   if (t.ok) for (const r of codes || []) {
@@ -51,8 +73,8 @@ async function testCompany(admin, cid) {
     reports.push({ key: r.report_key, ok: c.ok, title: c.title || '', error: c.error || '' });
     if (c.ok) await admin.from('report_codes').update({ pos_title: c.title }).eq('company_id', cid).eq('report_key', r.report_key);
   }
-  await admin.from('pos_connections').update({ last_test: { at: new Date().toISOString(), ok: t.ok, error: t.error || '', stores: t.stores || [] } }).eq('company_id', cid);
-  return { ok: t.ok, error: t.error || '', subdomain: t.subdomain || '', stores: t.stores || [], reports };
+  await admin.from('pos_connections').update({ last_test: { at: new Date().toISOString(), ok: t.ok, error: t.error || '', stores: t.stores || [], defs } }).eq('company_id', cid);
+  return { ok: t.ok, error: t.error || '', subdomain: t.subdomain || '', stores: t.stores || [], reports, found: Object.fromEntries(Object.entries(found).map(([k, v]) => [k, v.title + (v.count > 1 ? ' (' + v.count + ' with this name; picked one)' : '')])) };
 }
 
 async function pullCompany(admin, cid, weekStart, opts = {}) {

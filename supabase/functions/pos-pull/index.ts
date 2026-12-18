@@ -165,6 +165,41 @@ async function checkReport(conn, reportId, fetchImpl = fetch) {
   } catch (e) { return { ok: false, error: 'Could not read the POS response (status ' + r.status + ').' }; }
 }
 
+
+/** Every saved report (KPI) in the POS, by title. Read-only. */
+async function listReports(conn, fetchImpl = fetch) {
+  const r = await posRequest(conn, 'query { business { customReports { id title config } } }', {}, fetchImpl);
+  if (r.status !== 200) return { ok: false, error: 'Your POS returned status ' + r.status + ' when listing reports.', reports: [] };
+  try {
+    const p = JSON.parse(r.body);
+    if (p.errors) return { ok: false, error: p.errors[0].message, reports: [] };
+    return { ok: true, reports: ((p.data && p.data.business && p.data.business.customReports) || []).map((x) => ({ id: x.id, title: String(x.title || ''), config: x.config || '' })) };
+  } catch (e) { return { ok: false, error: 'Could not read the list of reports.', reports: [] }; }
+}
+
+/** Which saved report fills which slot, matched by title. CleanPulse-named reports win; duplicates marked "DELETE" are skipped. */
+const MATCH = {
+  punches: [/time punches/i, /labor by task/i],
+  hours: [/hours by labor code/i],
+  pieces: [/pieces by department/i, /dept(artment)? pieces/i],
+  assembled: [/assembled sales/i, /pre.?tax sales/i, /sales by dept/i],
+  incoming: [/incoming sales/i],
+  employees: [/employee list/i, /employee codes/i],
+  pounds: [/pounds/i],
+  personpieces: [/pieces by employee/i]
+};
+function matchReports(list) {
+  const usable = list.filter((r) => r.title && !/^\s*delete\b/i.test(r.title) && !/duplicate/i.test(r.title));
+  const out = {};
+  for (const [key, pats] of Object.entries(MATCH)) {
+    const hits = usable.filter((r) => pats.some((p) => p.test(r.title)) && !(key === 'assembled' && /incoming/i.test(r.title)) && !(key === 'pieces' && /detail|employee/i.test(r.title)));
+    if (!hits.length) continue;
+    hits.sort((a, b) => (/clean ?pulse/i.test(b.title) - /clean ?pulse/i.test(a.title)) || pats.findIndex((p) => p.test(a.title)) - pats.findIndex((p) => p.test(b.title)));
+    out[key] = { id: hits[0].id, title: hits[0].title, count: hits.filter((h) => h.title === hits[0].title).length };
+  }
+  return out;
+}
+
 /** Report IDs the owner pastes on the Connect your POS page, keyed by what each report is for. */
 const REPORT_KEYS = ['hours', 'pieces', 'assembled', 'incoming', 'employees', 'pounds', 'punches', 'personpieces'];
 
@@ -602,6 +637,28 @@ async function connect(admin, cid) {
 async function testCompany(admin, cid) {
   const conn = await connect(admin, cid);
   const t = await testConnection(conn);
+  // Find the owner's saved reports by name, so nobody has to copy report codes by hand. Codes the owner already set are kept.
+  let found = {}, defs = [];
+  if (t.ok) {
+    const L = await listReports(conn);
+    if (L.ok) {
+      found = matchReports(L.reports);
+      // Same name saved more than once: keep the copy that actually returns rows.
+      for (const [k, v] of Object.entries(found)) {
+        if (v.count < 2) continue;
+        let best = null;
+        for (const r of L.reports.filter((x) => x.title === v.title)) {
+          try { const q = await posRequest(conn, 'query ($id: String!) { business { getReport(id: $id, limit: 1) { totalCount } } }', { id: r.id }); const n = (JSON.parse(q.body).data.business.getReport || {}).totalCount || 0; if (!best || n > best.n) best = { id: r.id, n }; } catch (_) { /* skip a copy that errors */ }
+        }
+        if (best) found[k] = { ...v, id: best.id };
+      }
+      const { data: have } = await admin.from('report_codes').select('report_key').eq('company_id', cid);
+      const set = new Set((have || []).map((x) => x.report_key));
+      if (found.punches) delete found.hours; // punches give hours and overtime by task, so the weekly summary isn't needed
+      for (const [k, v] of Object.entries(found)) if (!set.has(k)) await admin.from('report_codes').insert({ company_id: cid, report_key: k, report_id: v.id, pos_title: v.title });
+      defs = L.reports.filter((r) => Object.values(found).some((f) => f.id === r.id)).map((r) => ({ id: r.id, title: r.title, config: r.config }));
+    }
+  }
   const { data: codes } = await admin.from('report_codes').select('report_key,report_id').eq('company_id', cid);
   const reports = [];
   if (t.ok) for (const r of codes || []) {
@@ -609,8 +666,8 @@ async function testCompany(admin, cid) {
     reports.push({ key: r.report_key, ok: c.ok, title: c.title || '', error: c.error || '' });
     if (c.ok) await admin.from('report_codes').update({ pos_title: c.title }).eq('company_id', cid).eq('report_key', r.report_key);
   }
-  await admin.from('pos_connections').update({ last_test: { at: new Date().toISOString(), ok: t.ok, error: t.error || '', stores: t.stores || [] } }).eq('company_id', cid);
-  return { ok: t.ok, error: t.error || '', subdomain: t.subdomain || '', stores: t.stores || [], reports };
+  await admin.from('pos_connections').update({ last_test: { at: new Date().toISOString(), ok: t.ok, error: t.error || '', stores: t.stores || [], defs } }).eq('company_id', cid);
+  return { ok: t.ok, error: t.error || '', subdomain: t.subdomain || '', stores: t.stores || [], reports, found: Object.fromEntries(Object.entries(found).map(([k, v]) => [k, v.title + (v.count > 1 ? ' (' + v.count + ' with this name; picked one)' : '')])) };
 }
 
 async function pullCompany(admin, cid, weekStart, opts = {}) {

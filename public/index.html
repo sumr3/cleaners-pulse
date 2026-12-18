@@ -374,9 +374,8 @@ Never ask me to tell you my passwords, API keys or codes, and never change anyth
 
 <section id="v-pos" class="hide">
  <h2>Connect your POS</h2>
- <div class="card" style="margin-bottom:14px"><h3>How to connect your POS reports</h3>
- <ol style="margin:8px 0 0;padding-left:20px;line-height:1.7"><li>Click <b>Copy prompt</b> on a report below.</li><li>Open your POS and <b>paste it into its AI assistant</b> (or hand it to whoever builds your reports). It builds the report for you.</li><li>Save the report in your POS and copy its <b>API code</b>.</li><li>Paste the API code into the box under that report here.</li></ol>
- <p class="note">Do this once per report. Reports you skip show as <b>Not connected</b>, never $0.</p></div>
+ <div class="card" style="margin-bottom:14px"><h3>How to connect your POS</h3>
+ <ol style="margin:8px 0 0;padding-left:20px;line-height:1.7"><li>Type your POS <b>API address</b> and <b>API key</b> below and click <b>Save POS connection</b>.</li><li>Click <b>Test connection</b>. CleanPulse finds the saved reports in your POS by name and connects them for you.</li><li>Anything it couldn't find shows below as <b>Not connected</b> (never $0). Only then use <b>Copy prompt</b> on that report: paste it into your POS's AI assistant to build it, and paste the new report's API code in the box.</li></ol></div>
  <div class="grid">
   <div class="card"><h3>Your POS account</h3>
    <label for="sdom">POS API address</label><input id="sdom" placeholder="From your POS's API settings">
@@ -592,7 +591,7 @@ $('reps').onchange=e=>{const k=e.target.dataset.code;if(!k)return;S.codes[k]=e.t
 $('stest').onclick=async()=>{if(!S.demo&&sb&&S.company){if(S.role!=='owner'){$('smsg').textContent='Only the owner can test.';return}
   $('smsg').textContent='Checking the connection… no starch needed.';const {data,error}=await sb.functions.invoke('pos-pull',{body:{company_id:S.company.id,action:'test'}});
   if(error||data?.error){let m=data?.error||error.message;try{const j=await error.context.json();m=j.error||m}catch(e){}$('smsg').textContent='Test failed: '+m;return}
-  $('smsg').innerHTML=data.ok?`Connected to ${esc(data.subdomain)} · ${data.stores.length} stores.<br>${data.reports.map(r=>`${esc(r.key)}: ${r.ok?'✓ '+esc(r.title):'<span class="bad">'+esc(r.error)+'</span>'}`).join('<br>')}`:'<span class="bad">'+esc(data.error)+'</span>';return}
+  if(data.ok){try{await loadPos()}catch(e){}try{posPage()}catch(e){}}const fk=Object.entries(data.found||{});$('smsg').innerHTML=data.ok?`Connected to ${esc(data.subdomain)} · ${data.stores.length} stores.${fk.length?'<br><b>Found in your POS:</b> '+fk.map(([k,t])=>esc(t)).join(', '):''}<br>${data.reports.map(r=>`${esc(r.key)}: ${r.ok?'✓ '+esc(r.title):'<span class="bad">'+esc(r.error)+'</span>'}`).join('<br>')}`:'<span class="bad">'+esc(data.error)+'</span>';return}
 const miss=R.filter(r=>r.req&&!S.codes[r.k]).map(r=>r.n.replace('CLEAN PULSE - ',''));$('smsg').textContent=!$('key').value?'Add your API key first.':miss.length?'Connected. Still not connected: '+miss.join(', '):'All required reports connected (simulated). First pull would start now.'};
 
 S.team=[{e:'owner (you)',r:'Owner',d:'all',pay:true},{e:'plant.manager@samplecleaners.example',r:'Manager',d:['Laundry','Dry clean press'],pay:true},{e:'store.lead@samplecleaners.example',r:'Viewer (read only)',d:['Counter (CSR)'],pay:false}];
