@@ -156,34 +156,95 @@ async function pullCompany(admin, cid, weekStart, opts = {}) {
 }
 
 // Weekly summary email: department labor % and pieces per hour only. No pay, no names. Needs RESEND_API_KEY and EMAIL_FROM secrets.
-async function weeklyEmail(admin, cid, wk) {
-  const key = Deno.env.get('RESEND_API_KEY'), from = Deno.env.get('EMAIL_FROM');
-  const { data: co } = await admin.from('companies').select('name,settings').eq('id', cid).single();
-  const to = (((co || {}).settings || {}).weeklyEmail || {}).to || [];
-  if (!to.length) return 'no recipients';
-  if (!key || !from) return 'email not set up';
-  const st = co.settings || {}, depts = st.depts || [];
-  const q = async (t) => (await admin.from(t).select('*').eq('company_id', cid).eq('week_start', wk.start)).data || [];
-  const [grid, sales, counts, ppl] = await Promise.all([q('weekly_grid'), q('weekly_sales'), q('weekly_counts'), admin.from('people').select('name,rate,pay_type,weekly_salary,home_dept,active').eq('company_id', cid).then((r) => r.data || [])]);
-  const P = Object.fromEntries(ppl.map((p) => [p.name.toLowerCase(), p])), out = new Set((st.sentOut || []).map((x) => x.toLowerCase()));
+// Department lines for emails: same rules as the app (sales base, left-out departments and stores, sent-out sales).
+function emailRows(st, grid, sales, counts, ppl, salaryShare) {
+  const depts = (st.depts || []).filter((d) => !d.x), out = new Set((st.sentOut || []).map((x) => x.toLowerCase())), xs = new Set((st.excludeStores || []).map((x) => x.toLowerCase()));
+  const P = Object.fromEntries(ppl.map((p) => [p.name.toLowerCase(), p]));
   const mapD = (n) => { const x = String(n || '').trim().toLowerCase(); const d = depts.find((d) => (d.sd ? String(d.sd).split(',') : [d.n]).some((y) => y.trim().toLowerCase() === x)); return d ? d.n : null; };
-  const isR = (n) => /route/i.test(n || '');
+  const isR = (n) => n === (st.routeLabel || 'Routes') || /route/i.test(n || '');
+  const ok = (x) => !xs.has(String(x.store || '').trim().toLowerCase());
+  const S = (f) => sales.filter((x) => ok(x) && f(x)).reduce((a, x) => a + +x.sales, 0);
+  const salesOf = (d) => {
+    const b = String(d.b || 'Assembled').toLowerCase();
+    if (b.startsWith('no sales')) return 0;
+    if (b === 'incoming: stores') return S((x) => x.kind === 'incoming' && !isR(x.store));
+    if (b === 'incoming: routes') return S((x) => x.kind === 'incoming' && isR(x.store));
+    if (b === 'incoming: all') return S((x) => x.kind === 'incoming');
+    if (b === 'incoming') return S((x) => x.kind === 'incoming' && (isR(d.n) ? isR(x.store) : !isR(x.store)));
+    return S((x) => x.kind === 'assembled' && !out.has(String(x.dept).toLowerCase()) && (b === 'all sales' || b === 'produced sales' || mapD(x.dept) === d.n));
+  };
+  let TW = 0;
   const rows = depts.map((d) => {
     let h = 0, w = 0;
-    grid.filter((g) => g.dept === d.n).forEach((g) => { h += +g.reg_hours + +g.ot_hours; const p = P[g.person.toLowerCase()]; if (p && p.pay_type !== 'Salary') w += g.reg_hours * p.rate + g.ot_hours * p.rate * 1.5; });
-    ppl.filter((p) => p.active && p.pay_type === 'Salary' && p.home_dept === d.n).forEach((p) => { w += +p.weekly_salary || 0; });
-    const b = String(d.b || 'Assembled').toLowerCase();
-    const sv = sales.filter((x) => (b === 'incoming' ? x.kind === 'incoming' && (isR(d.n) ? isR(x.store) : !isR(x.store)) : x.kind === 'assembled' && !out.has(String(x.dept).toLowerCase()) && (b === 'all sales' || mapD(x.dept) === d.n))).reduce((a, x) => a + +x.sales, 0);
+    grid.filter((g) => g.dept === d.n).forEach((g) => { h += +g.reg_hours + +g.ot_hours; const p = P[String(g.person).toLowerCase()]; if (p && p.pay_type !== 'Salary') w += g.reg_hours * p.rate + g.ot_hours * p.rate * 1.5; });
+    ppl.filter((p) => p.active && p.pay_type === 'Salary' && p.home_dept === d.n).forEach((p) => { w += (+p.weekly_salary || 0) * salaryShare; });
+    TW += w;
+    const sv = salesOf(d);
     const u = counts.filter((c) => c.kind === (d.m === 'Pounds' ? 'pounds' : 'pieces') && mapD(c.dept) === d.n).reduce((a, c) => a + +c.value, 0);
-    return { n: d.n, pct: sv ? w / sv * 100 : null, g: d.g, ph: d.m !== '—' && u && h ? u / h : null, pg: d.pg, lb: d.m === 'Pounds' };
+    return { n: d.n, h, pct: sv ? w / sv * 100 : null, g: d.g, ph: d.m && d.m !== '—' && u && h ? u / h : null, pg: d.pg, lb: d.m === 'Pounds' };
   });
+  const inc = S((x) => x.kind === 'incoming');
+  return { rows, total: inc ? TW / inc * 100 : null };
+}
+function emailTable(R) {
   const cell = 'padding:6px 10px;border-bottom:1px solid #E6D9DF;text-align:left';
-  const html = `<div style="font-family:Arial,sans-serif;color:#263B33"><h2 style="margin:0 0 4px">${co.name}: week of ${wk.start}</h2><p style="color:#56695F;margin:0 0 12px">Official numbers, after time cards were approved.</p>` +
-    `<table style="border-collapse:collapse"><tr><th style="${cell}">Department</th><th style="${cell}">Labor %</th><th style="${cell}">Goal</th><th style="${cell}">Per labor hr</th><th style="${cell}">Goal</th></tr>` +
-    rows.map((r) => `<tr><td style="${cell}">${r.n}</td><td style="${cell};color:${r.pct != null && r.g && r.pct > r.g ? '#A33' : '#263B33'}">${r.pct == null ? '' : r.pct.toFixed(1) + '%'}</td><td style="${cell}">${r.g ? r.g + '%' : ''}</td><td style="${cell}">${r.ph == null ? '' : r.ph.toFixed(1) + (r.lb ? ' lbs' : ' pcs')}</td><td style="${cell}">${r.pg && r.ph != null ? r.pg : ''}</td></tr>`).join('') +
-    `</table><p style="color:#56695F;font-size:13px;margin-top:14px">Open CleanPulse and click any number to see the math.</p></div>`;
-  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to, subject: `${co.name}: week of ${wk.start} is official`, html }) });
+  return `<table style="border-collapse:collapse"><tr><th style="${cell}">Department</th><th style="${cell}">Paid hours</th><th style="${cell}">Labor %</th><th style="${cell}">Goal</th><th style="${cell}">Per labor hr</th><th style="${cell}">Goal</th></tr>` +
+    R.rows.map((r) => `<tr><td style="${cell}">${r.n}</td><td style="${cell}">${r.h ? r.h.toFixed(1) : ''}</td><td style="${cell};color:${r.pct != null && r.g && r.pct > r.g ? '#A33' : '#263B33'}">${r.pct == null ? '' : r.pct.toFixed(1) + '%'}</td><td style="${cell}">${r.g ? r.g + '%' : ''}</td><td style="${cell}">${r.ph == null ? '' : r.ph.toFixed(1) + (r.lb ? ' lbs' : ' pcs')}</td><td style="${cell}">${r.pg && r.ph != null ? r.pg : ''}</td></tr>`).join('') +
+    (R.total != null ? `<tr><td style="${cell}"><b>Total payroll vs. incoming sales</b></td><td style="${cell}"></td><td style="${cell}"><b>${R.total.toFixed(1)}%</b></td><td style="${cell}" colspan="3"></td></tr>` : '') + '</table>';
+}
+async function sendMail(to, subject, html) {
+  const key = Deno.env.get('RESEND_API_KEY'), from = Deno.env.get('EMAIL_FROM');
+  if (!to || !to.length) return 'no recipients';
+  if (!key || !from) return 'email not set up';
+  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to, subject, html }) });
   return r.ok ? 'sent' : 'email failed: ' + r.status;
+}
+const wrap = (title, sub, body) => `<div style="font-family:Arial,sans-serif;color:#263B33"><h2 style="margin:0 0 4px">${title}</h2><p style="color:#56695F;margin:0 0 12px">${sub}</p>${body}<p style="color:#56695F;font-size:13px;margin-top:14px">Labor % = gross wages ÷ sales. Open CleanPulse and click any number to see the math.</p></div>`;
+async function weeklyEmail(admin, cid, wk) {
+  const { data: co } = await admin.from('companies').select('name,settings').eq('id', cid).single();
+  const st = (co || {}).settings || {}, to = (st.weeklyEmail || {}).to || [];
+  if (!to.length) return 'no recipients';
+  const q = async (t) => (await admin.from(t).select('*').eq('company_id', cid).eq('week_start', wk.start)).data || [];
+  const [grid, sales, counts, ppl] = await Promise.all([q('weekly_grid'), q('weekly_sales'), q('weekly_counts'), admin.from('people').select('name,rate,pay_type,weekly_salary,home_dept,active').eq('company_id', cid).then((r) => r.data || [])]);
+  const R = emailRows(st, grid, sales, counts, ppl, 1);
+  return sendMail(to, `${co.name}: week of ${wk.start} is official`, wrap(`${co.name}: week of ${wk.start}`, 'Official numbers, after time cards were approved.', emailTable(R)));
+}
+// Daily snapshot (Pulse Check): yesterday and the week so far, from this morning's pull. Unofficial until time cards are approved.
+async function dailyEmail(admin, cid, wk) {
+  const { data: co } = await admin.from('companies').select('name,settings').eq('id', cid).single();
+  const st = (co || {}).settings || {}, to = (st.dailyEmail || {}).to || [];
+  if (!to.length) return 'no recipients';
+  const ppl = (await admin.from('people').select('name,rate,pay_type,weekly_salary,home_dept,active').eq('company_id', cid)).data || [];
+  const snap = async (day) => {
+    const d = (await admin.from('pulse_snap').select('*').eq('company_id', cid).eq('day', day)).data || [];
+    return { grid: d.filter((r) => r.src === 'grid').map((r) => ({ person: r.person, dept: r.dept, reg_hours: +r.v1, ot_hours: +r.v2 })), sales: d.filter((r) => r.src === 'sales').map((r) => ({ kind: r.kind, dept: r.dept, store: r.store, sales: +r.v1 })), counts: d.filter((r) => r.src === 'counts').map((r) => ({ kind: r.kind, dept: r.dept, value: +r.v1 })) };
+  };
+  const wd = +(st.workdays || 6), days = wk.dayIndex + 1, now = await snap(wk.end);
+  const W = emailRows(st, now.grid, now.sales, now.counts, ppl, Math.min(1, days / wd));
+  // Yesterday = this morning's week-so-far minus the morning before (first day of the week: the week so far is yesterday).
+  let Y = W;
+  if (wk.dayIndex > 0) {
+    const prev = await snap(addDays(wk.end, -1));
+    if (prev.grid.length || prev.sales.length) {
+      const key = (r) => r.person + '|' + r.dept, pg = {}; prev.grid.forEach((r) => { pg[key(r)] = r; });
+      const dg = now.grid.map((r) => { const p = pg[key(r)] || { reg_hours: 0, ot_hours: 0 }; return { ...r, reg_hours: r.reg_hours - p.reg_hours, ot_hours: r.ot_hours - p.ot_hours }; });
+      const sk = (r) => r.kind + '|' + r.dept + '|' + r.store, ps = {}; prev.sales.forEach((r) => { ps[sk(r)] = (ps[sk(r)] || 0) + r.sales; });
+      const ds = now.sales.map((r) => ({ ...r, sales: r.sales - (ps[sk(r)] || 0) }));
+      const ck = (r) => r.kind + '|' + r.dept, pc = {}; prev.counts.forEach((r) => { pc[ck(r)] = (pc[ck(r)] || 0) + r.value; });
+      const dc = now.counts.map((r) => ({ ...r, value: r.value - (pc[ck(r)] || 0) }));
+      Y = emailRows(st, dg, ds, dc, ppl, 1 / wd);
+    } else Y = null;
+  }
+  const body = (Y ? `<h3 style="margin:14px 0 6px">Yesterday, ${wk.end}</h3>` + emailTable(Y) : '') + `<h3 style="margin:14px 0 6px">Week so far, ${wk.start} to ${wk.end}</h3>` + emailTable(W);
+  return sendMail(to, `${co.name}: Pulse Check for ${wk.end}`, wrap(`${co.name}: Pulse Check`, 'Unofficial until time cards are approved.', body));
+}
+// Tell the owner when a scheduled pull fails, so nobody finds out from a blank dashboard.
+async function alertOwner(admin, cid, what, detail) {
+  try {
+    const { data: co } = await admin.from('companies').select('name,settings').eq('id', cid).single();
+    const st = (co || {}).settings || {}, to = (st.alertEmail || {}).to || (st.weeklyEmail || {}).to || [];
+    return await sendMail(to.slice(0, 3), `${co.name}: ${what} did not finish`, wrap(`${what} did not finish`, 'CleanPulse will try again at the next scheduled time. You can also press Pull now on Connect your POS.', `<p>${String(detail).replace(/</g, '&lt;')}</p>`));
+  } catch (_) { return 'alert failed'; }
 }
 
 
@@ -274,13 +335,16 @@ async function nightly(admin) {
     const dow = new Date(now.ymd + 'T12:00:00Z').getUTCDay();
     const jobs = [];
     if (c.pull_schedule === 'daily' && now.hour === 0) jobs.push({ pulse: true, nightly: true });
+    if (c.pull_schedule === 'daily' && now.hour === 6) jobs.push({ pulse: true, nightly: true, recheck: true }); // late clock-outs and edits get picked up
     if (now.hour === 0) { const { data: wc } = await admin.from('wesvic_connections').select('enabled').eq('company_id', c.id).maybeSingle(); if (wc && wc.enabled) await wesvicQueue(admin, c.id).catch(() => {}); }
     if (c.pull_schedule !== 'manual' && dow === +ap.day && now.hour === +ap.hour) jobs.push({ official: true, nightly: true });
     for (const o of jobs) {
       try {
-        const r = await pullCompany(admin, c.id, null, o); ran++; if (r.errors.length) failed++;
+        const r = await pullCompany(admin, c.id, null, o); ran++;
+        if (r.errors.length) { failed++; await alertOwner(admin, c.id, o.official ? 'The official weekly pull' : 'The nightly Pulse Check pull', r.errors.join(' ')); }
+        if (o.recheck && r.done.length) { const m = await dailyEmail(admin, c.id, r.week).catch((e) => 'email failed: ' + e.message); await admin.from('pull_log').insert({ company_id: c.id, week_start: r.week.start, kind: 'email', status: m === 'sent' ? 'ok' : 'skipped', detail: 'daily: ' + m }); }
         if (o.official && r.done.length) { const m = await weeklyEmail(admin, c.id, r.week).catch((e) => 'email failed: ' + e.message); await admin.from('pull_log').insert({ company_id: c.id, week_start: r.week.start, kind: 'email', status: m === 'sent' ? 'ok' : 'skipped', detail: m }); }
-      } catch (err) { failed++; await admin.from('pull_log').insert({ company_id: c.id, week_start: null, kind: 'nightly', status: 'error', detail: String((err && err.message) || err) }); }
+      } catch (err) { failed++; const msg = String((err && err.message) || err); await admin.from('pull_log').insert({ company_id: c.id, week_start: null, kind: 'nightly', status: 'error', detail: msg }); await alertOwner(admin, c.id, 'A scheduled pull', msg); }
     }
   }
   return { ran, failed };
