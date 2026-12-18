@@ -306,7 +306,7 @@ Never ask me to tell you my passwords, API keys or codes, and never change anyth
    <label for="key">POS API key</label><input id="key" type="password" autocomplete="off" placeholder="Paste your key">
    <div class="row"><button class="p" type="button" id="ssave">Save POS connection</button><span class="note" id="skmsg"></span></div><p class="note">The key is stored encrypted. After saving, nobody can view it, including you. Only the scheduled pull can use it.</p></div>
   <div class="card"><h3>When to pull from your POS</h3>
-   <label for="sched">Automatic pulls</label><select id="sched"><option value="weekly">Weekly, after payroll closes</option><option value="daily">Daily (overnight)</option><option value="monthly">Monthly (1st of the month)</option><option value="manual">Off: I'll use Pull now</option></select>
+   <label for="sched">Automatic pulls</label><select id="sched"><option value="manual">Off: I'll use Pull now</option><option value="daily">Every night at midnight (keeps Pulse Check fresh)</option><option value="weekly">Once a week, the night after the week ends</option></select>
    <div class="row"><button class="p" type="button" id="pullnow">Pull now</button><span id="pmsg" class="note">Last pulled: never</span></div>
    <div id="wheel" class="wheel hide" aria-hidden="true"><div class="wptr"></div><svg id="wsvg" viewBox="-110 -110 220 220" width="220" height="220"></svg><div class="whub">PULL</div></div>
    <p class="note">Pull now grabs the latest complete week for every connected report. Fewer pulls = fewer API calls to your POS.</p></div>
@@ -335,6 +335,16 @@ Never ask me to tell you my passwords, API keys or codes, and never change anyth
  <div class="card" style="margin-top:14px"><h3>Stores</h3><p class="note" style="margin:0 0 6px">Counter labor is compared to that store's incoming sales. Route labor is compared to incoming route sales. Click any number for the math.</p><div class="scroll"><table><thead><tr><th>Store</th><th>Incoming sales</th><th>Share of sales</th><th>Counter hours</th><th>Counter labor $</th><th>Labor %</th><th title="Starts from the Golden Rules. Change it in Setup.">Goal</th></tr></thead><tbody id="stb"></tbody></table></div></div>
  <div class="card" style="margin-top:14px"><h3>Labor % by department vs goal</h3><div id="bars"></div></div>
  <div class="card" style="margin-top:14px"><h3>Department detail</h3><div class="scroll"><table><thead><tr><th>Department</th><th>Hours</th><th>Labor $</th><th>Sales</th><th>Labor %</th><th>Pieces / hr</th></tr></thead><tbody id="dt"></tbody></table></div></div>
+</section>
+
+<section id="v-pulse" class="hide">
+ <div class="row" style="margin-top:0;justify-content:space-between;align-items:flex-end"><h2>Pulse Check</h2><div id="pcown" class="row" style="margin:0;gap:10px;align-items:center"><button type="button" class="p" id="pcnow">Check the pulse now</button><label style="display:inline-flex;align-items:center;gap:6px;font-size:14px;margin:0"><input type="checkbox" id="pcauto" style="width:18px;min-height:18px"> Check it every night at midnight</label></div></div>
+ <p class="note" id="pcnote">This week so far, and where it's headed if the rest of the week runs the same.</p><p class="note" id="pcmsg" aria-live="polite"></p>
+ <div id="pcWhy" class="card hide why" aria-live="polite"></div>
+ <div class="grid" id="pckpis"></div>
+ <div class="card" style="margin-top:14px"><h3>Departments so far</h3><div class="scroll"><table><thead><tr><th>Department</th><th>Hours so far</th><th>On pace for</th><th>Labor % so far</th><th title="Starts from the Golden Rules. Change it in Setup.">Goal</th></tr></thead><tbody id="pcdt"></tbody></table></div></div>
+ <div class="card" style="margin-top:14px"><h3>Overtime watch</h3><p class="note" style="margin:0 0 6px">People on pace to go over <span id="pcot">40</span> hours by the end of the week.</p><div class="scroll"><table><thead><tr><th>Person</th><th>Hours so far</th><th>On pace for</th><th>Overtime on pace</th></tr></thead><tbody id="pcotb"></tbody></table></div></div>
+ <div class="card" style="margin-top:14px"><h3>How the pace is figured</h3><p class="note" style="margin:0">On pace = so far × days open this week ÷ days open so far. Labor % uses this week's sales so far, so it doesn't need a guess. Days open per week: <select id="pcdays" style="width:auto;min-height:32px;display:inline-block"><option>5</option><option>6</option><option>7</option></select>. Numbers come from the same POS reports as the Dashboard, pulled through yesterday.</p></div>
 </section>
 
 <section id="v-payroll" class="hide">
@@ -493,7 +503,7 @@ $('pullnow').onclick=async()=>{if(!S.demo&&sb&&S.company){if(S.role!=='owner'){$
   await wheelLand(data.errors.length?'Wrinkle!':'Fresh press!');pullCooldown(300);
   const t=new Date();$('pmsg').innerHTML=`Fresh off the press: week of ${esc(data.week.start)} · ${t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}<br>${data.done.map(esc).join('<br>')}${data.errors.length?'<br><span class="bad">'+data.errors.map(esc).join('<br>')+'</span>':''}${data.newPeople.length?`<br><b>New people:</b> ${data.newPeople.map(esc).join(', ')} (add their rates on People and pay)`:''}${data.unmapped.length?`<br><b>Labor codes with no department:</b> ${data.unmapped.map(esc).join(', ')} (add them in Setup)`:''}`;return}
 $('pullnow').disabled=true;$('pmsg').textContent='Spinning up your numbers…';wheelStart();await new Promise(r=>setTimeout(r,1500));await wheelLand('Fresh press!');pullCooldown(30);const t=new Date();$('pmsg').textContent=`Fresh off the press! (Demo: sample numbers, nothing pulled) · ${t.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`};
-$('sched').onchange=()=>{const v=$('sched').value;$('pmsg').textContent=v==='manual'?'Automatic pulls off. Use Pull now.':'Schedule saved: '+$('sched').selectedOptions[0].text};
+$('sched').onchange=()=>saveSched($('sched').value,'pmsg');
 
 let PDEPTS=['Laundry','Dry Press','Counter','Routes'];
 let PGOAL={Laundry:.10,'Dry Press':.06,Counter:.14,Routes:.09};
@@ -577,6 +587,7 @@ function explain(box,rows,f,kind,d,i){
 ['pw','iw'].forEach(k=>{$('v-'+(k==='pw'?'payroll':'ifthen')).addEventListener('click',e=>{if(e.target.closest('[data-close]')){$(k+'Why').classList.add('hide');return}const c=e.target.closest('.clk');if(!c)return;
  const rows=k==='pw'?weekRows(WEEKS.find(x=>x[0]===$('pw').value)[2]):IF, f=(k==='pw'?WEEKS.find(x=>x[0]===$('pw').value):IFW)[2];explain(k+'Why',rows,f,c.dataset.w,c.dataset.d,+c.dataset.i)})});
 const ICON={
+ pulse:'<path d="M2 12h4l3-8 5 16 3-8h5"/>',
  setup:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
  pos:'<path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0z"/><path d="M12 18v4"/>',
  upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/>',
@@ -612,10 +623,10 @@ $('repf').onsubmit=async e=>{e.preventDefault();const m=$('rm').value.trim();if(
  const pg=(views.find(x=>x[0]===lastView)||[0,''])[1];const wk=$('dw')?.selectedOptions[0]?.text||'';
  $('rmsg').textContent='Sending…';const {error}=await sb.from('feedback').insert({company_id:S.company?.id||null,kind:$('rk').value,page:pg,pay_week:wk,message:m});
  if(error){$('rmsg').textContent='Could not send: '+error.message;return}$('rm').value='';$('rmsg').textContent='Sent. Thanks! We\'ll work out the wrinkles.'};
-const views=[['signin','Sign in'],['newco','New company'],['mfa','Two-step sign-in'],['dash','Dashboard'],['payroll','Weekly Payroll'],['ifthen','If/Then'],['people','People and pay'],['upload','Upload data'],['pos','Connect your POS'],['team','Team'],['bill','Subscription'],['help','Help'],['setup','Setup'],['report','Report a problem']];
+const views=[['signin','Sign in'],['newco','New company'],['mfa','Two-step sign-in'],['dash','Dashboard'],['pulse','Pulse Check'],['payroll','Weekly Payroll'],['ifthen','If/Then'],['people','People and pay'],['upload','Upload data'],['pos','Connect your POS'],['team','Team'],['bill','Subscription'],['help','Help'],['setup','Setup'],['report','Report a problem']];
 
 function go(v){if(!S.user&&v!=='signin')v='signin';if(S.mfaPending&&S.user&&v!=='signin')v='mfa';if(S.user&&!S.demo&&!S.company&&v!=='signin')v='newco';S.view=v;views.forEach(([k])=>$('v-'+k).classList.toggle('hide',k!==v));
- document.body.classList.toggle('out',!S.user||v==='newco'||v==='mfa');$('nav').innerHTML=views.filter(([k])=>k!=='signin'&&k!=='newco'&&k!=='report'&&k!=='mfa').map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${ico(k)}<span>${l}</span></button>`).join('');if(v==='dash')dash();if(v==='setup'){setup();mfaRefresh()}if(v==='pos')posPage();if(v==='team')team();if(v==='payroll')payroll();if(v==='ifthen'&&!IF)ifLoad();if(v==='people')pLoad()}
+ document.body.classList.toggle('out',!S.user||v==='newco'||v==='mfa');$('nav').innerHTML=views.filter(([k])=>k!=='signin'&&k!=='newco'&&k!=='report'&&k!=='mfa').map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${ico(k)}<span>${l}</span></button>`).join('');if(v==='dash')dash();if(v==='pulse')pulse();if(v==='setup'){setup();mfaRefresh()}if(v==='pos')posPage();if(v==='team')team();if(v==='payroll')payroll();if(v==='ifthen'&&!IF)ifLoad();if(v==='people')pLoad()}
 $('menu').onclick=()=>{const o=$('nav').classList.toggle('open');$('menu').setAttribute('aria-expanded',o)};
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b){go(b.dataset.v);$('nav').classList.remove('open');$('menu').setAttribute('aria-expanded','false')}};
 const SB_URL='https://pdghkataxjrrufqoofcz.supabase.co',SB_KEY='sb_publishable_7wy6HRKe-beIFaG53KT04g_wAOVHHHE';
@@ -623,7 +634,7 @@ let sb=null;try{sb=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){}
 S.demo=false;S.company=null;S.role=null;
 const TZ={'America/Chicago':'Central','America/New_York':'Eastern','America/Denver':'Mountain','America/Los_Angeles':'Pacific'};
 const WK={Monday:1,Sunday:0,Saturday:6};
-function fillSetup(){const c=S.company;if(!c)return;$('co').value=c.name;$('tz').value=TZ[c.time_zone]||'Central';$('wk').value=Object.keys(WK).find(k=>WK[k]===c.week_starts_on)||'Monday';
+function fillSetup(){const c=S.company;if(!c)return;$('sched').value=['daily','weekly'].includes(c.pull_schedule)?c.pull_schedule:'manual';$('co').value=c.name;$('tz').value=TZ[c.time_zone]||'Central';$('wk').value=Object.keys(WK).find(k=>WK[k]===c.week_starts_on)||'Monday';
  const st=c.settings||{};if(st.systems){$('posdata').value=st.systems.pos||'csv';$('pay').value=st.systems.pay||'csv';$('wv').value=st.systems.wv||'none'}
  if(st.goals){$('gp').value=st.goals.prod??18;$('gc').value=st.goals.csr??14;$('gh').value=st.goals.pplh??25}}
 async function afterAuth(session){
@@ -631,7 +642,7 @@ async function afterAuth(session){
  S.demo=false;S.user=session.user.email;$('who').textContent=S.user;
  try{const {data:al}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();S.mfaPending=!!(al&&al.nextLevel==='aal2'&&al.currentLevel!=='aal2');S.mfaOn=!!(al&&al.nextLevel==='aal2')}catch(e){S.mfaPending=false}
  if(S.mfaPending){go('mfa');setTimeout(()=>$('mfacode').focus(),50);return}
- const {data,error}=await sb.from('memberships').select('role,departments,can_see_pay,companies(id,name,time_zone,week_starts_on,settings,pull_schedule)').limit(1);
+ const {data,error}=await sb.from('memberships').select('role,departments,can_see_pay,companies(id,name,time_zone,week_starts_on,settings,pull_schedule,pulse_through)').limit(1);
  if(error){$('simsg').textContent='Signed in, but your company could not load: '+error.message;return}
  if(!data.length){S.company=null;go('newco');return}
  S.role=data[0].role;S.canPay=!!data[0].can_see_pay;S.myDepts=data[0].departments||[];S.company=data[0].companies;$('whoco').textContent=S.company.name+' · '+S.role[0].toUpperCase()+S.role.slice(1);fillSetup();loadPos();try{await realInit()}catch(e){console.error(e)}go('dash');sb.auth.mfa.listFactors().then(({data})=>{S.mfaOn=(data?.totp||[]).some(f=>f.status==='verified');mfaNudge()})}
@@ -763,7 +774,8 @@ function realUI(){const on=realOn();$('va').parentElement.classList.toggle('hide
  ['pw','iw','dw'].forEach(fillWeeks)}
 async function realInit(){const c=S.company.id,st=S.company.settings||{},dd=(st.depts&&st.depts.length?st.depts:CP_DEFAULTS.depts);
  const {data:wk}=await sb.from('weekly_grid').select('week_start').eq('company_id',c).order('week_start',{ascending:false}).limit(5000);
- const weeks=[...new Set((wk||[]).map(r=>r.week_start))].slice(0,26);
+ const pt=S.company.pulse_through,wso=S.company.week_starts_on??1,openWk=pt?(()=>{const i=(new Date(pt+'T12:00:00Z').getUTCDay()-wso+7)%7;return i<6?addDay(pt,-i):null})():null;
+ const weeks=[...new Set((wk||[]).map(r=>r.week_start))].filter(w=>w!==openWk).slice(0,26);
  const {data:ppl}=await sb.from('people').select('*').eq('company_id',c);
  let last=null;if(S.role==='owner'){const l=await sb.from('pull_log').select('run_at').eq('company_id',c).order('run_at',{ascending:false}).limit(1);last=l.data?.[0]?.run_at||null}
  REAL={c,st,dd,ppl:ppl||[],byWeek:{},last};
@@ -823,6 +835,68 @@ function drawStoresReal(W,rows,canPay){const st=REAL.st,names=Object.keys(W.stor
 
 $('cpcopy').onclick=()=>navigator.clipboard.writeText($('cpsetup').textContent).then(()=>$('cpmsg').textContent='Copied. Paste it into Claude.',()=>$('cpmsg').textContent='Select the text above and copy it.');
 const routeGoal=()=>{const k=Object.keys(PGOAL).find(k=>/route/i.test(k));return k?PGOAL[k]:null};
+/* ===== Pulse Check: the week so far and where it's headed ===== */
+const PC_DEMO={through:'Wed, Dec 16',soFar:3,week:6,pay:true,inc:60650,depts:[{n:'Laundry',h:206,w:3399,s:26200,g:10,p:4935},{n:'Dry clean press',h:194,w:3201,s:34050,g:6,p:4060},{n:'Counter (CSR)',h:148,w:2442,s:60650,g:14,p:null},{n:'Routes',h:87,w:1436,s:60650,g:9,p:null}],
+ ot:[{n:'Ana R',h:26},{n:'Dev P',h:24},{n:'Temp K',h:22.5}],prod:['Laundry','Dry clean press'],pplhGoal:25,ot0:40};
+const addDay=(ymd,n)=>{const d=new Date(ymd+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const dayName=ymd=>new Date(ymd+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'});
+function pcWorkdays(){return +((realOn()?REAL.st:S.pcDemo||{}).workdays||6)}
+async function pulse(){const own=S.demo||S.role==='owner';$('pcown').classList.toggle('hide',!own);$('pcmsg').textContent='';$('pcWhy').classList.add('hide');
+ $('pcauto').checked=!S.demo&&['daily'].includes(S.company?.pull_schedule);$('pcdays').value=String(pcWorkdays());
+ if(!realOn()){const P={...PC_DEMO,week:pcWorkdays()};P.soFar=Math.min(3,P.week);return pcDraw(P,'Sample numbers.')}
+ const c=S.company,through=c.pulse_through;if(!through){pcEmpty();return}
+ const wso=c.week_starts_on??1,idx=(new Date(through+'T12:00:00Z').getUTCDay()-wso+7)%7,ws=addDay(through,-idx);
+ delete REAL.byWeek[ws];$('pcmsg').textContent='Taking the pulse…';
+ try{await realWeek(ws)}catch(e){$('pcmsg').textContent='Could not load this week: '+e.message;return}
+ useWeek(ws);const W=REAL.byWeek[ws],st=REAL.st,week=pcWorkdays(),soFar=Math.min(idx+1,week),canPay=S.role==='owner'||S.canPay;
+ const t={};PDEPTS.forEach(d=>t[d]={h:0,w:0});
+ BASE.forEach(p=>{PDEPTS.forEach(d=>{const[r,o]=p.h[d]||[0,0];t[d].h+=r+o;if(p.t!=='Salary')t[d].w+=r*p.r+o*p.r*1.5});if(p.t==='Salary'){const hm=homeOf(p);(t[hm]=t[hm]||{h:0,w:0}).w+=(+p.r||0)*soFar/week}});
+ const prod=st.productionDepts||REAL.dd.filter(d=>/pieces/i.test(d.m||'')).map(d=>d.n);
+ const P={through:dayName(through),soFar,week,pay:canPay,inc:W.totalIncoming,prod,pplhGoal:(st.goals||{}).pplh||25,ot0:st.otThreshold||40,
+  depts:PDEPTS.filter(d=>t[d].h||t[d].w).map(d=>({n:d,h:Math.round(t[d].h*100)/100,w:t[d].w,s:W.SAL[d]||0,g:Math.round((PGOAL[d]||0)*100),p:W.pieces[d]||null})),
+  ot:BASE.map(p=>({n:p.n,h:PDEPTS.reduce((a,d)=>a+(p.h[d]?p.h[d][0]+p.h[d][1]:0),0)})).filter(p=>p.h>0)};
+ $('pcmsg').textContent='';pcDraw(P,`Your numbers since ${dayName(ws)}.`)}
+function pcEmpty(){$('pcnote').textContent='No Pulse Check yet this week.';$('pckpis').innerHTML=`<div class="card" style="grid-column:1/-1"><p class="note" style="margin:0">${S.role==='owner'?'Press <b>Check the pulse now</b>, or turn on <b>Check it every night at midnight</b>.':'Ask the owner to turn on nightly pulls.'}</p></div>`;$('pcdt').innerHTML='';$('pcotb').innerHTML=''}
+function pcDraw(P,note){S.pc=P;const f=P.soFar>=P.week?1:P.week/P.soFar,fx=v=>v*f,pace=`× ${P.week} ÷ ${P.soFar}`;
+ $('pcnote').innerHTML=`${esc(note)} <b>${P.soFar} of ${P.week}</b> days open so far, through ${esc(P.through)}.`;
+ const H=P.depts.reduce((a,d)=>a+d.h,0),L=P.depts.reduce((a,d)=>a+d.w,0),pcs=P.depts.filter(d=>P.prod.includes(d.n)&&d.p).reduce((a,d)=>a+d.p,0),ph=P.depts.filter(d=>P.prod.includes(d.n)).reduce((a,d)=>a+d.h,0);
+ const otp=P.ot.map(p=>({...p,pr:fx(p.h)})).filter(p=>p.pr>P.ot0).sort((a,b)=>b.pr-a.pr);
+ const card=(l,v,sub,k)=>`<div class="card"><div class="note">${l}</div><div class="big">${v}${k?`<button type="button" class="src hb" data-pc="${k}" title="Show the math" aria-label="Show the math"><svg viewBox="0 0 20 14" width="20" height="14" aria-hidden="true"><path d="M1 7h4l2-5 3 10 2-5h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`:''}</div><div class="note">${sub}</div></div>`;
+ const pct=P.pay&&P.inc?L/P.inc*100:null,goal=+($('gc')?.value||14);
+ $('pckpis').innerHTML=card('Hours so far',H.toFixed(1),`On pace for <b>${fx(H).toFixed(0)}</b> this week`,'h')+
+  card('Labor $ so far',P.pay?money(L):'Hidden',P.pay?`On pace for <b>${money(fx(L))}</b>`:'Hidden by owner',P.pay?'w':'')+
+  card('Labor % of sales so far',pct==null?'<span class="nc" style="font-size:22px">'+(P.pay?'No sales yet':'Hidden')+'</span>':pct.toFixed(1)+'%',pct==null?'':'All labor ÷ incoming sales this week',pct==null?'':'pct')+
+  card('Plant pieces / labor hr',pcs&&ph?(pcs/ph).toFixed(1):'<span class="nc" style="font-size:22px">Not measured</span>',pcs&&ph?`Goal ${P.pplhGoal}`:'Needs the pieces report',pcs&&ph?'pph':'')+
+  card('Overtime watch',`${otp.length} ${otp.length===1?'person':'people'}`,otp.length?`On pace for <b>${otp.reduce((a,p)=>a+p.pr-P.ot0,0).toFixed(1)}</b> overtime hours`:'Nobody on pace to pass '+P.ot0,otp.length?'ot':'');
+ $('pcdt').innerHTML=P.depts.map((d,i)=>{const pc=P.pay&&d.s?d.w/d.s*100:null;return `<tr><td>${esc(d.n)}</td><td>${d.h.toFixed(1)}</td><td>${fx(d.h).toFixed(0)} hrs</td><td>${pc==null?`<span class="nc">${P.pay?'No sales':'Hidden'}</span>`:`<span class="clk ${!d.g||pc<=d.g?'ok':'bad'}" data-pd="${i}">${pc.toFixed(1)}%</span>`}</td><td>${d.g?d.g+'%':''}</td></tr>`}).join('')||'<tr><td colspan="5" class="note">No hours yet this week.</td></tr>';
+ $('pcot').textContent=P.ot0;$('pcotb').innerHTML=otp.map(p=>`<tr><td>${esc(p.n)}</td><td>${p.h.toFixed(1)}</td><td>${p.pr.toFixed(1)}</td><td class="bad">${(p.pr-P.ot0).toFixed(1)} hrs</td></tr>`).join('')||`<tr><td colspan="4" class="note">Nobody is on pace to pass ${P.ot0} hours. Everyone's pressed and accounted for.</td></tr>`;
+ S.pcMath={h:['Hours so far',[`${H.toFixed(1)} hours clocked so far`,`On pace: ${H.toFixed(1)} ${pace} = ${fx(H).toFixed(1)}`],fx(H).toFixed(1)+' hours'],
+  w:['Labor $ so far',[`Hours so far × each person's pay rate, overtime at 1.5×`,`Salaried pay counted for ${P.soFar} of ${P.week} days`,`On pace: ${money(L)} ${pace} = ${money(fx(L))}`],money(fx(L))],
+  pct:['Labor % of sales so far',[`Labor $ ${money(L)} ÷ incoming sales ${money(P.inc||0)} × 100`,`Counter goal ${goal}% (Setup → Goals)`],pct==null?'':pct.toFixed(1)+'%'],
+  pph:['Plant pieces / labor hr',[`${pcs.toLocaleString()} pieces ÷ ${ph.toFixed(1)} production hours`,`Goal ${P.pplhGoal}`],pcs&&ph?(pcs/ph).toFixed(1):''],
+  ot:['Overtime watch',otp.map(p=>`${p.n}: ${p.h.toFixed(1)} ${pace} = ${p.pr.toFixed(1)} hrs (${(p.pr-P.ot0).toFixed(1)} over ${P.ot0})`),otp.length+' on pace for overtime']}}
+$('v-pulse').addEventListener('click',e=>{if(e.target.closest('[data-close]')){$('pcWhy').classList.add('hide');return}
+ const srcs=['CLEAN PULSE - Time Punches Weekly (through yesterday)','Pay rates on People and pay','CLEAN PULSE - Incoming Sales Weekly'];
+ const b=e.target.closest('[data-pc]');if(b&&S.pcMath[b.dataset.pc]){const [t,l,r]=S.pcMath[b.dataset.pc];return why('pcWhy',t,l,srcs,r)}
+ const d=e.target.closest('[data-pd]');if(d){const x=S.pc.depts[+d.dataset.pd];return why('pcWhy',x.n+' labor % so far',[`Labor $ ${money(x.w)} ÷ sales ${money(x.s)} × 100`,`Goal ${x.g}% (Setup → Goals)`],srcs,(x.w/x.s*100).toFixed(1)+'%')}});
+$('pcdays').onchange=async()=>{const n=+$('pcdays').value;if(!realOn()){S.pcDemo={workdays:n};return pulse()}
+ if(S.role!=='owner'){$('pcmsg').textContent='Only the owner can change this.';$('pcdays').value=String(pcWorkdays());return}
+ const settings={...(S.company.settings||{}),workdays:n};const {error}=await sb.from('companies').update({settings}).eq('id',S.company.id);
+ if(error){$('pcmsg').textContent='Could not save: '+error.message;return}S.company.settings=settings;REAL.st=settings;pulse()};
+async function saveSched(v,msgId){if(S.demo||!sb||!S.company){$(msgId).textContent='Demo: nothing is saved.';return false}
+ if(S.role!=='owner'){$(msgId).textContent='Only the owner can change this.';return false}
+ const {error}=await sb.from('companies').update({pull_schedule:v}).eq('id',S.company.id);if(error){$(msgId).textContent='Could not save: '+error.message;return false}
+ S.company.pull_schedule=v;$('sched').value=v;$(msgId).textContent=v==='manual'?'Automatic pulls are off. Use Pull now.':v==='daily'?'Saved. CleanPulse checks the pulse every night at midnight.':'Saved. CleanPulse pulls the finished week the night after it ends.';return true}
+$('pcauto').onchange=async()=>{const on=$('pcauto').checked;if(!(await saveSched(on?'daily':'manual','pcmsg')))$('pcauto').checked=!on};
+$('pcnow').onclick=async()=>{if(!realOn()){$('pcmsg').textContent='Fresh off the press! (Demo: sample numbers, nothing pulled)';return}
+ $('pcnow').disabled=true;$('pcmsg').textContent='Taking the pulse… this can take a minute.';
+ try{const {data,error}=await sb.functions.invoke('pos-pull',{body:{company_id:S.company.id,action:'pulse'}});
+  if(error){let m=error.message;try{m=(await error.context.json()).error||m}catch(_){}throw new Error(m)}
+  if(data.cooldown||data.error){$('pcmsg').textContent=data.error;return}
+  if(data.done&&data.done.length)S.company.pulse_through=data.week.end;await pulse();
+  $('pcmsg').textContent=(data.errors&&data.errors.length?'Some reports had trouble: '+data.errors.join('; '):'Fresh off the press!')+(data.unmapped&&data.unmapped.length?` Labor codes with no department: ${data.unmapped.join(', ')}.`:'')}
+ catch(e){$('pcmsg').textContent='Wrinkle: '+e.message}finally{$('pcnow').disabled=false}};
+
 /* People and pay rates */
 let PP=null,PDEL=[];
 const deptNames=()=>S.demo?PDEPTS:(S.depts||[]).map(d=>d.n);

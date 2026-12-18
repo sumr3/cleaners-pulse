@@ -548,6 +548,18 @@ const COOLDOWN_MS = 5 * 60 * 1000;
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const reply = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 const addDays = (ymd, n) => { const d = new Date(ymd + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+// The company's local date and hour (24-hour clock).
+function localNow(tz) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' })
+    .formatToParts(new Date()).map((x) => [x.type, x.value]));
+  return { ymd: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) };
+}
+// Pulse Check: the pay week so far, through yesterday (the last full day). dayIndex 6 = yesterday closed the week.
+function weekSoFar(tz, weekStartsOn) {
+  const day = addDays(localNow(tz).ymd, -1);
+  const idx = (new Date(day + 'T12:00:00Z').getUTCDay() - weekStartsOn + 7) % 7;
+  return { start: addDays(day, -idx), end: day, dayIndex: idx };
+}
 function apiUrlOf(raw) {
   let u = String(raw || '').trim();
   if (!u) return '';
@@ -586,10 +598,10 @@ async function testCompany(admin, cid) {
   return { ok: t.ok, error: t.error || '', subdomain: t.subdomain || '', stores: t.stores || [], reports };
 }
 
-async function pullCompany(admin, cid, weekStart) {
-  // Cooldown: one pull every 5 minutes per company, so nobody burns through POS API calls.
+async function pullCompany(admin, cid, weekStart, opts = {}) {
+  // Cooldown: one pull every 5 minutes per company, so nobody burns through POS API calls. The nightly job skips it.
   const { data: last } = await admin.from('pull_log').select('run_at').eq('company_id', cid).order('run_at', { ascending: false }).limit(1).maybeSingle();
-  if (last) {
+  if (last && !opts.nightly) {
     const wait = Math.ceil((Date.parse(last.run_at) + COOLDOWN_MS - Date.now()) / 1000);
     if (wait > 0) return { cooldown: true, wait_seconds: wait, error: `Fresh numbers are still drying. Try again in ${Math.ceil(wait / 60)} min.` };
   }
@@ -599,8 +611,8 @@ async function pullCompany(admin, cid, weekStart) {
   const conn = await connect(admin, cid);
   const { data: codeRows } = await admin.from('report_codes').select('report_key,report_id').eq('company_id', cid);
   const code = Object.fromEntries((codeRows || []).map((r) => [r.report_key, r.report_id]));
-  const wk = weekStart ? { start: weekStart, end: addDays(weekStart, 6) } : lastPayWeek(new Date(), co.week_starts_on ?? 1);
   const tz = co.time_zone || 'America/Chicago';
+  const wk = opts.pulse ? weekSoFar(tz, co.week_starts_on ?? 1) : weekStart ? { start: weekStart, end: addDays(weekStart, 6) } : lastPayWeek(new Date(), co.week_starts_on ?? 1);
   const s = isoInZone(wk.start, '00:00:00', tz), e = isoInZone(wk.end, '23:59:59', tz);
   const { data: ppl } = await admin.from('people').select('name,employee_code,last_first,pay_type,ignore_clock_ins').eq('company_id', cid);
   const L = {
@@ -657,7 +669,24 @@ async function pullCompany(admin, cid, weekStart) {
       result.done.push(`${kind}: ${Object.keys(o).length} departments`); await log(kind, 'ok', `${Object.keys(o).length} departments`);
     } catch (err) { result.errors.push(kind + ': ' + err.message); await log(kind, 'error', err.message); }
   }
+  if (opts.pulse && result.done.length) await admin.from('companies').update({ pulse_through: wk.end }).eq('id', cid);
   return result;
+}
+
+// Hourly job: at local midnight, pull the week so far for companies that turned on nightly pulls,
+// and the finished week for companies on weekly pulls (the night after the week closes).
+async function nightly(admin) {
+  const { data: cos } = await admin.from('companies').select('id,time_zone,week_starts_on,pull_schedule').in('pull_schedule', ['daily', 'weekly']);
+  let ran = 0, failed = 0;
+  for (const c of cos || []) {
+    const tz = c.time_zone || 'America/Chicago';
+    if (localNow(tz).hour !== 0) continue;
+    const w = weekSoFar(tz, c.week_starts_on ?? 1);
+    if (c.pull_schedule === 'weekly' && w.dayIndex !== 6) continue;
+    try { const r = await pullCompany(admin, c.id, null, { pulse: true, nightly: true }); ran++; if (r.errors.length) failed++; }
+    catch (err) { failed++; await admin.from('pull_log').insert({ company_id: c.id, week_start: w.start, kind: 'nightly', status: 'error', detail: String((err && err.message) || err) }); }
+  }
+  return { ran, failed };
 }
 
 Deno.serve(async (req) => {
@@ -666,6 +695,13 @@ Deno.serve(async (req) => {
     let serverKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     try { if (!serverKey) serverKey = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}').default; } catch (_) { /* no new-style keys */ }
     const admin = createClient(Deno.env.get('SUPABASE_URL'), serverKey, { auth: { persistSession: false } });
+    const body = await req.json().catch(() => ({}));
+    // The database's hourly job proves itself with a random token kept in Vault. Nobody types or sees it.
+    if (body.cron_token) {
+      const { data: ok } = await admin.rpc('cron_token_ok', { t: String(body.cron_token) });
+      if (ok !== true) return reply({ error: 'Not allowed.' }, 401);
+      return reply(await nightly(admin));
+    }
     const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
     const { data: u, error: ue } = await admin.auth.getUser(token);
     if (ue || !u || !u.user) return reply({ error: 'Please sign in again.' }, 401);
@@ -674,12 +710,12 @@ Deno.serve(async (req) => {
     try { aal = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal || 'aal1'; } catch (_) { /* unreadable token */ }
     const hasFactor = (u.user.factors || []).some((f) => f.status === 'verified');
     if (hasFactor && aal !== 'aal2') return reply({ error: 'Enter your two-step sign-in code first.' }, 401);
-    const body = await req.json().catch(() => ({}));
     const cid = body.company_id;
     if (!cid) return reply({ error: 'No company given.' }, 400);
     const { data: m } = await admin.from('memberships').select('role').eq('company_id', cid).eq('user_id', u.user.id).maybeSingle();
     if (!m || m.role !== 'owner') return reply({ error: 'Only the owner can connect or pull from the POS.' }, 403);
     if (body.action === 'test') return reply(await testCompany(admin, cid));
+    if (body.action === 'pulse') return reply(await pullCompany(admin, cid, null, { pulse: true }));
     if (body.week_start && !/^\d{4}-\d{2}-\d{2}$/.test(body.week_start)) return reply({ error: 'Bad week.' }, 400);
     return reply(await pullCompany(admin, cid, body.week_start));
   } catch (err) {
