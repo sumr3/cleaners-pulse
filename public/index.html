@@ -192,6 +192,7 @@ table.edit input,table.edit select{min-height:34px;padding:4px 8px;font-size:14p
 .vit{display:inline-flex;align-items:center;gap:6px;border:1px solid #E6D9DF;background:#F9F6F7;border-radius:99px;padding:3px 10px;font-size:13px;color:#263B33;cursor:pointer;min-height:30px}.vit:hover{background:#F0E8EC}.vit b{font-weight:600}.vit .dot{width:8px;height:8px;border-radius:50%;background:#9DAAA0}.vit.ok .dot{background:#4f8a6a}.vit.bad .dot{background:#b04a4a}
 @media (max-width:760px){.tbstat .tst,.vit .lb{display:none}.tbstat{flex-wrap:nowrap;gap:4px}.vit{white-space:nowrap;flex-shrink:0;padding:2px 8px;min-height:28px}}
 .mauve{color:#8A6676;font-weight:500}
+.secl{margin:6px 0 0;padding-left:0;list-style:none;display:grid;gap:12px 28px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.secl li{line-height:1.45}.secl b{color:#8A6676}
 .hide{display:none}
 @media(min-width:900px){.hero{grid-template-columns:1.1fr .9fr}}
 </style>
@@ -234,6 +235,18 @@ table.edit input,table.edit select{min-height:34px;padding:4px 8px;font-size:14p
   <div class="fcard"><i class="fic fic2"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></i><b>Check it from your phone</b><span>Every page works on a phone, so you can see this week's numbers from the car or the plant floor.</span></div>
   </div>
   <div class="fchips"><span>Golden Rules built in</span><span>Unlimited stores</span><span>Unlimited employees</span><span>Unlimited departments</span><span>Connects to your POS</span><span>Any payroll system</span><span>CSV upload for any POS</span></div>
+  <div class="card secure" style="margin-top:18px"><h3 style="margin-top:0">How your information is protected</h3>
+ <ul class="secl">
+  <li><b>Locked to your company.</b> Every table has database rules that only let your company's signed-in people read your data. We test it with fake companies: another company, or someone who isn't signed in, sees nothing.</li>
+  <li><b>Managers see only their departments.</b> Pay rates and labor dollars stay hidden from managers unless you turn them on.</li>
+  <li><b>No passwords to steal.</b> You sign in with a one-time link sent to your email. Add two-step sign-in, and nothing opens until the 6-digit code from your phone is entered.</li>
+  <li><b>Your POS key is sealed.</b> It's stored encrypted, and after you save it nobody can view it, including you. Only the server pull can use it.</li>
+  <li><b>Read-only with your POS.</b> CleanPulse only reads reports. It is built to refuse any request that would change anything in your POS.</li>
+  <li><b>Encrypted everywhere.</b> Data is encrypted in storage (AES-256) and on the way to your screen (TLS). The database host, Supabase, is independently audited (SOC 2 Type 2).</li>
+  <li><b>Only what the numbers need.</b> Names, hours, labor codes, pay rates you enter, and sales and piece totals. Never Social Security numbers, bank accounts, addresses, birthdays or tax forms.</li>
+  <li><b>Your files stay with you.</b> A CSV is read in your browser. Only the rows you choose to import are saved, and every number shows which file it came from.</li>
+ </ul></div>
+
  </div>
 </section>
 
@@ -254,6 +267,18 @@ table.edit input,table.edit select{min-height:34px;padding:4px 8px;font-size:14p
 </section>
 <section id="v-help" class="hide">
  <h2>Help</h2><p class="note">Wrinkle in the numbers? Start here. Still stuck? Click <b>Report a problem</b> at the top.</p>
+ <div class="card secure" style="margin-top:12px"><h3 style="margin-top:0">How your information is protected</h3>
+ <ul class="secl">
+  <li><b>Locked to your company.</b> Every table has database rules that only let your company's signed-in people read your data. We test it with fake companies: another company, or someone who isn't signed in, sees nothing.</li>
+  <li><b>Managers see only their departments.</b> Pay rates and labor dollars stay hidden from managers unless you turn them on.</li>
+  <li><b>No passwords to steal.</b> You sign in with a one-time link sent to your email. Add two-step sign-in, and nothing opens until the 6-digit code from your phone is entered.</li>
+  <li><b>Your POS key is sealed.</b> It's stored encrypted, and after you save it nobody can view it, including you. Only the server pull can use it.</li>
+  <li><b>Read-only with your POS.</b> CleanPulse only reads reports. It is built to refuse any request that would change anything in your POS.</li>
+  <li><b>Encrypted everywhere.</b> Data is encrypted in storage (AES-256) and on the way to your screen (TLS). The database host, Supabase, is independently audited (SOC 2 Type 2).</li>
+  <li><b>Only what the numbers need.</b> Names, hours, labor codes, pay rates you enter, and sales and piece totals. Never Social Security numbers, bank accounts, addresses, birthdays or tax forms.</li>
+  <li><b>Your files stay with you.</b> A CSV is read in your browser. Only the rows you choose to import are saved, and every number shows which file it came from.</li>
+ </ul></div>
+
  <div class="card" style="margin-top:12px;border-color:var(--g)"><h3>Let Claude set it up for you</h3>
   <p class="note">Install Claude and its Chrome extension, open CleanPulse, then paste this into Claude. It walks you through everything and does the clicking. You only type your own password, API key and sign-in codes.</p>
   <pre id="cpsetup" style="white-space:pre-wrap">Help me set up CleanPulse at cleaners-pulse.pages.dev for my dry cleaning business. Work in my open browser tab and do the clicking for me, one step at a time:
@@ -296,7 +321,7 @@ Never ask me to tell you my passwords, API keys or codes, and never change anyth
   <div class="card"><h3>2. Systems you use</h3>
    <label for="posdata">POS data</label><select id="posdata"><option value="csv">Upload CSV exports</option><option value="api">Connect with API key</option></select>
    <label for="pay">Payroll</label><select id="pay"><option value="csv">Upload payroll CSV (any system)</option><option value="typed">Type in pay rates</option><option value="none">None</option></select>
-   <label for="wv">Assembly system (WesVic etc.)</label><select id="wv"><option value="none">Don't have one</option><option value="csv">Upload CSV</option></select></div>
+   <label for="wv">Assembly system (WesVic etc.)</label><select id="wv"><option value="none">Don't have one (presser rankings stay hidden)</option><option value="csv">Upload CSV from it</option><option value="pos">My POS tracks pieces by person</option></select></div>
   <div class="card"><h3>3. Goals</h3>
    <label for="gp">Production labor % goal</label><input id="gp" type="number" value="18">
    <label for="gc">Counter (CSR) labor % goal</label><input id="gc" type="number" value="14">
@@ -531,7 +556,7 @@ function showSrc(k,dn){const s=SRC[k],d=D.find(x=>x.n===dn);let r=s.r.slice();
  if(k==='sales'&&d)r=[base(d)];if(k==='pct'&&d)r=['CLEAN PULSE - Hours by Labor Code Weekly → hours for labor code '+(S.depts.find(x=>x.n===d.n)?.c||''),'Payroll CSV → pay rates',base(d)];
  $('srcbox').innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3>Where this number comes from</h3><button type="button" id="srcx">Close</button></div>
  <dl><dt>Number</dt><dd>${esc(s.t)}${d?' · '+esc(d.n):''}</dd><dt>How it's figured</dt><dd>${esc(s.f)}</dd><dt>Comes from</dt><dd>${r.map(x=>esc(x)).join('<br>')}</dd><dt>Week</dt><dd>${esc($('dw').selectedOptions[0]?.text||'')}</dd><dt>Last pulled</dt><dd>${realOn()?(REAL.last?new Date(REAL.last).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Not pulled yet'):'Tue Dec 15, 9:00 PM (sample)'}</dd></dl>`;
- if(realOn())$('srcbox').insertAdjacentHTML('beforeend',srcRows(k,dn));
+ $('srcbox').insertAdjacentHTML('beforeend',srcRows(k,dn));
  $('srcbox').classList.remove('hide');$('srcbox').scrollIntoView({block:'nearest'})}
 $('v-dash').addEventListener('click',e=>{if(e.target.id==='srcx'){$('srcbox').classList.add('hide');return}const b=e.target.closest('.src');if(b)showSrc(b.dataset.s,b.dataset.d)});
 
@@ -926,7 +951,7 @@ function dashReal(){const ws=$('dw').value,W=REAL.byWeek[ws],rows=weekRows(1),t=
  const st=REAL.st,dd=REAL.dd,unit=d=>{const m=(dd.find(x=>x.n===d)||{}).m;return m==='Pounds'?W.pounds[d]:m==='Pieces'?W.pieces[d]:null};
  const items=PDEPTS.filter(d=>t[d]&&(t[d].h||t[d].w||t[d].s)).map(d=>{const c=dd.find(x=>x.n===d)||{};return {n:d,h:t[d].h,w:t[d].w,s:t[d].s,g:c.g??Math.round((PGOAL[d]||0)*100),m:c.m||'—',u:unit(d)||null,pg:c.pg??(c.m==='Pieces'?(st.goals||{}).pplh:null),prod:prod.includes(d)}});
  S.dash={items,canPay,W,ws,inc:W.totalIncoming,goals:st.goals||{},rows};document.querySelectorAll('#v-dash .ownx').forEach(c=>c.classList.toggle('hide',S.role!=='owner'&&!(c.querySelector('#rank,#ly,#trend'))));
- drawDetail();drawRatios();drawRank(rankReal(W,rows,prod));drawChecks(checksReal(W,rows,nr));drawOfficial(ws);dashLater(ws,prod);
+ drawDetail();drawRatios();drawRank(rankReal(W,rows,prod));{const noWv=((st.systems||{}).wv||'none')==='none'&&!(S.codes||{}).personpieces&&!(W.personPieces||[]).length;S.noWv=noWv;setTimeout(()=>$('rank').closest('.card').classList.toggle('hide',noWv),0)}drawChecks(checksReal(W,rows,nr));drawOfficial(ws);dashLater(ws,prod);
  drawStoresReal(W,rows,canPay)}
 function drawStoresReal(W,rows,canPay){const st=REAL.st,names=Object.keys(W.stores),tot=Object.values(W.stores).reduce((a,v)=>a+v,0),goal=((st.goals||{}).csr||14)/100;
  if(!names.length){$('stb').innerHTML='<tr><td colspan="7" class="note">No store sales yet. Connect the Incoming Sales report on Connect your POS.</td></tr>';return}
@@ -1088,17 +1113,28 @@ function topbar(){const P=S.pc,el=$('tbstat');if(!el)return;if(!S.user){el.inner
   v(ot?'bad':'ok','Overtime watch',ot,'People on pace to pass '+P.ot0+' hours this week')}
 $('tbstat').addEventListener('click',e=>{if(e.target.closest('.vit'))go('pulse')});
 
-/* The rows behind a number: every POS row and uploaded CSV row that went into it, with where each came from. */
+/* The rows behind a number, and the whole report it came from (viewable and downloadable). Works for the demo too. */
 const UPT={hours:'Hours by labor code',pieces:'Pieces by department',pounds:'Pounds by department',personpieces:'Pieces by person',sales:'Assembled sales',incoming:'Incoming sales'};
-function srcRows(k,dn){const ws=$('dw').value,W=REAL&&REAL.byWeek[ws];if(!W||!W.raw)return '';const R=W.raw,dd=REAL.dd.find(x=>x.n===dn),lb=dd&&dd.m==='Pounds';
- const up=t=>{const u=(W.uploads||[]).find(x=>x.t===t);return u?`CSV: ${esc(u.f)} (uploaded ${new Date(u.at).toLocaleDateString('en-US',{month:'short',day:'numeric'})})`:'CSV upload'};
- const from=(x,t)=>x.source==='csv'?`<span class="mauve">${up(t)}</span>`:'POS';let head='',rows=[];
- if(k==='hours'||k==='pph'&&!lb){const g=R.grid.filter(x=>!dn||x.dept===dn);head='<th>Person</th><th>Labor code</th><th>Regular</th><th>Overtime</th><th>From</th>';rows=g.map(x=>`<td>${esc(x.person)}</td><td>${esc(x.task)}</td><td>${(+x.reg_hours).toFixed(2)}</td><td>${(+x.ot_hours).toFixed(2)}</td><td>${from(x,'hours')}</td>`)}
- else if(k==='sales'||k==='pct'){const b=String((dd||{}).b||'').toLowerCase(),inc=b==='incoming';const g=R.sales.filter(x=>inc?x.kind==='incoming'&&(isRoute(dn,REAL.st)?isRoute(x.store,REAL.st):!isRoute(x.store,REAL.st)):x.kind==='assembled'&&(b==='all sales'||!dn||mapDept(x.dept)===dn));
-  head='<th>POS department</th><th>Store</th><th>Sales</th><th>From</th>';rows=g.map(x=>`<td>${esc(x.dept||'—')}</td><td>${esc(x.store)}</td><td>${money(+x.sales)}</td><td>${from(x,x.kind==='incoming'?'incoming':'sales')}</td>`)}
- else if(k==='pieces'||k==='pph'||k==='plantpplh'){const kind=lb?'pounds':'pieces',g=R.counts.filter(x=>x.kind===kind&&(!dn||mapDept(x.dept)===dn));head=`<th>POS department</th><th>${lb?'Pounds':'Pieces'}</th><th>Counts toward</th><th>From</th>`;rows=g.map(x=>`<td>${esc(x.dept)}</td><td>${Math.round(+x.value).toLocaleString()}</td><td>${esc(mapDept(x.dept)||'No department')}</td><td>${from(x,kind)}</td>`)}
- if(!head)return '';const n=rows.length;
- return `<details style="margin-top:10px" ${n<=12?'open':''}><summary style="cursor:pointer;font-weight:600">The ${n} row${n===1?'':'s'} behind this number</summary><div class="scroll"><table><thead><tr>${head}</tr></thead><tbody>${rows.slice(0,200).map(r=>'<tr>'+r+'</tr>').join('')||'<tr><td class="note">No rows this week.</td></tr>'}</tbody></table></div>${n>200?'<p class="note">Showing the first 200.</p>':''}</details>`}
+function demoRaw(){const code=n=>({Laundry:'LNDY','Dry Press':'DC',Counter:'CSR-Main',Routes:'RTE'})[n]||(S.depts.find(d=>d.n===n)||{}).c||n;const grid=[];BASE.forEach(p=>PDEPTS.forEach(d=>{const [r,o]=p.h[d]||[0,0];if(r+o)grid.push({person:p.n,dept:d,task:String(code(d)).split(',')[0],reg_hours:r,ot_hours:o,source:'pos'})}));
+ const sales=D.filter(d=>!/Counter|Routes/.test(d.n)).map(d=>({kind:'assembled',dept:d.n,store:'All stores',sales:d.s,source:'pos'})).concat(storeRows().map(r=>({kind:'incoming',dept:'',store:r.n,sales:r.sales,source:'pos'})));
+ const counts=D.filter(d=>d.p).map(d=>({kind:'pieces',dept:d.n,value:d.p,source:'pos'}));return {grid,sales,counts}}
+function report(k,dn){const ws=$('dw').value,W=realOn()?REAL.byWeek[ws]:null,R=W&&W.raw?W.raw:demoRaw(),mD=realOn()?mapDept:(x=>x),dd=(realOn()?REAL.dd:S.depts).find(x=>x.n===dn),lb=dd&&dd.m==='Pounds',st=realOn()?REAL.st:{};
+ const up=t=>{const u=W&&(W.uploads||[]).find(x=>x.t===t);return u?`CSV: ${u.f} (uploaded ${new Date(u.at).toLocaleDateString('en-US',{month:'short',day:'numeric'})})`:'CSV upload'};
+ const from=(x,t)=>x.source==='csv'?up(t):'POS';
+ if(k==='hours'||k==='labor'||k==='ot'||((k==='pph')&&!lb&&false))return {title:'Hours by Labor Code',head:['Person','Labor code','Department','Regular hours','Overtime hours','From'],all:R.grid.map(x=>({d:x.dept,ot:+x.ot_hours,c:[x.person,x.task,x.dept,(+x.reg_hours).toFixed(2),(+x.ot_hours).toFixed(2),from(x,'hours')]})),pick:r=>(!dn||r.d===dn)&&(k!=='ot'||r.ot>0)};
+ if(k==='sales'||k==='pct'||k==='total'){const b=String((dd||{}).b||(dn&&/Counter|Routes/.test(dn)?'incoming':'')).toLowerCase(),inc=k==='total'||b==='incoming';
+  return {title:inc?'Incoming Sales':'Assembled Sales',head:['Kind','POS department','Store','Sales','Counts toward','From'],all:R.sales.filter(x=>inc?x.kind==='incoming':x.kind==='assembled').map(x=>({d:x.kind==='incoming'?x.store:(mD(x.dept)||''),c:[x.kind==='incoming'?'Incoming':'Assembled',x.dept||'—',x.store,money(+x.sales),x.kind==='incoming'?'All stores':(mD(x.dept)||'No department'),from(x,x.kind==='incoming'?'incoming':'sales')]})),
+   pick:r=>!dn||k==='total'||(inc?(isRoute(dn,st)?isRoute(r.d,st):!isRoute(r.d,st)):(b==='all sales'||r.d===dn))}}
+ if(k==='pieces'||k==='pph'||k==='plantpplh'){const kind=lb?'pounds':'pieces';return {title:lb?'Pounds by Department':'Pieces by Department',head:['POS department',lb?'Pounds':'Pieces','Counts toward','From'],all:R.counts.filter(x=>x.kind===kind).map(x=>({d:mD(x.dept)||'',c:[x.dept,Math.round(+x.value).toLocaleString(),mD(x.dept)||'No department',from(x,kind)]})),pick:r=>!dn||r.d===dn}}
+ return null}
+function tbl(head,rows){return `<div class="scroll"><table><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.slice(0,300).map(r=>'<tr>'+r.c.map((c,i)=>`<td${/^CSV/.test(c)?' class="mauve"':''}>${esc(c)}</td>`).join('')+'</tr>').join('')||`<tr><td colspan="${head.length}" class="note">No rows this week.</td></tr>`}</tbody></table></div>${rows.length>300?'<p class="note">Showing the first 300. Download for all of them.</p>':''}`}
+function srcRows(k,dn){const r=report(k,dn);if(!r)return '';const mine=r.all.filter(r.pick);S.rep=r;
+ return `<h3 style="margin-top:14px">The ${mine.length} row${mine.length===1?'':'s'} behind this number</h3>${tbl(r.head,mine)}
+ <div class="row noprint" style="gap:10px"><button type="button" id="repfull">Open the full ${esc(r.title)} report</button><button type="button" id="repcsv">Download the report (CSV)</button></div><div id="repbox"></div>`}
+function srcRowsHook(e){if(e.target.id==='repfull'&&S.rep){$('repbox').innerHTML=`<h3 style="margin-top:12px">${esc(S.rep.title)} report · ${esc($('dw').selectedOptions[0]?.text||'')} · all ${S.rep.all.length} rows</h3>`+tbl(S.rep.head,S.rep.all);e.target.disabled=true}
+ if(e.target.id==='repcsv'&&S.rep){const q=v=>/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v;const csv=[S.rep.head,...S.rep.all.map(r=>r.c)].map(r=>r.map(q).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`CleanPulse ${S.rep.title} ${$('dw').value||'sample'}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}}
+$('v-dash').addEventListener('click',srcRowsHook);
 
 /* People and pay rates */
 let PP=null,PDEL=[];
