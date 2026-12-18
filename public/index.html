@@ -417,6 +417,7 @@ e out: hours still count toward overtime, but the department is left out of ever
    <p class="note" id="bfmsg" aria-live="polite"></p></div>
   <div class="card"><h3>Progress</h3><div class="big" id="sprog">0 of 0</div><p class="note">reports connected</p><div class="bar"><i id="sbar" style="width:0"></i></div></div>
  </div>
+ <p class="note" id="repnote"><b>You don't build these by hand if you already have them.</b> Test connection finds matching reports in your POS and fills in their codes. Only reports still marked <b>Needed</b> show a prompt to copy.</p>
  <div id="reps"></div>
 
 </section>
@@ -603,8 +604,8 @@ Make the report available through the API and tell me its API code.`}];
 S.codes={};
 function posPage(){const w=$('wk').value;
  $('reps').innerHTML=R.map((r,i)=>`<div class="card rep"><div class="hd"><h3>${i+1}. ${r.n}</h3><span class="pill ${S.codes[r.k]?'on':''}">${S.codes[r.k]?'Connected':(r.req?'Needed':'Optional')}</span></div>
-  <p class="note">Used for: ${r.why}</p><p class="note"><b>Paste this into your POS AI assistant:</b></p><pre id="pr-${r.k}">${esc(r.p(w))}</pre>
-  <div class="row"><button type="button" class="p" data-copy="${r.k}">Copy prompt</button><input id="code-${r.k}" data-code="${r.k}" placeholder="Paste API code" value="${esc(S.codes[r.k]||'')}" style="max-width:260px" aria-label="API code for ${r.n}"><span class="note" id="cm-${r.k}"></span></div></div>`).join('');
+  <p class="note">Used for: ${r.why}</p>${S.codes[r.k]?'<p class="note">Found automatically. Nothing to do.</p>':`<p class="note"><b>Not found in your POS. Paste this into your POS AI assistant to make it:</b></p><pre id="pr-${r.k}">${esc(r.p(w))}</pre>`}
+  <div class="row">${S.codes[r.k]?'':`<button type="button" class="p" data-copy="${r.k}">Copy prompt</button>`}<input id="code-${r.k}" data-code="${r.k}" placeholder="Paste API code" value="${esc(S.codes[r.k]||'')}" style="max-width:260px" aria-label="API code for ${r.n}"><span class="note" id="cm-${r.k}"></span></div></div>`).join('');
  const need=R.filter(r=>r.req),done=need.filter(r=>S.codes[r.k]).length;$('sprog').textContent=`${done} of ${need.length}`;$('sbar').style.width=(done/need.length*100)+'%'}
 $('reps').onclick=e=>{const k=e.target.dataset.copy;if(!k)return;const t=$('pr-'+k).textContent;navigator.clipboard.writeText(t).then(()=>$('cm-'+k).textContent='Copied. Now paste it into your POS AI assistant.',()=>$('cm-'+k).textContent='Select the text above and copy it')};
 $('reps').onchange=e=>{const k=e.target.dataset.code;if(!k)return;S.codes[k]=e.target.value.trim();posPage()};
