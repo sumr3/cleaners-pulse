@@ -359,8 +359,8 @@ Never ask me to tell you my passwords, API keys or codes, and never change anyth
    <label for="posdata">POS data</label><select id="posdata"><option value="csv">Upload CSV exports</option><option value="api">Connect with API key</option></select>
    <label for="pay">Payroll</label><select id="pay"><option value="csv">Upload payroll CSV (any system)</option><option value="typed">Type in pay rates</option><option value="none">None</option></select>
    <label for="wv">Assembly system (WesVic etc.)</label><select id="wv"><option value="none">Don't have one (presser rankings stay hidden)</option><option value="wesvic">Wesvic PieceCounter (connect on Connect your POS)</option><option value="csv">Upload CSV from it</option><option value="pos">My POS tracks pieces by person</option></select>
-   <h3 style="margin:14px 0 4px">What you offer</h3><p class="note" style="margin:0 0 6px">Turn off anything you don't sell. It comes off your dashboard, reports and setup.</p>
-   <label class="chk"><input type="checkbox" id="offwf" checked> Wash and fold by the pound</label></div>
+   <h3 style="margin:14px 0 4px">Services</h3><p class="note" style="margin:0 0 6px">Check what you offer. Unchecking one takes its department off your dashboard, reports and setup. Checking it adds the department with Golden Rules goals. Press <b>Save setup</b> after.</p>
+   <div id="svcs" style="display:grid;gap:6px"></div></div>
   <div class="card"><h3>3. Goals</h3>
    <label for="gp">Production labor % goal</label><input id="gp" type="number" value="18">
    <label for="gc">Counter (CSR) labor % goal</label><input id="gc" type="number" value="14">
@@ -787,7 +787,7 @@ S.demo=false;S.company=null;S.role=null;
 const TZ={'America/Chicago':'Central','America/New_York':'Eastern','America/Denver':'Mountain','America/Los_Angeles':'Pacific'};
 const WK={Sunday:0,Monday:1,Tuesday:2,Wednesday:3,Thursday:4,Friday:5,Saturday:6};
 function fillSetup(){const c=S.company;if(!c)return;try{applyMode()}catch(e){}$('sched').value=['daily','weekly'].includes(c.pull_schedule)?c.pull_schedule:'manual';$('co').value=c.name;$('tz').value=TZ[c.time_zone]||'Central';$('wk').value=Object.keys(WK).find(k=>WK[k]===c.week_starts_on)||'Monday';
- const st=c.settings||{};$('offwf').checked=!st.offers||st.offers.wf!==false;{const o=document.querySelector('#ut option[value="pounds"]');if(o)o.hidden=o.disabled=!($('offwf').checked)}if(st.systems){$('posdata').value=st.systems.pos||'csv';$('pay').value=st.systems.pay||'csv';$('wv').value=st.systems.wv||'none'}
+ const st=c.settings||{};drawSvcs();{const o=document.querySelector('#ut option[value="pounds"]');if(o)o.hidden=o.disabled=!offersWF()}if(st.systems){$('posdata').value=st.systems.pos||'csv';$('pay').value=st.systems.pay||'csv';$('wv').value=st.systems.wv||'none'}
  if(st.goals){$('gp').value=st.goals.prod??18;$('gc').value=st.goals.csr??14;$('gh').value=st.goals.pplh??25}
  const pd=st.productionDepts||CP_DEFAULTS.productionDepts;S.depts=(st.depts&&st.depts.length?st.depts:CP_DEFAULTS.depts).map(d=>({...d,b:normBase(d),prod:d.prod??pd.includes(d.n)}));S.stores=(st.stores||[]).map(x=>({...x}));S.closed=[...(st.closedDays||[])]}
 const CONSENT_ID=location.pathname.startsWith('/oauth/consent')?new URLSearchParams(location.search).get('authorization_id'):null;
@@ -854,7 +854,7 @@ $('ssave').onclick=async()=>{if(S.demo||!sb||!S.company){$('skmsg').textContent=
 
 
 const opt=(v,list)=>list.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('');
-function setup(){$('stores').innerHTML=S.stores.map((s,i)=>`<tr><td><input data-s="${i}" data-k="n" value="${esc(s.n)}" aria-label="Store name"></td><td><input data-s="${i}" data-k="grp" value="${esc(s.grp||'')}" placeholder="None" aria-label="Group"></td><td><input data-s="${i}" data-k="g" type="number" step="0.1" value="${s.g??''}" placeholder="${esc($('gc').value)}" aria-label="Goal"></td><td><button type="button" class="x" data-rs="${i}" aria-label="Remove ${esc(s.n)}">Remove</button></td></tr>`).join('')||'<tr><td colspan="4" class="note">No stores yet.</td></tr>';
+function setup(){try{drawSvcs()}catch(e){}$('stores').innerHTML=S.stores.map((s,i)=>`<tr><td><input data-s="${i}" data-k="n" value="${esc(s.n)}" aria-label="Store name"></td><td><input data-s="${i}" data-k="grp" value="${esc(s.grp||'')}" placeholder="None" aria-label="Group"></td><td><input data-s="${i}" data-k="g" type="number" step="0.1" value="${s.g??''}" placeholder="${esc($('gc').value)}" aria-label="Goal"></td><td><button type="button" class="x" data-rs="${i}" aria-label="Remove ${esc(s.n)}">Remove</button></td></tr>`).join('')||'<tr><td colspan="4" class="note">No stores yet.</td></tr>';
  $('depts').innerHTML=S.depts.map((d,i)=>`<tr><td><input data-d="${i}" data-k="n" value="${esc(d.n)}" aria-label="Department"></td><td><input data-d="${i}" data-k="area" value="${esc(d.area||'')}" list="arealist" placeholder="e.g. Production" aria-label="Area" style="width:120px"></td><td><input data-d="${i}" data-k="c" value="${esc(d.c||'')}" aria-label="Labor codes"></td><td><input data-d="${i}" data-k="sd" value="${esc(d.sd||'')}" placeholder="${esc(d.n)}" aria-label="POS sales departments"></td><td><select data-d="${i}" data-k="b" aria-label="Sales base">${opt(d.b||'Assembled',SALES_BASES)}</select></td><td><input data-d="${i}" data-k="g" type="number" step="0.1" value="${d.g??''}" aria-label="Labor % goal"></td><td><select data-d="${i}" data-k="m" aria-label="Measured by">${opt(d.m||'—',['Pieces','Pounds','—'])}</select></td><td><input data-d="${i}" data-k="pg" type="number" step="0.1" value="${d.pg??''}" placeholder="${d.m==='Pieces'?esc($('gh').value):''}" aria-label="Per labor hour goal"></td><td><input data-d="${i}" data-k="prod" type="checkbox" ${d.prod?'checked':''} style="width:18px;min-height:18px" aria-label="Production"></td><td><input data-d="${i}" data-k="x" type="checkbox" ${d.x?'checked':''} style="width:18px;min-height:18px" aria-label="Leave out of totals"></td><td><button type="button" class="x" data-rd="${i}" aria-label="Remove ${esc(d.n)}">Remove</button></td></tr>`).join('');
  const st=(S.company&&S.company.settings)||S.demoSettings||{};S.closed=S.closed||[...(st.closedDays||[])];
  $('sdays').value=String(st.workdays||6);$('sout').value=(st.sentOut||[]).join(', ');$('sxst').value=(st.excludeStores||[]).join(', ');$('pmin').value=st.presserMinHours??'';$('apday').value=String((st.approval||{}).day??2);$('aphr').value=String((st.approval||{}).hour??13);$('wemail').value=((st.weeklyEmail||{}).to||[]).join(', ');$('demail').value=((st.dailyEmail||{}).to||[]).join(', ');$('aemail').value=((st.alertEmail||{}).to||[]).join(', ');$('won').checked=(st.weeklyEmail||{}).on===true;$('don').checked=(st.dailyEmail||{}).on===true;$('aon').checked=(st.alertEmail||{}).on===true;drawClosed()}
@@ -905,11 +905,26 @@ $('fillapply').onclick=()=>{let n=0;const left=[];
  $('fillmsg').textContent=`Placed ${n}. ${left.length?left.length+' still to choose. ':''}Press Save setup, then Pull now again on Connect your POS.`;
  if(left.length)$('fillgo').onclick()};
 $('addS').onclick=()=>{const n=$('ns').value.trim();if(n){S.stores.push({n,t:'Store'});$('ns').value='';setup()}};
+// Services: each one is a department. Matching is by the department's service tag, or its name for older setups.
+const SERVICES=[
+ {k:'dry',l:'Dry cleaning',re:/dry ?clean|dry press|^dc$/i,d:{n:'Dry clean press',c:'DC',m:'Pieces',b:'Assembled',g:6,pg:25,prod:true,area:'Production'}},
+ {k:'shirts',l:'Shirt laundry',re:/shirt|^laundry$/i,d:{n:'Laundry',c:'LNDY',m:'Pieces',b:'Assembled',g:10,pg:40,prod:true,area:'Production'}},
+ {k:'wetpress',l:'Wet press and other items',re:/wet press|wp ?\/ ?other|^other/i,d:{n:'Wet press / other',c:'WP',m:'Pieces',b:'Assembled',pg:17,prod:true,area:'Production'}},
+ {k:'household',l:'Household items (comforters, rugs, drapes)',re:/household|^hh$/i,d:{n:'Household',c:'HH',m:'Pieces',b:'Assembled',pg:15,prod:true,area:'Production'}},
+ {k:'leather',l:'Leather and suede',re:/leather|suede/i,d:{n:'Leather and suede',c:'LTHR',m:'—',b:'Assembled',prod:true,area:'Production'}},
+ {k:'wf',l:'Wash and fold by the pound',re:/wash|fold|wdf|pound/i,d:{n:'Wash & fold',c:'WDF',m:'Pounds',b:'Assembled',pg:40,prod:true,area:'Production'}},
+ {k:'alter',l:'Alterations and repairs',re:/alteration|tailor|sewing|repair/i,d:{n:'Alterations',c:'ALT',m:'—',b:'Assembled',area:'Production'}},
+ {k:'counter',l:'Store counters',re:/counter|csr/i,d:{n:'Counter (CSR)',c:'CSR',m:'—',b:'Incoming: stores',g:14,area:'Retail'}},
+ {k:'routes',l:'Route pickup and delivery',re:/route|shuttle/i,d:{n:'Routes',c:'RTE',m:'—',b:'Incoming: routes',area:'Route'}}];
+const svcOf=d=>d.svc?SERVICES.find(x=>x.k===d.svc):(d.m==='Pounds'?SERVICES.find(x=>x.k==='wf'):SERVICES.find(x=>x.k!=='wf'&&x.re.test(d.n||''))||(SERVICES.find(x=>x.k==='wf').re.test(d.n||'')?SERVICES.find(x=>x.k==='wf'):null));
+const hasSvc=k=>S.depts.some(d=>{const x=svcOf(d);return x&&x.k===k});
 function offersWF(){const o=(S.company?.settings||{}).offers;return !o||o.wf!==false}
-$('offwf').onchange=()=>{const on=$('offwf').checked;
- if(!on)S.depts=S.depts.filter(d=>d.m!=='Pounds');
- else if(!S.depts.some(d=>d.m==='Pounds')){const wf=(CP_DEFAULTS.depts||[]).find(d=>d.m==='Pounds');if(wf)S.depts.push({...wf})}
- setup();($('saved').textContent=on?'Wash & fold added back. Press Save setup.':'Wash & fold removed. Press Save setup.')};
+S.svcStash={};
+function drawSvcs(){const b=$('svcs');if(!b)return;b.innerHTML=SERVICES.map(x=>`<label class="chk" style="font-weight:400"><input type="checkbox" data-svc="${x.k}" ${hasSvc(x.k)?'checked':''}> ${esc(x.l)}</label>`).join('')}
+$('svcs').addEventListener('change',e=>{const k=e.target.dataset.svc;if(!k)return;const x=SERVICES.find(y=>y.k===k),on=e.target.checked;
+ if(!on){S.svcStash[k]=S.depts.filter(d=>{const y=svcOf(d);return y&&y.k===k});S.depts=S.depts.filter(d=>!S.svcStash[k].includes(d))}
+ else if(!hasSvc(k))S.depts.push(...(S.svcStash[k]&&S.svcStash[k].length?S.svcStash[k]:[{...x.d,svc:k}]));
+ setup();$('saved').textContent=(on?x.l+' added.':x.l+' removed.')+' Press Save setup to keep it.'});
 $('addD').onclick=()=>{const n=$('nd').value.trim();if(n){S.depts.push({n,c:'',b:'Assembled',m:'—'});$('nd').value='';setup()}};
 $('addCD').onclick=()=>{const d=$('ncd').value;if(d&&!S.closed.includes(d)){S.closed.push(d);$('ncd').value='';drawClosed()}};
 const splitList=v=>String(v||'').split(',').map(x=>x.trim()).filter(Boolean);
@@ -919,7 +934,7 @@ $('saveSetup').onclick=async()=>{S.got.pay=$('pay').value==='typed'?true:S.got.p
  const tz=Object.keys(TZ).find(k=>TZ[k]===$('tz').value)||'America/Chicago';
  const bad=S.depts.find(d=>!String(d.n||'').trim());if(bad){$('saved').textContent='Every department needs a name.';return}
  const depts=S.depts.map(d=>({...d,n:d.n.trim()})),salesBase=Object.fromEntries(depts.map(d=>[d.n,d.b==='Incoming'?'incoming':d.b==='All sales'?'all':'assembled']));
- const settings={...(S.company.settings||{}),...(S.golden||{}),systems:{pos:$('posdata').value,pay:$('pay').value,wv:$('wv').value},offers:{wf:$('offwf').checked},goals:{prod:+$('gp').value,csr:+$('gc').value,pplh:+$('gh').value},stores:S.stores.filter(x=>String(x.n||'').trim()),depts,salesBase,productionDepts:depts.filter(d=>d.prod).map(d=>d.n),
+ const settings={...(S.company.settings||{}),...(S.golden||{}),systems:{pos:$('posdata').value,pay:$('pay').value,wv:$('wv').value},offers:Object.fromEntries(SERVICES.map(x=>[x.k,hasSvc(x.k)])),goals:{prod:+$('gp').value,csr:+$('gc').value,pplh:+$('gh').value},stores:S.stores.filter(x=>String(x.n||'').trim()),depts,salesBase,productionDepts:depts.filter(d=>d.prod).map(d=>d.n),
   workdays:+$('sdays').value,closedDays:[...S.closed],sentOut:splitList($('sout').value),excludeStores:splitList($('sxst').value),presserMinHours:$('pmin').value===''?5:+$('pmin').value,approval:{day:+$('apday').value,hour:+$('aphr').value},weeklyEmail:{on:$('won').checked,to:emails('wemail')},dailyEmail:{on:$('don').checked,to:emails('demail')},alertEmail:{on:$('aon').checked,to:emails('aemail')}};
  $('saved').textContent='Saving…';const {error}=await sb.from('companies').update({name:$('co').value.trim(),time_zone:tz,week_starts_on:WK[$('wk').value],settings}).eq('id',S.company.id);
  if(error){$('saved').textContent='Could not save: '+error.message;return}S.company={...S.company,name:$('co').value.trim(),time_zone:tz,week_starts_on:WK[$('wk').value],settings};if(realOn()){try{await realInit()}catch(e){}}$('whoco').textContent=S.company.name+' · Owner';$('saved').textContent='Saved. Reports now use these settings.'};
