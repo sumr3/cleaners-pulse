@@ -182,12 +182,15 @@ table.edit input,table.edit select{min-height:34px;padding:4px 8px;font-size:14p
 .chip{background:var(--fill,#e1e5e0);border-radius:99px;padding:2px 4px 2px 10px;font-size:13px}
 @media print{nav,header .topbar button,.noprint,#menu,.src.hb,#mfanudge{display:none!important}body{background:#fff}.card{break-inside:avoid}}
 .spark{width:100%;height:auto;display:block}
+.tbstat{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--mute)}body.out .tbstat{display:none}
+.vit{display:inline-flex;align-items:center;gap:6px;border:1px solid #E6D9DF;background:#F9F6F7;border-radius:99px;padding:3px 10px;font-size:13px;color:#263B33;cursor:pointer;min-height:30px}.vit:hover{background:#F0E8EC}.vit b{font-weight:600}.vit .dot{width:8px;height:8px;border-radius:50%;background:#9DAAA0}.vit.ok .dot{background:#4f8a6a}.vit.bad .dot{background:#b04a4a}
+@media (max-width:760px){.tbstat .tst,.vit .lb{display:none}.tbstat{flex-wrap:nowrap;gap:4px}.vit{white-space:nowrap;flex-shrink:0;padding:2px 8px;min-height:28px}}
 .hide{display:none}
 @media(min-width:900px){.hero{grid-template-columns:1.1fr .9fr}}
 </style>
 <header><div class="top"><span class="brand"><span class="mark" aria-hidden="true"><svg width="20" height="14" viewBox="0 0 20 14"><path d="M1 7h4l2-5 3 10 2-5h7" fill="none" stroke="#e6d9df" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="bt"><span class="nm">Clean<i class="pz">Pulse</i></span></span></span><button type="button" id="menu" aria-expanded="false" aria-controls="nav">Menu</button></div>
 <nav id="nav" aria-label="Main"></nav></header>
-<div class="topbar"><div class="tbl"><span class="brand tbb"><span class="bt2"><span class="nm">Clean<i class="pz">Pulse</i></span></span></span></div>
+<div class="topbar"><div class="tbl"><span class="brand tbb"><span class="bt2"><span class="nm">Clean<i class="pz">Pulse</i></span></span></span><div id="tbstat" class="tbstat" aria-live="polite"></div></div>
 <div class="who"><span>Signed in as <b id="who"></b> · <span id="whoco">Sample Cleaners · Owner</span></span><button type="button" id="rep">Report a problem</button><button type="button" id="out">Sign out</button></div></div>
 
 <main>
@@ -674,14 +677,14 @@ async function afterAuth(session){
  const {data,error}=await sb.from('memberships').select('role,departments,can_see_pay,companies(id,name,time_zone,week_starts_on,settings,pull_schedule,pulse_through)').limit(1);
  if(error){$('simsg').textContent='Signed in, but your company could not load: '+error.message;return}
  if(!data.length){S.company=null;go('newco');return}
- S.role=data[0].role;S.canPay=!!data[0].can_see_pay;S.myDepts=data[0].departments||[];S.company=data[0].companies;$('whoco').textContent=S.company.name+' · '+S.role[0].toUpperCase()+S.role.slice(1);fillSetup();loadPos();try{await realInit()}catch(e){console.error(e)}go('dash');sb.auth.mfa.listFactors().then(({data})=>{S.mfaOn=(data?.totp||[]).some(f=>f.status==='verified');mfaNudge()})}
+ S.role=data[0].role;S.canPay=!!data[0].can_see_pay;S.myDepts=data[0].departments||[];S.company=data[0].companies;$('whoco').textContent=S.company.name+' · '+S.role[0].toUpperCase()+S.role.slice(1);fillSetup();loadPos();try{await realInit()}catch(e){console.error(e)}go('dash');pulse().catch(()=>{});sb.auth.mfa.listFactors().then(({data})=>{S.mfaOn=(data?.totp||[]).some(f=>f.status==='verified');mfaNudge()})}
 if(sb)sb.auth.onAuthStateChange((_e,session)=>{setTimeout(()=>afterAuth(session),0)});
 $('signin').onsubmit=async e=>{e.preventDefault();const em=$('em').value.trim();if(!em){$('simsg').textContent='Enter your email.';return}
  if(!sb){$('simsg').textContent='Sign-in is unavailable right now. Try the demo.';return}
  $('simsg').textContent='Sending…';const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin}});
  $('simsg').textContent=error?'Could not send the link: '+error.message:'Check your email for the sign-in link. You can close this tab.'};
-$('demo').onclick=()=>{demoRestore();S.demo=true;S.user='demo';S.company=null;$('who').textContent='Demo';$('whoco').textContent='Sample Cleaners · Owner (sample data)';go('dash')};
-$('out').onclick=async()=>{if(sb&&!S.demo)await sb.auth.signOut();S.user=null;S.demo=false;S.company=null;S.mfaPending=false;demoRestore();go('signin')};
+$('demo').onclick=()=>{demoRestore();S.demo=true;S.user='demo';S.company=null;$('who').textContent='Demo';$('whoco').textContent='Sample Cleaners · Owner (sample data)';go('dash');pulse();};
+$('out').onclick=async()=>{if(sb&&!S.demo)await sb.auth.signOut();S.user=null;S.demo=false;S.company=null;S.mfaPending=false;demoRestore();S.pc=null;topbar();go('signin')};
 $('newco').onsubmit=async e=>{e.preventDefault();const n=$('nco').value.trim();if(!n){$('ncmsg').textContent='Enter a company name.';return}
  $('ncmsg').textContent='Creating…';const {error}=await sb.rpc('create_company',{company_name:n,tz:$('ntz').value});
  if(error){$('ncmsg').textContent='Could not create: '+error.message;return}
@@ -951,8 +954,8 @@ async function pulse(){const own=S.demo||S.role==='owner';$('pcown').classList.t
   depts:PDEPTS.filter(d=>t[d].h||t[d].w).map(d=>({n:d,h:Math.round(t[d].h*100)/100,w:t[d].w,s:W.SAL[d]||0,g:Math.round((PGOAL[d]||0)*100),p:W.pieces[d]||null})),
   ot:BASE.map(p=>({n:p.n,h:PDEPTS.reduce((a,d)=>a+(p.h[d]?p.h[d][0]+p.h[d][1]:0),0)})).filter(p=>p.h>0)};
  $('pcmsg').textContent='';pcDraw(P,`Your numbers since ${dayName(ws)}.`);pcYesterday(ws,through,idx,W,canPay).catch(e=>{$('pcyday').innerHTML='<tr><td colspan="9" class="note">Could not load yesterday: '+esc(e.message)+'</td></tr>'})}
-function pcEmpty(){$('pcnote').textContent='No Pulse Check yet this week.';$('pckpis').innerHTML=`<div class="card" style="grid-column:1/-1"><p class="note" style="margin:0">${S.role==='owner'?'Press <b>Check the pulse now</b>, or turn on <b>Check it every night at midnight</b>.':'Ask the owner to turn on nightly pulls.'}</p></div>`;$('pcdt').innerHTML='';$('pcotb').innerHTML=''}
-function pcDraw(P,note){S.pc=P;const f=P.soFar>=P.week?1:P.week/P.soFar,fx=v=>v*f,pace=`× ${P.week} ÷ ${P.soFar}`;
+function pcEmpty(){S.pc=null;topbar();$('pcnote').textContent='No Pulse Check yet this week.';$('pckpis').innerHTML=`<div class="card" style="grid-column:1/-1"><p class="note" style="margin:0">${S.role==='owner'?'Press <b>Check the pulse now</b>, or turn on <b>Check it every night at midnight</b>.':'Ask the owner to turn on nightly pulls.'}</p></div>`;$('pcdt').innerHTML='';$('pcotb').innerHTML=''}
+function pcDraw(P,note){S.pc=P;setTimeout(topbar,0);const f=P.soFar>=P.week?1:P.week/P.soFar,fx=v=>v*f,pace=`× ${P.week} ÷ ${P.soFar}`;
  $('pcnote').innerHTML=`${esc(note)} <b>${P.soFar} of ${P.week}</b> days open so far, through ${esc(P.through)}.`;
  const H=P.depts.reduce((a,d)=>a+d.h,0),L=P.depts.reduce((a,d)=>a+d.w,0),pcs=P.depts.filter(d=>P.prod.includes(d.n)&&d.p).reduce((a,d)=>a+d.p,0),ph=P.depts.filter(d=>P.prod.includes(d.n)).reduce((a,d)=>a+d.h,0);
  const otp=P.ot.map(p=>({...p,pr:fx(p.h)})).filter(p=>p.pr>P.ot0).sort((a,b)=>b.pr-a.pr);
@@ -1061,6 +1064,19 @@ function pcYdraw(label,list,pay,prod,noSales){$('pcyl').textContent=' · '+label
  list.filter(x=>prod.includes(x.n)).forEach(x=>{tot.h+=x.h;tot.w+=x.w;tot.s+=x.s||0;if(!x.lb&&x.u){tot.u+=x.u;tot.uh+=x.h}});
  const row=(x,t)=>{const ph=x.u&&(t?x.uh:x.h)?x.u/(t?x.uh:x.h):null,pc=x.s?x.w/x.s*100:null;return `<tr${t?' class="tot"':''}><td>${t?'<b>Plant total</b>':esc(x.n)}</td><td>${x.u==null||!x.u?'':Math.round(x.u).toLocaleString()+(x.lb?' lbs':'')}</td><td>${x.h.toFixed(1)}</td><td>${ph==null?'':`<span class="${x.pg&&ph<x.pg?'bad':'ok'}">${ph.toFixed(1)}</span>`}</td><td>${t?(+$('gh').value||''):(x.pg&&x.u!=null?x.pg:'')}</td><td>${pay?money(x.w):hid}</td><td>${x.s==null?'<span class="nc">—</span>':money(x.s)}</td><td>${pay&&pc!=null?`<span class="${x.g&&pc>x.g?'bad':'ok'}">${pc.toFixed(1)}%</span>`:''}</td><td>${t?(+$('gp').value||'')+'%':(x.g?x.g+'%':'')}</td></tr>`};
  $('pcyday').innerHTML=list.length?list.map(x=>row(x)).join('')+(tot.h?row({...tot,g:+$('gp').value,pg:+$('gh').value},true):'')+(noSales?'<tr><td colspan="9" class="note">Sales and pieces for one day need two nights of Pulse Checks in a row. Hours are exact.</td></tr>':''):'<tr><td colspan="9" class="note">No hours yesterday.</td></tr>'}
+
+/* ===== Top bar: where the week stands, at a glance ===== */
+function topbar(){const P=S.pc,el=$('tbstat');if(!el)return;if(!S.user){el.innerHTML='';return}
+ if(!P){el.innerHTML=`<span class="tst">${realOn()&&S.role==='owner'?'No Pulse Check yet this week':'Week so far: no numbers yet'}</span>`;return}
+ const prod=P.depts.filter(d=>P.prod.includes(d.n)),pw=prod.reduce((a,d)=>a+d.w,0),ps=prod.reduce((a,d)=>a+d.s,0),pc=P.pay&&ps?pw/ps*100:null,gp=+$('gp').value||18;
+ const pcs=prod.filter(d=>d.p).reduce((a,d)=>a+d.p,0),ph=prod.filter(d=>d.p).reduce((a,d)=>a+d.h,0),pph=pcs&&ph?pcs/ph:null,f=P.soFar>=P.week?1:P.week/P.soFar,ot=P.ot.filter(p=>p.h*f>P.ot0).length;
+ const pulled=realOn()&&REAL.last?' · pulled '+new Date(REAL.last).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}):'';
+ const v=(cls,label,val,title)=>`<button type="button" class="vit ${cls}" data-v="pulse" title="${title}" aria-label="${label} ${val}"><span class="dot"></span><span class="lb">${label}</span> <b>${val}</b></button>`;
+ el.innerHTML=`<span class="tst">Through ${esc(P.through)}${pulled}</span>`+
+  (pc!=null?v(pc<=gp?'ok':'bad','Plant labor',pc.toFixed(1)+'%',`Plant labor % of sales this week so far. Goal ${gp}%.`):'')+
+  (pph!=null?v(pph>=P.pplhGoal?'ok':'bad','Pieces/hr',pph.toFixed(1),`Plant pieces per labor hour this week so far. Goal ${P.pplhGoal}.`):'')+
+  v(ot?'bad':'ok','Overtime watch',ot,'People on pace to pass '+P.ot0+' hours this week')}
+$('tbstat').addEventListener('click',e=>{if(e.target.closest('.vit'))go('pulse')});
 
 /* People and pay rates */
 let PP=null,PDEL=[];
