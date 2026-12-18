@@ -399,8 +399,9 @@ e out: hours still count toward overtime, but the department is left out of ever
   <div class="card"><h3>Your POS account</h3>
    <label for="sdom">POS API address</label><input id="sdom" placeholder="From your POS's API settings">
    <label for="key">POS API key</label><input id="key" type="password" autocomplete="off" placeholder="Paste your key">
-   <div class="row"><button class="p" type="button" id="ssave">Save POS connection</button><span class="note" id="skmsg"></span></div><p class="note">The key is stored encrypted. After saving, nobody can view it, including you. Only the scheduled pull can use it.</p></div>
-  <div class="card"><h3>When to pull from your POS</h3>
+   <div class="row"><button class="p" type="button" id="ssave">1. Save POS connection</button><span class="note" id="skmsg"></span></div>
+   <div class="row"><button class="p" type="button" id="stest">2. Test connection</button></div><p id="smsg" class="note" aria-live="polite"></p><p class="note">The key is stored encrypted. After saving, nobody can view it, including you. Only the scheduled pull can use it.</p></div>
+  <div class="card"><h3>When to pull from your POS</h3><p class="note" style="margin:0 0 6px"><b>Not part of first-time setup.</b> After Test connection, go to <b>Setup → Step 2: Fill in from your POS</b>. It does the first pull for you. Use Pull now later, whenever you want fresh numbers.</p>
    <label for="sched">Automatic pulls</label><select id="sched"><option value="manual">Off: I'll use Pull now</option><option value="daily">Every night at midnight, plus the official week after time cards are approved</option><option value="weekly">Once a week, after time cards are approved</option></select>
    <div class="row"><button class="p" type="button" id="pullnow">Pull now</button><span id="pmsg" class="note">Last pulled: never</span></div>
    <div id="wheel" class="wheel hide" aria-hidden="true"><div class="wptr"></div><svg id="wsvg" viewBox="-110 -110 220 220" width="220" height="220"></svg><div class="whub">PULL</div></div>
@@ -417,7 +418,7 @@ e out: hours still count toward overtime, but the department is left out of ever
   <div class="card"><h3>Progress</h3><div class="big" id="sprog">0 of 0</div><p class="note">reports connected</p><div class="bar"><i id="sbar" style="width:0"></i></div></div>
  </div>
  <div id="reps"></div>
- <div class="row"><button class="p" type="button" id="stest">Test connection</button><span id="smsg" class="note"></span></div>
+
 </section>
 <section id="v-upload" class="hide">
  <h2>Upload data</h2><p class="note">No POS connection, or numbers from another system (a second time clock, your assembly system)? Export a CSV and add it here. Uploading the same kind of file for the same week again replaces it. Hours you upload are added to hours pulled from your POS.</p>
