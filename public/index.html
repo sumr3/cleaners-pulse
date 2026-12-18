@@ -608,10 +608,12 @@ Date range: the last 8 complete weeks.
 Make the report available through the API and tell me its API code.`}];
 S.codes={};
 function posPage(){const w=$('wk').value;
- $('reps').innerHTML=R.map((r,i)=>`<div class="card rep"><div class="hd"><h3>${i+1}. ${r.n}</h3><span class="pill ${S.codes[r.k]?'on':''}">${S.codes[r.k]?'Connected':(r.req?'Needed':'Optional')}</span></div>
+ // A report another one covers isn't needed: punches replace hours; Wesvic covers pieces by employee.
+ const covered=r=>r.k==='hours'&&S.codes.punches?'Not needed: Time Punches covers this.':r.k==='personpieces'&&S.wvOn?'Not needed: Wesvic covers this.':'';
+ $('reps').innerHTML=R.map((r,i)=>covered(r)?`<div class="card rep"><div class="hd"><h3>${i+1}. ${r.n}</h3><span class="pill on">Covered</span></div><p class="note">${covered(r)}</p></div>`:`<div class="card rep"><div class="hd"><h3>${i+1}. ${r.n}</h3><span class="pill ${S.codes[r.k]?'on':''}">${S.codes[r.k]?'Connected':(r.req?'Needed':'Optional')}</span></div>
   <p class="note">Used for: ${r.why}</p>${S.codes[r.k]?'<p class="note">Found automatically. Nothing to do.</p>':`<p class="note"><b>Not found in your POS. Paste this into your POS AI assistant to make it:</b></p><pre id="pr-${r.k}">${esc(r.p(w))}</pre>`}
   <div class="row">${S.codes[r.k]?'':`<button type="button" class="p" data-copy="${r.k}">Copy prompt</button>`}<input id="code-${r.k}" data-code="${r.k}" placeholder="Paste API code" value="${esc(S.codes[r.k]||'')}" style="max-width:260px" aria-label="API code for ${r.n}"><span class="note" id="cm-${r.k}"></span></div></div>`).join('');
- const need=R.filter(r=>r.req),done=need.filter(r=>S.codes[r.k]).length;$('sprog').textContent=`${done} of ${need.length}`;$('sbar').style.width=(done/need.length*100)+'%'}
+ const need=R.filter(r=>r.req&&!covered(r)),done=need.filter(r=>S.codes[r.k]).length;$('sprog').textContent=`${done} of ${need.length}`;$('sbar').style.width=(done/need.length*100)+'%'}
 $('reps').onclick=e=>{const k=e.target.dataset.copy;if(!k)return;const t=$('pr-'+k).textContent;navigator.clipboard.writeText(t).then(()=>$('cm-'+k).textContent='Copied. Now paste it into your POS AI assistant.',()=>$('cm-'+k).textContent='Select the text above and copy it')};
 $('reps').onchange=e=>{const k=e.target.dataset.code;if(!k)return;S.codes[k]=e.target.value.trim();posPage()};
 $('stest').onclick=async()=>{if(!S.demo&&sb&&S.company){if(S.role!=='owner'){$('smsg').textContent='Only the owner can test.';return}
@@ -1475,7 +1477,7 @@ function drawWhoco(){const M=S.memberships||[],r=S.role?S.role[0].toUpperCase()+
 
 /* Wesvic PieceCounter connection */
 async function wvLoad(){if(!sb||!S.company||S.role!=='owner'||S.demo){$('wvmsg').textContent=S.demo?'Demo: not connected.':'Only the owner can connect Wesvic.';return}
- const {data}=await sb.from('wesvic_connections').select('*').eq('company_id',S.company.id).maybeSingle();S.wvOn=!!(data&&data.enabled&&data.saved_at);$('wvon').checked=!!(data&&data.enabled);
+ const {data}=await sb.from('wesvic_connections').select('*').eq('company_id',S.company.id).maybeSingle();S.wvOn=!!(data&&data.enabled&&data.saved_at);try{if(S.view==='pos')posPage()}catch(e){}$('wvon').checked=!!(data&&data.enabled);
  const wvSaved=!!(data&&data.saved_at);['wvuser','wvpass','wvcode'].forEach(i=>{$(i).value='';$(i).placeholder=wvSaved?'•••••••• saved':''});$('wvsave').textContent=wvSaved?'Replace Wesvic login':'Save Wesvic login';
  $('wvmsg').textContent=!data||!data.saved_at?'Not connected.':`Login saved ${new Date(data.saved_at).toLocaleDateString()}.`+(data.last_pull_at?` Last pull ${new Date(data.last_pull_at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}: ${data.last_status==='ok'?'Fresh off the press! ':'Wrinkle: '}${data.last_detail||''}`:' Not pulled yet.')}
 $('wvsave').onclick=async()=>{if(S.demo||!sb||!S.company){$('wvmsg').textContent='Demo: nothing is saved.';return}if(S.role!=='owner'){$('wvmsg').textContent='Only the owner can do this.';return}
