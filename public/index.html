@@ -807,8 +807,12 @@ async function afterAuth(session){
  let pick=null;try{pick=localStorage.getItem('cp_company')}catch(e){}const data=all?[...all].sort((a,b)=>(b.companies?.id===pick)-(a.companies?.id===pick)):all;S.memberships=all||[];
  if(error){$('simsg').textContent='Signed in, but your company could not load: '+error.message;return}
  if(!data.length){S.company=null;go('newco');return}
- S.role=data[0].role;S.canPay=!!data[0].can_see_pay;S.myDepts=data[0].departments||[];S.company=data[0].companies;REAL=null;S.pc=null;S.codes={};drawWhoco();fillSetup();loadPos();wvLoad().catch(()=>{});try{await realInit()}catch(e){console.error(e)}try{const {data:mf}=await sb.auth.mfa.listFactors();S.mfaOn=(mf?.totp||[]).some(f=>f.status==='verified')}catch(e){}let land='dash';if(S.role==='owner'){try{const g=await gsCheck();if(g.filter(x=>!x.opt&&!x.done).length)land='start'}catch(e){}}go(land);pulse().catch(()=>{});mfaNudge()}
-if(sb)sb.auth.onAuthStateChange((_e,session)=>{setTimeout(()=>afterAuth(session),0)});
+ S.role=data[0].role;S.canPay=!!data[0].can_see_pay;S.myDepts=data[0].departments||[];S.company=data[0].companies;REAL=null;S.pc=null;S.codes={};drawWhoco();fillSetup();loadPos();wvLoad().catch(()=>{});try{await realInit()}catch(e){console.error(e)}try{const {data:mf}=await sb.auth.mfa.listFactors();S.mfaOn=(mf?.totp||[]).some(f=>f.status==='verified')}catch(e){}let land='dash';if(S.role==='owner'){try{const g=await gsCheck();if(g.filter(x=>!x.opt&&!x.done).length)land='start'}catch(e){}}if(!S.landed||S.switching)go(land);S.landed=true;S.switching=false;pulse().catch(()=>{});mfaNudge()}
+if(sb)sb.auth.onAuthStateChange((ev,session)=>{
+ // Token refreshes and focus events fire often: if this person is already loaded, stay on the page they're on.
+ if(session&&S.user===session.user.email&&S.company&&ev!=='SIGNED_IN'&&ev!=='INITIAL_SESSION')return;
+ if(session&&S.user===session.user.email&&S.company&&S.landed)return;
+ setTimeout(()=>afterAuth(session),0)});
 async function sendLink(){const em=$('em').value.trim();if(!em){$('simsg').textContent='Enter your email.';return}
  if(!sb){$('simsg').textContent='Sign-in is unavailable right now. Try the demo.';return}
  $('simsg').textContent='Sending…';let back=location.origin;try{back=sessionStorage.getItem('cp_consent')||back}catch(e){}const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:back}});
@@ -824,7 +828,7 @@ $('signin').onsubmit=async e=>{e.preventDefault();const em=$('em').value.trim(),
  if(error){$('simsg').textContent=/invalid/i.test(error.message)?'That email and password don\u2019t match. No password yet? Click Email me a sign-in link.':'Could not sign in: '+error.message;return}
  $('sipw').value='';$('simsg').textContent='Signed in.'};
 $('demo').onclick=()=>{demoRestore();S.demo=true;S.user='demo';S.company=null;$('who').textContent='Demo';$('whoco').textContent='Sample Cleaners · Owner (sample data)';go('dash');pulse();};
-$('out').onclick=async()=>{if(sb&&!S.demo)await sb.auth.signOut();S.user=null;S.demo=false;S.company=null;S.mfaPending=false;demoRestore();S.pc=null;topbar();go('signin')};
+$('out').onclick=async()=>{S.landed=false;if(sb&&!S.demo)await sb.auth.signOut();S.user=null;S.demo=false;S.company=null;S.mfaPending=false;demoRestore();S.pc=null;topbar();go('signin')};
 $('newco').onsubmit=async e=>{e.preventDefault();const n=$('nco').value.trim();if(!n){$('ncmsg').textContent='Enter a company name.';return}
  $('ncmsg').textContent='Creating…';const {data:cid,error}=await sb.rpc('create_company',{company_name:n,tz:$('ntz').value});
  if(error){$('ncmsg').textContent='Could not create: '+error.message;return}
@@ -832,7 +836,7 @@ $('newco').onsubmit=async e=>{e.preventDefault();const n=$('nco').value.trim();i
  const {data:{session}}=await sb.auth.getSession();afterAuth(session)};
 async function loadPos(){if(!sb||!S.company||S.role!=='owner')return;
  const {data:c}=await sb.from('pos_connections').select('api_url,key_saved_at').eq('company_id',S.company.id).maybeSingle();
- if(c){$('sdom').value=c.api_url||'';$('skmsg').textContent=c.key_saved_at?'Key saved '+new Date(c.key_saved_at).toLocaleDateString():'No key saved yet'}
+ if(c){$('sdom').value=c.api_url||'';$('skmsg').textContent=c.key_saved_at?'Key saved '+new Date(c.key_saved_at).toLocaleDateString():'No key saved yet';$('key').value='';$('key').placeholder=c.key_saved_at?'•••••••• saved (type a new key only to replace it)':''}
  const {data:rc}=await sb.from('report_codes').select('report_key,report_id').eq('company_id',S.company.id);(rc||[]).forEach(r=>{S.codes[r.report_key]=r.report_id})}
 $('ssave').onclick=async()=>{if(S.demo||!sb||!S.company){$('skmsg').textContent='Demo: nothing is saved.';return}
  if(S.role!=='owner'){$('skmsg').textContent='Only the owner can change this.';return}
@@ -1445,11 +1449,12 @@ function pcPressers(list,goalOf){$('pcpcard').classList.toggle('hide',!list);if(
 function drawWhoco(){const M=S.memberships||[],r=S.role?S.role[0].toUpperCase()+S.role.slice(1):'';
  if(M.length<2){$('whoco').textContent=S.company.name+' · '+r;return}
  $('whoco').innerHTML=`<select id="cosel" aria-label="Switch business" style="min-height:30px;padding:2px 8px;font-size:13px;width:auto;display:inline-block">${M.map(m=>`<option value="${m.companies.id}" ${m.companies.id===S.company.id?'selected':''}>${esc(m.companies.name)}</option>`).join('')}</select> · ${r}`;
- $('cosel').onchange=async e=>{try{localStorage.setItem('cp_company',e.target.value)}catch(_){}const {data:{session}}=await sb.auth.getSession();afterAuth(session)}}
+ $('cosel').onchange=async e=>{try{localStorage.setItem('cp_company',e.target.value)}catch(_){}S.switching=true;const {data:{session}}=await sb.auth.getSession();afterAuth(session)}}
 
 /* Wesvic PieceCounter connection */
 async function wvLoad(){if(!sb||!S.company||S.role!=='owner'||S.demo){$('wvmsg').textContent=S.demo?'Demo: not connected.':'Only the owner can connect Wesvic.';return}
  const {data}=await sb.from('wesvic_connections').select('*').eq('company_id',S.company.id).maybeSingle();S.wvOn=!!(data&&data.enabled&&data.saved_at);$('wvon').checked=!!(data&&data.enabled);
+ const wvSaved=!!(data&&data.saved_at);['wvuser','wvpass','wvcode'].forEach(i=>{$(i).value='';$(i).placeholder=wvSaved?'•••••••• saved':''});$('wvsave').textContent=wvSaved?'Replace Wesvic login':'Save Wesvic login';
  $('wvmsg').textContent=!data||!data.saved_at?'Not connected.':`Login saved ${new Date(data.saved_at).toLocaleDateString()}.`+(data.last_pull_at?` Last pull ${new Date(data.last_pull_at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}: ${data.last_status==='ok'?'Fresh off the press! ':'Wrinkle: '}${data.last_detail||''}`:' Not pulled yet.')}
 $('wvsave').onclick=async()=>{if(S.demo||!sb||!S.company){$('wvmsg').textContent='Demo: nothing is saved.';return}if(S.role!=='owner'){$('wvmsg').textContent='Only the owner can do this.';return}
  const u=$('wvuser').value.trim(),pw=$('wvpass').value,cc=$('wvcode').value.trim();if(!u||!pw||!cc){$('wvmsg').textContent='Enter all three.';return}
