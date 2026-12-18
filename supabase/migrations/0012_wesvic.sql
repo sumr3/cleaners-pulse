@@ -22,8 +22,13 @@ create table if not exists public.wesvic_state (
 alter table public.wesvic_state enable row level security;
 revoke all on public.wesvic_state from anon, authenticated;
 grant all on public.wesvic_state, public.wesvic_connections to service_role;
-grant select, update on public.wesvic_connections to authenticated;
-revoke all on public.wesvic_connections from anon;
+revoke all on public.wesvic_connections from anon, authenticated;
+grant select on public.wesvic_connections to authenticated;
+grant update (enabled) on public.wesvic_connections to authenticated;
+
+-- Tighten the POS connection the same way: owners can change the API address, never which sealed key it points to.
+revoke insert, update, delete on public.pos_connections from authenticated;
+grant update (api_url) on public.pos_connections to authenticated;
 
 -- The owner saves the Wesvic username, password and customer code; they're sealed in Vault and never readable again.
 create or replace function public.set_wesvic_login(c uuid, username text, password text, customer_code text) returns void
