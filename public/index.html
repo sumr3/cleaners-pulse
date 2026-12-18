@@ -283,6 +283,12 @@ table.edit input,table.edit select{min-height:34px;padding:4px 8px;font-size:14p
   <p class="note">Install Claude and its Chrome extension, open CleanPulse, then paste this into Claude. It walks you through everything and does the clicking. You only type your own password, API key and sign-in codes.</p>
   <pre id="cpsetup" style="white-space:pre-wrap">Help me set up CleanPulse at getcleanpulse.com for my dry cleaning business. Work in my open browser tab and do the clicking for me, one step at a time:
 1. Sign-in: I'll enter my email and click the link myself. Then create my company and check Setup (stores, departments, Golden Rules goals). Ask me about anything that doesn't match my business.
+   Departments: start from the labor codes my staff actually clock into, not from the Golden Rules list. Ask me what my codes are, or read them from my POS's labor or time clock report. Then:
+   - Golden Rules department I don't have (for example no wash-dry-fold): remove it.
+   - Code I have that isn't listed: add it to the department it belongs to, or add a new department.
+   - Several jobs on one code (for example everyone in production clocks into one code): keep one department for that code. The numbers are still right, just less detailed.
+   Don't tell me I have to create new labor codes. If I want more detail later, explain how to add a code in my POS, and that only hours clocked after that will split out.
+   Leave the goals at the Golden Rules unless I give you different ones.
 2. Two-step sign-in: open Setup and start it. I'll scan the QR code and type the code myself.
 3. Connect your POS: for each report card, open my POS in a new tab, paste the report prompt into its AI assistant (or build the report from the prompt), save it, and paste the report's API code back into CleanPulse. I'll type my POS API address and API key myself. Then press Test connection and tell me what it found.
 4. People and pay: I'll export my payroll as a CSV. Upload it on People and pay, check the column matches with me, and make sure every person's time clock name matches my POS.
@@ -906,7 +912,7 @@ async function gsCheck(){const c=S.company,st=c?.settings||{};const q=async(t,ex
   {k:'mfa',t:'Turn on two-step sign-in',d:'Protects pay data. Takes 2 minutes with an authenticator app on your phone.',v:'setup',done:!!S.mfaOn},
   {k:'basics',t:'Company basics and calendar',d:'Pay week start day, time zone, days open, holidays, and when time cards are approved.',v:'setup',done:!!st.approval},
   {k:'stores',t:'Add your stores',d:'Each store, its group, and its counter labor goal.',v:'setup',done:(st.stores||[]).length>0},
-  {k:'depts',t:'Set your departments and goals',d:'Labor codes, which sales each department is measured by, and goals. Golden Rules are filled in to start.',v:'setup',done:(st.depts||[]).length>0},
+  {k:'depts',t:'Departments and goals',d:'Default goals are already filled in from the Golden Rules. You can change them anytime in Setup. Once your first week is pulled, any labor code that doesn\'t match a department shows up on the Dashboard under Data checks.',v:'setup',done:true},
   {k:'pos',t:'Connect your POS',d:'Your POS web address, the report codes, then your key (you type it; nobody can view it after). Or skip this and upload CSVs.',v:'pos',done:!!(pos&&pos.key_saved_at)&&codes>0},
   {k:'wv',t:'Connect Wesvic',d:'Pieces by presser, pulled every night. Skip if you don\'t use Wesvic.',v:'pos',done:wv,opt:true},
   {k:'people',t:'Add people and pay',d:'Upload a CSV from your payroll system, then set standard hours for salaried staff.',v:'people',done:ppl>0},
