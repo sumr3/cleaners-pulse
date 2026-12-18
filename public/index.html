@@ -22,7 +22,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 input,select{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.chk{display:flex;gap:8px;align-items:center;font-weight:600}.chk input{width:18px;min-height:18px;margin:0}</style></head><body class="out">
+.chk{display:flex;gap:8px;align-items:center;font-weight:600}.chk input{width:18px;min-height:18px;margin:0}.stack{display:flex;flex-direction:column;gap:14px;max-width:760px}.stack>.card{margin:0}</style></head><body class="out">
 
 <style>
 header{background:light-dark(#f4f5f2,#1a2c23);color:var(--ink);border-right:1px solid var(--line)}
@@ -395,7 +395,7 @@ e out: hours still count toward overtime, but the department is left out of ever
  <h2>Connect your POS</h2>
  <div class="card" style="margin-bottom:14px"><h3>How to connect your POS</h3>
  <ol style="margin:8px 0 0;padding-left:20px;line-height:1.7"><li>Type your POS <b>API address</b> and <b>API key</b> below and click <b>Save POS connection</b>.</li><li>Click <b>Test connection</b>. CleanPulse finds the saved reports in your POS by name and connects them for you.</li><li>Anything it couldn't find shows below as <b>Not connected</b> (never $0). Only then use <b>Copy prompt</b> on that report: paste it into your POS's AI assistant to build it, and paste the new report's API code in the box.</li></ol></div>
- <div class="grid">
+ <div class="stack">
   <div class="card"><h3>Your POS account</h3>
    <label for="sdom">POS API address</label><input id="sdom" placeholder="From your POS's API settings">
    <label for="key">POS API key</label><input id="key" type="password" autocomplete="off" placeholder="Paste your key">
