@@ -321,7 +321,7 @@ Never ask me to tell you my passwords, API keys or codes, and never change anyth
   <div class="card"><h3>2. Systems you use</h3>
    <label for="posdata">POS data</label><select id="posdata"><option value="csv">Upload CSV exports</option><option value="api">Connect with API key</option></select>
    <label for="pay">Payroll</label><select id="pay"><option value="csv">Upload payroll CSV (any system)</option><option value="typed">Type in pay rates</option><option value="none">None</option></select>
-   <label for="wv">Assembly system (WesVic etc.)</label><select id="wv"><option value="none">Don't have one (presser rankings stay hidden)</option><option value="csv">Upload CSV from it</option><option value="pos">My POS tracks pieces by person</option></select></div>
+   <label for="wv">Assembly system (WesVic etc.)</label><select id="wv"><option value="none">Don't have one (presser rankings stay hidden)</option><option value="wesvic">Wesvic PieceCounter (connect on Connect your POS)</option><option value="csv">Upload CSV from it</option><option value="pos">My POS tracks pieces by person</option></select></div>
   <div class="card"><h3>3. Goals</h3>
    <label for="gp">Production labor % goal</label><input id="gp" type="number" value="18">
    <label for="gc">Counter (CSR) labor % goal</label><input id="gc" type="number" value="14">
@@ -357,6 +357,12 @@ Never ask me to tell you my passwords, API keys or codes, and never change anyth
    <div class="row"><button class="p" type="button" id="pullnow">Pull now</button><span id="pmsg" class="note">Last pulled: never</span></div>
    <div id="wheel" class="wheel hide" aria-hidden="true"><div class="wptr"></div><svg id="wsvg" viewBox="-110 -110 220 220" width="220" height="220"></svg><div class="whub">PULL</div></div>
    <p class="note">Pull now grabs the latest complete week for every connected report. Fewer pulls = fewer API calls to your POS.</p></div>
+  <div class="card"><h3>Wesvic PieceCounter <span class="note" style="font-weight:400">(optional)</span></h3><p class="note" style="margin:0 0 6px">Brings in each presser's pieces and station hours for Presser rankings and Pressers yesterday. Use a PieceCounter Webapp login (you can make one just for this). Wesvic allows one call every 5 minutes, so a pull takes 5 to 10 minutes and runs on its own each night.</p>
+   <label for="wvuser">PieceCounter username</label><input id="wvuser" autocomplete="off">
+   <label for="wvpass">Password</label><input id="wvpass" type="password" autocomplete="new-password">
+   <label for="wvcode">Customer code</label><input id="wvcode" autocomplete="off">
+   <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="p" id="wvsave">Save Wesvic login</button><button type="button" id="wvnow">Pull presser numbers now</button><label style="display:inline-flex;align-items:center;gap:6px;font-size:14px;margin:0"><input type="checkbox" id="wvon" style="width:18px;min-height:18px"> Pull every night</label></div>
+   <p class="note" id="wvmsg" aria-live="polite">Not connected.</p><p class="note" style="margin:0">The login is stored encrypted. After saving, nobody can view it, including you.</p></div>
   <div class="card"><h3>Pull older weeks</h3><p class="note" style="margin:0 0 6px">Fill in history, like last year for "Same week last year" and trends. Pulls one week at a time, oldest first.</p>
    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin:0"><div><label for="bf1" style="margin-top:0">From</label><input id="bf1" type="date"></div><div><label for="bf2" style="margin-top:0">To</label><input id="bf2" type="date"></div><button type="button" id="bfgo">Pull these weeks</button></div>
    <p class="note" id="bfmsg" aria-live="polite"></p></div>
@@ -716,7 +722,7 @@ $('repf').onsubmit=async e=>{e.preventDefault();const m=$('rm').value.trim();if(
 const views=[['signin','Sign in'],['newco','New company'],['mfa','Two-step sign-in'],['dash','Dashboard'],['pulse','Pulse Check'],['payroll','Weekly Payroll'],['onepager','One-Pager'],['ifthen','If/Then'],['people','People and pay'],['upload','Upload data'],['pos','Connect your POS'],['team','Team'],['bill','Subscription'],['sources','Where numbers come from'],['help','Help'],['setup','Setup'],['report','Report a problem']];
 
 function go(v){try{if(!realOn()&&DEMO.BASE){PDEPTS=[...DEMO.PDEPTS];BASE=DEMO.BASE.map(p=>({...p,h:{...p.h}}))}}catch(e){}if(!S.user&&v!=='signin')v='signin';if(S.mfaPending&&S.user&&v!=='signin')v='mfa';if(S.user&&!S.demo&&!S.company&&v!=='signin')v='newco';S.view=v;views.forEach(([k])=>$('v-'+k).classList.toggle('hide',k!==v));
- document.body.classList.toggle('out',!S.user||v==='newco'||v==='mfa');$('nav').innerHTML=views.filter(([k])=>k!=='signin'&&k!=='newco'&&k!=='report'&&k!=='mfa').map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${ico(k)}<span>${l}</span></button>`).join('');if(v==='dash')dash();if(v==='pulse')pulse();if(v==='setup'){setup();mfaRefresh()}if(v==='pos')posPage();if(v==='team')team();if(v==='payroll')payroll();if(v==='onepager')onePager();if(v==='sources')sourcesPage();if(v==='ifthen'&&!IF)ifLoad();if(v==='people')pLoad()}
+ document.body.classList.toggle('out',!S.user||v==='newco'||v==='mfa');$('nav').innerHTML=views.filter(([k])=>k!=='signin'&&k!=='newco'&&k!=='report'&&k!=='mfa').map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${ico(k)}<span>${l}</span></button>`).join('');if(v==='dash')dash();if(v==='pulse')pulse();if(v==='setup'){setup();mfaRefresh()}if(v==='pos'){posPage();wvLoad()}if(v==='team')team();if(v==='payroll')payroll();if(v==='onepager')onePager();if(v==='sources')sourcesPage();if(v==='ifthen'&&!IF)ifLoad();if(v==='people')pLoad()}
 $('menu').onclick=()=>{const o=$('nav').classList.toggle('open');$('menu').setAttribute('aria-expanded',o)};
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b){go(b.dataset.v);$('nav').classList.remove('open');$('menu').setAttribute('aria-expanded','false')}};
 const SB_URL='https://pdghkataxjrrufqoofcz.supabase.co',SB_KEY='sb_publishable_7wy6HRKe-beIFaG53KT04g_wAOVHHHE';
@@ -737,7 +743,7 @@ async function afterAuth(session){
  let pick=null;try{pick=localStorage.getItem('cp_company')}catch(e){}const data=all?[...all].sort((a,b)=>(b.companies?.id===pick)-(a.companies?.id===pick)):all;S.memberships=all||[];
  if(error){$('simsg').textContent='Signed in, but your company could not load: '+error.message;return}
  if(!data.length){S.company=null;go('newco');return}
- S.role=data[0].role;S.canPay=!!data[0].can_see_pay;S.myDepts=data[0].departments||[];S.company=data[0].companies;REAL=null;S.pc=null;S.codes={};drawWhoco();fillSetup();loadPos();try{await realInit()}catch(e){console.error(e)}go('dash');pulse().catch(()=>{});sb.auth.mfa.listFactors().then(({data})=>{S.mfaOn=(data?.totp||[]).some(f=>f.status==='verified');mfaNudge()})}
+ S.role=data[0].role;S.canPay=!!data[0].can_see_pay;S.myDepts=data[0].departments||[];S.company=data[0].companies;REAL=null;S.pc=null;S.codes={};drawWhoco();fillSetup();loadPos();wvLoad().catch(()=>{});try{await realInit()}catch(e){console.error(e)}go('dash');pulse().catch(()=>{});sb.auth.mfa.listFactors().then(({data})=>{S.mfaOn=(data?.totp||[]).some(f=>f.status==='verified');mfaNudge()})}
 if(sb)sb.auth.onAuthStateChange((_e,session)=>{setTimeout(()=>afterAuth(session),0)});
 $('signin').onsubmit=async e=>{e.preventDefault();const em=$('em').value.trim();if(!em){$('simsg').textContent='Enter your email.';return}
  if(!sb){$('simsg').textContent='Sign-in is unavailable right now. Try the demo.';return}
@@ -989,7 +995,7 @@ function dashReal(){const ws=$('dw').value,W=REAL.byWeek[ws],rows=weekRows(1),t=
  const st=REAL.st,dd=REAL.dd,unit=d=>{const m=(dd.find(x=>x.n===d)||{}).m;return m==='Pounds'?W.pounds[d]:m==='Pieces'?W.pieces[d]:null};
  const items=PDEPTS.filter(d=>t[d]&&(t[d].h||t[d].w||t[d].s)).map(d=>{const c=dd.find(x=>x.n===d)||{};return {n:d,h:t[d].h,w:t[d].w,s:t[d].s,g:c.g??Math.round((PGOAL[d]||0)*100),m:c.m||'—',u:unit(d)||null,pg:c.pg??(c.m==='Pieces'?(st.goals||{}).pplh:null),prod:prod.includes(d)}});
  S.dash={items,canPay,W,ws,inc:W.totalIncoming,goals:st.goals||{},rows};document.querySelectorAll('#v-dash .ownx').forEach(c=>c.classList.toggle('hide',S.role!=='owner'&&!(c.querySelector('#rank,#ly,#trend'))));
- drawDetail();drawRatios();drawRank(rankReal(W,rows,prod));{const noWv=((st.systems||{}).wv||'none')==='none'&&!(S.codes||{}).personpieces&&!(W.personPieces||[]).length;S.noWv=noWv;setTimeout(()=>$('rank').closest('.card').classList.toggle('hide',noWv),0)}drawChecks(checksReal(W,rows,nr));drawOfficial(ws);drawPaid(ws,rows);dashLater(ws,prod);
+ drawDetail();drawRatios();drawRank(rankReal(W,rows,prod));{const noWv=((st.systems||{}).wv||'none')==='none'&&!S.wvOn&&!(S.codes||{}).personpieces&&!(W.personPieces||[]).length;S.noWv=noWv;setTimeout(()=>$('rank').closest('.card').classList.toggle('hide',noWv),0)}drawChecks(checksReal(W,rows,nr));drawOfficial(ws);drawPaid(ws,rows);dashLater(ws,prod);
  drawStoresReal(W,rows,canPay)}
 function drawStoresReal(W,rows,canPay){const st=REAL.st,names=Object.keys(W.stores),tot=Object.values(W.stores).reduce((a,v)=>a+v,0),goal=((st.goals||{}).csr||14)/100;
  if(!names.length){$('stb').innerHTML='<tr><td colspan="7" class="note">No store sales yet. Connect the Incoming Sales report on Connect your POS.</td></tr>';return}
@@ -1161,7 +1167,7 @@ function demoRaw(){const code=n=>({Laundry:'LNDY','Dry Press':'DC',Counter:'CSR-
  const counts=D.filter(d=>d.p).map(d=>({kind:'pieces',dept:d.n,value:d.p,source:'pos'}));return {grid,sales,counts}}
 function report(k,dn){const ws=$('dw').value,W=realOn()?REAL.byWeek[ws]:null,R=W&&W.raw?W.raw:demoRaw(),mD=realOn()?mapDept:(x=>x),dd=(realOn()?REAL.dd:S.depts).find(x=>x.n===dn),lb=dd&&dd.m==='Pounds',st=realOn()?REAL.st:{};
  const up=t=>{const u=W&&(W.uploads||[]).find(x=>x.t===t);return u?`CSV: ${u.f} (uploaded ${new Date(u.at).toLocaleDateString('en-US',{month:'short',day:'numeric'})})`:'CSV upload'};
- const from=(x,t)=>x.source==='csv'?up(t):'POS';
+ const from=(x,t)=>x.source==='csv'?up(t):x.source==='wesvic'?'Wesvic':'POS';
  if(k==='hours'||k==='labor'||k==='ot'||((k==='pph')&&!lb&&false))return {title:'Hours by Labor Code',head:['Person','Labor code','Department','Regular hours','Overtime hours','From'],all:R.grid.map(x=>({d:x.dept,ot:+x.ot_hours,c:[x.person,x.task,x.dept,(+x.reg_hours).toFixed(2),(+x.ot_hours).toFixed(2),from(x,'hours')]})),pick:r=>(!dn||r.d===dn)&&(k!=='ot'||r.ot>0)};
  if(k==='sales'||k==='pct'||k==='total'){const b=String((dd||{}).b||(dn&&/Counter|Routes/.test(dn)?'incoming':'')).toLowerCase(),inc=k==='total'||b==='incoming';
   return {title:inc?'Incoming Sales':'Assembled Sales',head:['Kind','POS department','Store','Sales','Counts toward','From'],all:R.sales.filter(x=>inc?x.kind==='incoming':x.kind==='assembled').map(x=>({d:x.kind==='incoming'?x.store:(mD(x.dept)||''),c:[x.kind==='incoming'?'Incoming':'Assembled',x.dept||'—',x.store,money(+x.sales),x.kind==='incoming'?'All stores':(mD(x.dept)||'No department'),from(x,x.kind==='incoming'?'incoming':'sales')]})),
@@ -1247,7 +1253,7 @@ async function sourcesPage(){const real=realOn(),own=S.demo||S.role==='owner';if
   ['Incoming sales (no tax), by store','POS','CLEAN PULSE - Incoming Sales Weekly',how('incoming'),when('incoming'),nw(newest.inc)],
   ['Pieces by department','POS','CLEAN PULSE - Pieces by Department Weekly',how('pieces'),when('pieces'),nw(newest.pc)],
   ['Pounds (sold by the pound)','POS','CLEAN PULSE - Wash & Fold Pounds Weekly',how('pounds'),when('pounds'),nw(newest.lb)],
-  ['Pieces by person (presser rankings)','POS or assembly system','CLEAN PULSE - Pieces by Employee Weekly, or an assembly-system CSV',how('personpieces'),when('personpieces'),nw(newest.pp)],
+  ['Pieces by person (presser rankings)','Wesvic PieceCounter, POS or assembly system',S.wvOn?'Wesvic Work Session History (pieces and station hours)':'CLEAN PULSE - Pieces by Employee Weekly, or an assembly-system CSV',S.wvOn?'Automatic pull through the Wesvic API':how('personpieces'),S.wvOn?'Every night after midnight, one call every 5 minutes':when('personpieces'),nw(newest.pp)],
   ['Hourly rates and raises','You','People and pay (typed or payroll CSV)','By hand or payroll CSV','When a rate changes (raises keep their start date)','Current'],
   ['Salaries, standard hours and home departments','You','People and pay','By hand or payroll CSV','When a salary or role changes','Current'],
   ['Holidays, closures and salaried days off','You','People and pay → Days off','By hand','As they happen','Current'],
@@ -1271,6 +1277,20 @@ function drawWhoco(){const M=S.memberships||[],r=S.role?S.role[0].toUpperCase()+
  if(M.length<2){$('whoco').textContent=S.company.name+' · '+r;return}
  $('whoco').innerHTML=`<select id="cosel" aria-label="Switch business" style="min-height:30px;padding:2px 8px;font-size:13px;width:auto;display:inline-block">${M.map(m=>`<option value="${m.companies.id}" ${m.companies.id===S.company.id?'selected':''}>${esc(m.companies.name)}</option>`).join('')}</select> · ${r}`;
  $('cosel').onchange=async e=>{try{localStorage.setItem('cp_company',e.target.value)}catch(_){}const {data:{session}}=await sb.auth.getSession();afterAuth(session)}}
+
+/* Wesvic PieceCounter connection */
+async function wvLoad(){if(!sb||!S.company||S.role!=='owner'||S.demo){$('wvmsg').textContent=S.demo?'Demo: not connected.':'Only the owner can connect Wesvic.';return}
+ const {data}=await sb.from('wesvic_connections').select('*').eq('company_id',S.company.id).maybeSingle();S.wvOn=!!(data&&data.enabled&&data.saved_at);$('wvon').checked=!!(data&&data.enabled);
+ $('wvmsg').textContent=!data||!data.saved_at?'Not connected.':`Login saved ${new Date(data.saved_at).toLocaleDateString()}.`+(data.last_pull_at?` Last pull ${new Date(data.last_pull_at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}: ${data.last_status==='ok'?'Fresh off the press! ':'Wrinkle: '}${data.last_detail||''}`:' Not pulled yet.')}
+$('wvsave').onclick=async()=>{if(S.demo||!sb||!S.company){$('wvmsg').textContent='Demo: nothing is saved.';return}if(S.role!=='owner'){$('wvmsg').textContent='Only the owner can do this.';return}
+ const u=$('wvuser').value.trim(),pw=$('wvpass').value,cc=$('wvcode').value.trim();if(!u||!pw||!cc){$('wvmsg').textContent='Enter all three.';return}
+ $('wvmsg').textContent='Saving…';const {error}=await sb.rpc('set_wesvic_login',{c:S.company.id,username:u,password:pw,customer_code:cc});$('wvpass').value='';
+ if(error){$('wvmsg').textContent='Could not save: '+error.message;return}$('wvuser').value='';$('wvcode').value='';await wvLoad();$('wvmsg').textContent+=' Press Pull presser numbers now to test it.'};
+$('wvnow').onclick=async()=>{if(S.demo||!sb||!S.company){$('wvmsg').textContent='Demo: nothing is pulled.';return}$('wvnow').disabled=true;
+ const {data,error}=await sb.functions.invoke('pos-pull',{body:{company_id:S.company.id,action:'wesvic'}});$('wvnow').disabled=false;
+ if(error){let m=error.message;try{m=(await error.context.json()).error||m}catch(_){}$('wvmsg').textContent='Wrinkle: '+m;return}
+ const t=new Date(data.next_at);$('wvmsg').textContent=`Queued. The first step starts about ${t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}; with ${data.steps} step${data.steps>1?'s':''} 5 minutes apart, numbers land in about ${data.steps*5+5} minutes. Come back and refresh this page.`};
+$('wvon').onchange=async()=>{if(S.demo||!sb||!S.company)return;const {error}=await sb.from('wesvic_connections').update({enabled:$('wvon').checked}).eq('company_id',S.company.id);$('wvmsg').textContent=error?'Could not save: '+error.message:($('wvon').checked?'Nightly Wesvic pull is on.':'Nightly Wesvic pull is off.')};
 
 /* People and pay rates */
 let PP=null,PDEL=[];

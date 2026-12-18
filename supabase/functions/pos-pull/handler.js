@@ -186,17 +186,96 @@ async function weeklyEmail(admin, cid, wk) {
   return r.ok ? 'sent' : 'email failed: ' + r.status;
 }
 
+
+// ---- Wesvic PieceCounter (presser pieces and station hours). Wesvic asks for at most one call every five minutes. ----
+const WV_BASE = 'https://www.piececounter.com/DashboardWebApi2/Api/';
+const WV_GAP = 5 * 60 * 1000 + 5000;
+async function wvCall(admin, cid, path) {
+  const { data: raw } = await admin.rpc('get_wesvic_login', { c: cid });
+  if (!raw) throw new Error('Save the Wesvic login on Connect your POS first.');
+  const k = JSON.parse(raw);
+  await admin.from('wesvic_state').update({ last_call_at: new Date().toISOString() }).eq('company_id', cid);
+  const lr = await fetch(WV_BASE + 'Auth/Login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ Username: k.u, Password: k.p, CustomerCode: k.c }) });
+  const sc = typeof lr.headers.getSetCookie === 'function' ? lr.headers.getSetCookie() : [lr.headers.get('set-cookie') || ''];
+  const cookie = sc.filter(Boolean).map((c) => String(c).split(';')[0]).join('; ');
+  if (!cookie) throw new Error('Wesvic sign-in failed (status ' + lr.status + '). Check the username, password and customer code.');
+  const r = await fetch(WV_BASE + path, { headers: { Cookie: cookie, Accept: 'application/json' } });
+  if (r.status !== 200) throw new Error('Wesvic returned status ' + r.status + '.');
+  const d = await r.json();
+  if (!Array.isArray(d)) throw new Error('Wesvic sent something unexpected.');
+  return d;
+}
+async function wesvicQueue(admin, cid) {
+  const { data: st } = await admin.from('wesvic_state').select('*').eq('company_id', cid).maybeSingle();
+  const stale = !st || !st.employees_at || Date.now() - Date.parse(st.employees_at) > 7 * 864e5;
+  const last = st && st.last_call_at ? Date.parse(st.last_call_at) : 0;
+  const next = new Date(Math.max(Date.now(), last + WV_GAP)).toISOString();
+  await admin.from('wesvic_state').upsert({ company_id: cid, step: stale ? 'employees' : 'history', next_at: next });
+  return { queued: true, next_at: next, steps: stale ? 2 : 1 };
+}
+async function wesvicRun(admin) {
+  const now = new Date().toISOString();
+  const { data: rows } = await admin.from('wesvic_state').select('*').neq('step', 'idle').or(`next_at.is.null,next_at.lte.${now}`);
+  let done = 0;
+  for (const st of rows || []) {
+    const cid = st.company_id;
+    if (st.last_call_at && Date.now() - Date.parse(st.last_call_at) < WV_GAP) { await admin.from('wesvic_state').update({ next_at: new Date(Date.parse(st.last_call_at) + WV_GAP).toISOString() }).eq('company_id', cid); continue; }
+    const status = (s, d) => admin.from('wesvic_connections').update({ last_pull_at: new Date().toISOString(), last_status: s, last_detail: d }).eq('company_id', cid);
+    try {
+      if (st.step === 'employees') {
+        const list = await wvCall(admin, cid, 'Employees/Get');
+        const m = {}; list.forEach((e) => { const id = e.employeeId ?? e.id; const nm = e.employeeName || e.name || [e.lastName, e.firstName].filter(Boolean).join(', '); if (id != null && nm) m[id] = nm; });
+        await admin.from('wesvic_state').update({ employees: m, employees_at: new Date().toISOString(), step: 'history', next_at: new Date(Date.now() + WV_GAP).toISOString() }).eq('company_id', cid);
+        done++; continue;
+      }
+      const { data: co } = await admin.from('companies').select('time_zone,week_starts_on').eq('id', cid).single();
+      const tz = co.time_zone || 'America/Chicago', wso = co.week_starts_on ?? 1, w = weekSoFar(tz, wso);
+      const days = Math.min(30, w.dayIndex + 8);
+      const hist = await wvCall(admin, cid, `WorkSessionHistory/Get?AsOfDate=${w.end}&days=${days}`);
+      const { data: ppl } = await admin.from('people').select('name,employee_code,last_first').eq('company_id', cid);
+      const L = { people: Object.fromEntries((ppl || []).map((p) => [p.name, { code: p.employee_code, lastFirst: p.last_first }])) };
+      const names = st.employees || {}, agg = {};
+      for (const r of hist) {
+        const day = String(r.startDateTime || '').slice(0, 10); if (!day) continue;
+        const raw = names[r.employeeId] || ('Wesvic #' + r.employeeId), np = nameParts(raw);
+        const person = matchPerson({ fullName: np.fullName, lastFirst: np.lastFirst }, L);
+        const idx = (new Date(day + 'T12:00:00Z').getUTCDay() - wso + 7) % 7, ws = addDays(day, -idx);
+        const key = person + '|' + day, a = agg[key] = agg[key] || { person, day, week_start: ws, pieces: 0, hours: 0 };
+        a.pieces += Number(r.pieces) || 0; a.hours += Number(r.hours) || 0;
+      }
+      const rowsOut = Object.values(agg).filter((a) => a.pieces || a.hours);
+      const weeks = [...new Set(rowsOut.map((a) => a.week_start))];
+      for (const ws of weeks) await admin.from('weekly_person_pieces').delete().eq('company_id', cid).eq('week_start', ws).eq('source', 'wesvic');
+      for (let i = 0; i < rowsOut.length; i += 500) {
+        const ins = await admin.from('weekly_person_pieces').insert(rowsOut.slice(i, i + 500).map((a) => ({ company_id: cid, week_start: a.week_start, day: a.day, person: a.person, pieces: round2(a.pieces), hours: round2(a.hours), source: 'wesvic' })));
+        if (ins.error) throw new Error(ins.error.message);
+      }
+      await admin.from('wesvic_state').update({ step: 'idle', next_at: null }).eq('company_id', cid);
+      await status('ok', `${rowsOut.length} presser-days through ${w.end}`);
+      await admin.from('pull_log').insert({ company_id: cid, week_start: w.start, kind: 'wesvic', status: 'ok', detail: `${rowsOut.length} presser-days` });
+      done++;
+    } catch (err) {
+      const msg = String((err && err.message) || err);
+      await admin.from('wesvic_state').update({ step: 'idle', next_at: null }).eq('company_id', cid);
+      await status('error', msg);
+      await admin.from('pull_log').insert({ company_id: cid, week_start: null, kind: 'wesvic', status: 'error', detail: msg });
+    }
+  }
+  return { done };
+}
+
 // Hourly job. Nightly pulls (pull_schedule 'daily'): at local midnight, the week so far.
 // Both 'daily' and 'weekly': on the time-card approval day and hour, the finished week, marked Official, then the weekly email.
 async function nightly(admin) {
-  const { data: cos } = await admin.from('companies').select('id,time_zone,week_starts_on,pull_schedule,settings').in('pull_schedule', ['daily', 'weekly']);
+  const { data: cos } = await admin.from('companies').select('id,time_zone,week_starts_on,pull_schedule,settings');
   let ran = 0, failed = 0;
   for (const c of cos || []) {
     const tz = c.time_zone || 'America/Chicago', now = localNow(tz), ap = ((c.settings || {}).approval) || { day: 2, hour: 13 };
     const dow = new Date(now.ymd + 'T12:00:00Z').getUTCDay();
     const jobs = [];
     if (c.pull_schedule === 'daily' && now.hour === 0) jobs.push({ pulse: true, nightly: true });
-    if (dow === +ap.day && now.hour === +ap.hour) jobs.push({ official: true, nightly: true });
+    if (now.hour === 0) { const { data: wc } = await admin.from('wesvic_connections').select('enabled').eq('company_id', c.id).maybeSingle(); if (wc && wc.enabled) await wesvicQueue(admin, c.id).catch(() => {}); }
+    if (c.pull_schedule !== 'manual' && dow === +ap.day && now.hour === +ap.hour) jobs.push({ official: true, nightly: true });
     for (const o of jobs) {
       try {
         const r = await pullCompany(admin, c.id, null, o); ran++; if (r.errors.length) failed++;
@@ -218,6 +297,7 @@ Deno.serve(async (req) => {
     if (body.cron_token) {
       const { data: ok } = await admin.rpc('cron_token_ok', { t: String(body.cron_token) });
       if (ok !== true) return reply({ error: 'Not allowed.' }, 401);
+      if (body.job === 'wesvic') return reply(await wesvicRun(admin));
       return reply(await nightly(admin));
     }
     const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
@@ -234,6 +314,7 @@ Deno.serve(async (req) => {
     if (!m || m.role !== 'owner') return reply({ error: 'Only the owner can connect or pull from the POS.' }, 403);
     if (body.action === 'test') return reply(await testCompany(admin, cid));
     if (body.action === 'pulse') return reply(await pullCompany(admin, cid, null, { pulse: true }));
+    if (body.action === 'wesvic') return reply(await wesvicQueue(admin, cid));
     if (body.action === 'backfill') {
       // Older weeks, oldest first, as many as fit in about 100 seconds. The page calls again with "next" until done.
       const ok = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x || '');
