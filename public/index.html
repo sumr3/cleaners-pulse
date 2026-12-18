@@ -397,7 +397,7 @@ e out: hours still count toward overtime, but the department is left out of ever
  <ol style="margin:8px 0 0;padding-left:20px;line-height:1.7"><li>Type your POS <b>API address</b> and <b>API key</b> below and click <b>Save POS connection</b>.</li><li>Click <b>Test connection</b>. CleanPulse finds the saved reports in your POS by name and connects them for you.</li><li>Anything it couldn't find shows below as <b>Not connected</b> (never $0). Only then use <b>Copy prompt</b> on that report: paste it into your POS's AI assistant to build it, and paste the new report's API code in the box.</li></ol></div>
  <div class="stack">
   <div class="card"><h3>Your POS account</h3>
-   <label for="sdom">POS API address</label><input id="sdom" placeholder="From your POS's API settings">
+   <label for="sdom">POS API address</label><input id="sdom" placeholder="The web address you sign in to your POS at, e.g. yourbusiness.example.com">
    <label for="key">POS API key</label><input id="key" type="password" autocomplete="off" placeholder="Paste your key">
    <div class="row"><button class="p" type="button" id="ssave">1. Save POS connection</button><span class="note" id="skmsg"></span></div>
    <div class="row"><button class="p" type="button" id="stest">2. Test connection</button></div><p id="smsg" class="note" aria-live="polite"></p><p class="note">The key is stored encrypted. After saving, nobody can view it, including you. Only the scheduled pull can use it.</p></div>
@@ -841,7 +841,7 @@ async function loadPos(){if(!sb||!S.company||S.role!=='owner')return;
  const {data:rc}=await sb.from('report_codes').select('report_key,report_id').eq('company_id',S.company.id);(rc||[]).forEach(r=>{S.codes[r.report_key]=r.report_id})}
 $('ssave').onclick=async()=>{if(S.demo||!sb||!S.company){$('skmsg').textContent='Demo: nothing is saved.';return}
  if(S.role!=='owner'){$('skmsg').textContent='Only the owner can change this.';return}
- $('skmsg').textContent='Saving…';const u=await sb.from('pos_connections').update({api_url:$('sdom').value.trim()||null}).eq('company_id',S.company.id);
+ $('skmsg').textContent='Saving…';const u=await sb.from('pos_connections').update({api_url:(()=>{let v=$('sdom').value.trim();if(!v)return null;try{const h=new URL(/^https?:/i.test(v)?v:'https://'+v).host;$('sdom').value=h;return h}catch(_){return v}})()}).eq('company_id',S.company.id);
  if(u.error){$('skmsg').textContent='Could not save: '+u.error.message;return}
  const k=$('key').value.trim();if(k){const r=await sb.rpc('set_pos_key',{c:S.company.id,api_key:k});$('key').value='';if(r.error){$('skmsg').textContent='Key not saved: '+r.error.message;return}}
  const rows=Object.entries(S.codes).filter(([,v])=>v).map(([report_key,report_id])=>({company_id:S.company.id,report_key,report_id}));
