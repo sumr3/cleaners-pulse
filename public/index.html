@@ -347,9 +347,9 @@ Never ask me to tell you my passwords, API keys or codes, and never change anyth
 <section id="v-setup" class="hide">
  <h2>Owner setup</h2>
  <p class="note" style="margin:4px 0 0">Your company starts with <b>the Golden Rules</b>, the healthy range for your pulse: departments, labor % goals, overtime after 40 hours, and which sales each department is measured against. Change anything here.</p>
- <div class="card" id="pwcard" style="margin:12px 0"><h3>Password</h3><p class="note" style="margin:0 0 6px">Optional. Set one so you can sign in with your email and password and let your browser or phone remember it. You can still use the email link any time.</p>
+ <form class="card" id="pwcard" style="margin:12px 0" autocomplete="on"><h3>Password</h3><input id="pwuser" type="email" autocomplete="username" style="display:none" aria-hidden="true" tabindex="-1"><p class="note" style="margin:0 0 6px">Optional. Set one so you can sign in with your email and password and let your browser or phone remember it. You can still use the email link any time.</p>
   <div class="grid"><div><label for="pw1">New password (at least 10 characters)</label><input id="pw1" type="password" autocomplete="new-password"></div><div><label for="pw2">Type it again</label><input id="pw2" type="password" autocomplete="new-password"></div></div>
-  <div class="row"><button type="button" class="p" id="pwsave">Save password</button><span class="note" id="pwmsg" aria-live="polite"></span></div></div>
+  <div class="row"><button type="submit" class="p" id="pwsave">Save password</button><span class="note" id="pwmsg" aria-live="polite"></span></div></form>
  <div class="card" id="mfacard" style="margin:12px 0"><h3>Two-step sign-in</h3>
   <p class="note">Adds a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password and others) every time you sign in. Strongly recommended for owners, since you can see payroll.</p>
   <p id="mfastate" style="margin:6px 0">Checking…</p>
@@ -843,10 +843,10 @@ async function sendLink(){const em=$('em').value.trim();if(!em){$('simsg').textC
  $('simsg').textContent='Sending…';let back=location.origin;try{back=sessionStorage.getItem('cp_consent')||back}catch(e){}const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:back}});
  $('simsg').textContent=error?'Could not send the link: '+error.message:'Check your email for the sign-in link. You can close this tab.'}
 $('silink').onclick=sendLink;
-$('pwsave').onclick=async()=>{const a=$('pw1').value,b=$('pw2').value;if(S.demo||!sb||!S.user){$('pwmsg').textContent='Sign in first. The demo has no account.';return}
+$('pwcard').onsubmit=async e=>{e.preventDefault();$('pwuser').value=S.user||'';const a=$('pw1').value,b=$('pw2').value;if(S.demo||!sb||!S.user){$('pwmsg').textContent='Sign in first. The demo has no account.';return}
  if(a.length<10){$('pwmsg').textContent='Use at least 10 characters.';return}if(a!==b){$('pwmsg').textContent='The two passwords don\u2019t match.';return}
- $('pwmsg').textContent='Saving…';const {error}=await sb.auth.updateUser({password:a});$('pw1').value='';$('pw2').value='';
- $('pwmsg').textContent=error?'Could not save: '+error.message:'Saved. Next time, sign in with your email and this password.'};
+ $('pwmsg').textContent='Saving…';$('pwuser').value=S.user||'';const {error}=await sb.auth.updateUser({password:a});setTimeout(()=>{$('pw1').value='';$('pw2').value=''},1500);
+ $('pwmsg').textContent=error?'Could not save: '+error.message:'Saved. Your browser may offer to remember it. Next time, sign in with your email and this password.'};
 $('signin').onsubmit=async e=>{e.preventDefault();const em=$('em').value.trim(),pw=$('sipw').value;if(!em){$('simsg').textContent='Enter your email.';return}
  if(!pw)return sendLink();if(!sb){$('simsg').textContent='Sign-in is unavailable right now. Try the demo.';return}
  $('simsg').textContent='Signing in…';const {error}=await sb.auth.signInWithPassword({email:em,password:pw});
