@@ -113,17 +113,29 @@ async function pullCompany(admin, cid, weekStart, opts = {}) {
   if (hoursKey) {
     try {
       const rep = await fetchReport(conn, code[hoursKey], s, e);
-      let grid, punches = [];
+      let grid, punches = [], raw = [];
       if (isPunchReport(rep)) {
-        punches = splitPunches(punchesFlexible(rep, wk.start, wk.end), L);
-        grid = splitOvertime(punchesFlexible(rep, wk.start, wk.end), L);
+        raw = punchesFlexible(rep, wk.start, wk.end);
+        punches = splitPunches(raw, L);
+        grid = splitOvertime(raw, L);
       } else {
         grid = hoursFromSummary(rep, wk.start, (p) => { const who = matchPerson(p, L); return (L.people[who] || {}).ignoreClockIns ? '' : who; }, (t) => deptOf(t, '', L));
       }
       await replace('weekly_grid', grid.map((g) => ({ company_id: cid, week_start: wk.start, person: g.person, dept: g.dept, task: g.task, reg_hours: g.reg, ot_hours: g.ot, source: 'pos' })), { source: 'pos' });
       await replace('weekly_punches', punches.map((p) => ({ company_id: cid, week_start: wk.start, person: p.person, dept: p.dept, task: p.task, start_at: p.start, end_at: p.end || null, hours: p.hours, reg_hours: p.reg, ot_hours: p.ot })));
       const known = new Set((ppl || []).map((p) => p.name.toLowerCase()));
-      result.newPeople = [...new Set(grid.map((g) => g.person))].filter((n) => !known.has(n.toLowerCase()));
+      result.newPeople = [...new Set(grid.map((g) => g.person))].filter((n) => n && n !== 'Unknown' && !known.has(n.toLowerCase()));
+      // Add everyone who clocked in and isn't in People yet, with their POS employee code so payroll can match them.
+      // Pay rates are never guessed: they come from payroll (upload or the Claude connector) or are typed in.
+      if (result.newPeople.length) {
+        const info = {}, tempCode = String(settings.tempCode || 'temp').toLowerCase();
+        for (const r of raw) { const who = matchPerson(r, L); if (!info[who]) info[who] = r; }
+        const add = result.newPeople.map((n) => { const r = info[n] || {}, isTemp = String(r.employeeCode || '').toLowerCase() === tempCode;
+          return { company_id: cid, name: n, full_name: r.fullName || null, employee_code: isTemp ? null : (r.employeeCode || null), last_first: r.lastFirst || null,
+            pay_type: isTemp ? 'Temp' : 'Hourly', rate: isTemp && settings.tempRate?.reg ? settings.tempRate.reg : null, active: true }; });
+        const ins = await admin.from('people').upsert(add, { onConflict: 'company_id,name', ignoreDuplicates: true });
+        if (ins.error) result.errors.push('people: ' + ins.error.message); else result.done.push(`people: added ${add.length}`);
+      }
       result.unmapped = [...new Set(grid.filter((g) => g.dept === 'Unmapped').map((g) => g.task))];
       result.done.push(`hours: ${grid.length} rows${punches.length ? `, ${punches.length} clock-ins` : ''}`);
       await log('hours', 'ok', `${grid.length} rows`);
