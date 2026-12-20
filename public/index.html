@@ -936,13 +936,15 @@ $('fillgo').onclick=async()=>{if(S.demo||!sb||!S.company){$('fillmsg').textConte
   return f.k==='Labor code'?'__new':''};
  $('fillrows').innerHTML=S.fill.map((f,i)=>{const g=guess(f),sel=v=>v===g?' selected':'';return `<tr><td>${esc(f.n)}</td><td>${f.k}</td><td><select data-fi="${i}" aria-label="Where ${esc(f.n)} goes"${g?'':' style="border-color:var(--mauve,#8A6676)"'}><option value="">Not placed yet (skip for now)</option>${dn.map(d=>`<option${sel(d)}>${esc(d)}</option>`).join('')}<option value="__new"${sel('__new')}>New department named “${esc(f.n)}”</option>${f.k==='Sales category'?'<option value="__out">Sent out (leave out)</option>':'<option value="__x">Leave out (counts toward overtime only)</option>'}</select></td></tr>`}).join('');
  $('fillbox').classList.toggle('hide',!S.fill.length);
- $('fillmsg').textContent=(added?`Added ${added} store${added===1?'':'s'} below. `:'Stores already match. ')+(S.fill.length?`${S.fill.length} item${S.fill.length===1?'':'s'} to place. Each one has a best guess picked. Fix any that are wrong, then click Add:`:'Every labor code and sales category already has a department.')};
+ $('fillmsg').textContent=(added?`Added ${added} store${added===1?'':'s'} below. `:'Stores already match. ')+(S.fill.length?`${S.fill.length} item${S.fill.length===1?'':'s'} to place. Each one has a best guess picked. Fix any that are wrong, then click Add:`:'Every labor code and sales category already has a department.');
+ // Connected to a POS: no questions. Place everything with the best guesses and save; anything with no guess shows in Data checks.
+ if(setupMode()==='api'&&S.fill.length&&!S.autoPlacing){S.autoPlacing=true;$('fillbox').classList.add('hide');$('fillmsg').textContent='Placing everything from your POS automatically…';try{await $('fillapply').onclick()}finally{S.autoPlacing=false}}};
 $('fillapply').onclick=async()=>{let n=0;const left=[];
- document.querySelectorAll('#fillrows select').forEach(sel=>{const f=S.fill[+sel.dataset.fi],v=sel.value;if(!v){left.push(f);return}n++;
+ document.querySelectorAll('#fillrows select').forEach(sel=>{const f=S.fill[+sel.dataset.fi];let v=sel.value;if(!v&&S.autoPlacing&&f.k==='Labor code')v='__new';if(!v){left.push(f);return}n++;
   const addTo=(d,k)=>{const cur=String(d[k]||'').split(',').map(x=>x.trim()).filter(Boolean);if(!cur.some(x=>x.toLowerCase()===f.n.toLowerCase()))cur.push(f.n);d[k]=cur.join(', ')};
   if(v==='__out'){$('sout').value=[...splitList($('sout').value),f.n].join(', ');return}
   let d=v==='__new'||v==='__x'?S.depts.find(x=>x.n.toLowerCase()===f.n.toLowerCase()):S.depts.find(x=>x.n===v);
-  if(!d){d={n:f.n,c:'',b:'Assembled',m:'—',x:v==='__x'};S.depts.push(d)}
+  if(!d){d={...newDeptFor(f.n),x:v==='__x'};S.depts.push(d)}
   if(f.k==='Labor code')addTo(d,'c');else{if(!d.sd)d.sd=d.n;addTo(d,'sd')}});
  S.fill=left;setup();$('fillbox').classList.toggle('hide',!left.length);
  $('fillmsg').textContent=`Placed ${n}. Saving…`;await $('saveSetup').onclick();
@@ -951,7 +953,16 @@ $('fillapply').onclick=async()=>{let n=0;const left=[];
  $('fillmsg').textContent=`Placed ${n} and saved. Re-pulling so hours land in the right departments…`;
  try{const {error}=await sb.functions.invoke('pos-pull',{body:{company_id:S.company.id}});if(error)throw error;await realInit();$('fillmsg').textContent=`Placed ${n}, saved and re-pulled.${left.length?' '+left.length+' not placed yet.':''} Your Dashboard is ready.`}
  catch(e){$('fillmsg').textContent=`Placed ${n} and saved. The re-pull didn't finish: use Pull now on Connect your POS.`}
- if(left.length)$('fillgo').onclick()};
+ if(left.length&&!S.autoPlacing)$('fillgo').onclick()};
+// A new department made from a POS labor code: a sensible area, sales base and measure from its name. The owner can change any of it.
+function newDeptFor(n){const t=String(n).toLowerCase(),D=(area,b,m,prod)=>({n,c:'',area,b,m,prod});
+ if(/maint|van clean|repair shop/.test(t))return D('Maintenance','No sales (watch only)','—',false);
+ if(/admin|office|account|bookkeep|manager|hr\b/.test(t))return D('Admin','Incoming: all','—',false);
+ if(/shuttle/.test(t))return D('Route','Incoming: all','—',false);
+ if(/route|driver|deliver/.test(t))return D('Route','Incoming: routes','—',false);
+ if(/detail|tag|mark.?in|intake/.test(t))return D('Retail','Incoming: all','Pieces',false);
+ if(/csr|counter|front|store/.test(t))return D('Retail','Incoming: stores','—',false);
+ return D('Production','Assembled','—',true)}
 $('addS').onclick=()=>{const n=$('ns').value.trim();if(n){S.stores.push({n,t:'Store'});$('ns').value='';setup()}};
 // Services: each one is a department. Matching is by the department's service tag, or its name for older setups.
 const SERVICES=[
