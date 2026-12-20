@@ -316,7 +316,7 @@ Never ask me to tell you my passwords, API keys or codes, and never change anyth
  <h2>Get started</h2><p class="note" style="margin-top:0">Work down the list. Each step opens the page where you do it, and checks itself off when it's saved. Steps marked optional can wait.</p>
  <div class="card"><div id="gsbar" style="height:8px;background:var(--fill,#E1E5E0);border-radius:99px;overflow:hidden"><div id="gsfill" style="height:100%;width:0;background:var(--mauve,#8A6676)"></div></div><p class="note" id="gscount" style="margin:8px 0 0"></p></div>
  <div class="card" id="gsmode" style="margin-top:14px"><h3 style="margin-top:0">How do you want to set up?</h3><p class="note" style="margin:0 0 8px">Pick one. You can switch later.</p>
-  <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" data-mode="api">Connect my POS (automatic)</button><button type="button" data-mode="manual">Set up by hand (CSV uploads)</button></div>
+  <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" data-mode="api">Connect my POS (automatic)</button><button type="button" data-mode="manual">Manual (CSV uploads)</button></div>
   <p class="note" id="gsmodenote" style="margin:8px 0 0"></p></div>
  <ol id="gslist" style="list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px"></ol>
  <div class="row"><button type="button" class="p" id="gsdash">Go to the dashboard</button><button type="button" id="gsre">Check again</button></div>
@@ -629,7 +629,9 @@ $('reps').onchange=e=>{const k=e.target.dataset.code;if(!k)return;S.codes[k]=e.t
 $('stest').onclick=async()=>{if(!S.demo&&sb&&S.company){if(S.role!=='owner'){$('smsg').textContent='Only the owner can test.';return}
   $('smsg').textContent='Checking the connection… no starch needed.';const {data,error}=await sb.functions.invoke('pos-pull',{body:{company_id:S.company.id,action:'test'}});
   if(error||data?.error){let m=data?.error||error.message;try{const j=await error.context.json();m=j.error||m}catch(e){}$('smsg').textContent='Test failed: '+m;return}
-  if(data.ok){try{await loadPos()}catch(e){}try{posPage()}catch(e){}}const fk=Object.entries(data.found||{});$('smsg').innerHTML=data.ok?`Connected to ${esc(data.subdomain)} · ${data.stores.length} stores. <b>Next: Setup → Step 2: Fill in from your POS.</b>${fk.length?'<br><b>Found in your POS:</b> '+fk.map(([k,t])=>esc(t)).join(', '):''}<br>${data.reports.map(r=>`${esc(r.key)}: ${r.ok?'✓ '+esc(r.title):'<span class="bad">'+esc(r.error)+'</span>'}`).join('<br>')}`:'<span class="bad">'+esc(data.error)+'</span>';return}
+  if(data.ok){try{await loadPos()}catch(e){}try{posPage()}catch(e){}}const fk=Object.entries(data.found||{});$('smsg').innerHTML=data.ok?`Connected to ${esc(data.subdomain)} · ${data.stores.length} stores. <b>Now pulling your latest week and adding your stores…</b>${fk.length?'<br><b>Found in your POS:</b> '+fk.map(([k,t])=>esc(t)).join(', '):''}<br>${data.reports.map(r=>`${esc(r.key)}: ${r.ok?'✓ '+esc(r.title):'<span class="bad">'+esc(r.error)+'</span>'}`).join('<br>')}`:'<span class="bad">'+esc(data.error)+'</span>';
+  // Connected: fill in stores, labor codes and sales categories right away (no separate step).
+  if(data.ok&&!(S.company.settings?.stores||[]).length){setTimeout(()=>{go('setup');$('fillcard').scrollIntoView({block:'start',behavior:'smooth'});$('fillgo').onclick()},1200)}return}
 const miss=R.filter(r=>r.req&&!S.codes[r.k]).map(r=>r.n.replace('CLEAN PULSE - ',''));$('smsg').textContent=!$('key').value?'Add your API key first.':miss.length?'Connected. Still not connected: '+miss.join(', '):'All required reports connected (simulated). First pull would start now.'};
 
 S.team=[{e:'owner (you)',r:'Owner',d:'all',pay:true},{e:'plant.manager@samplecleaners.example',r:'Manager',d:['Laundry','Dry clean press'],pay:true},{e:'store.lead@samplecleaners.example',r:'Viewer (read only)',d:['Counter (CSR)'],pay:false}];
@@ -1082,8 +1084,7 @@ async function gsCheck(){const c=S.company,st=c?.settings||{};const q=async(t,ex
   teams={k:'team',t:'Invite your managers',d:'Each manager sees only their departments. Pay stays hidden unless you allow it.',v:'team',done:team>1,opt:true};
  if(!mode)return [];
  if(mode==='api')return [mfa,basics,
-  {k:'pos',t:'Connect your POS',d:'Type your POS web address and API key (nobody can view the key after), then Test connection. It finds your reports for you.',v:'pos',done:!!(pos&&pos.key_saved_at)&&codes>0},
-  {k:'fill',t:'Fill in from your POS',d:'One click in Setup. It pulls your latest week and adds your stores, labor codes and sales categories. Departments start from the Golden Rules goals.',v:'setup',done:(st.stores||[]).length>0},
+  {k:'pos',t:'Connect your POS',d:'Type your POS web address and API key (nobody can view the key after), then Test connection. It finds your reports, pulls your latest week and adds your stores, labor codes and sales categories for you.',v:'pos',done:!!(pos&&pos.key_saved_at)&&codes>0&&(st.stores||[]).length>0},
   wvs,people,
   {k:'older',t:'Pull older weeks',d:'On Connect your POS, so your trends have history.',v:'pos',done:real>1,opt:true},teams];
  return [mfa,basics,
@@ -1101,7 +1102,7 @@ function setupMode(){const st=S.company?.settings||{};return st.setupMode||null}
 async function setMode(m){if(!S.company||S.demo)return;const st={...(S.company.settings||{}),setupMode:m};const {error}=await sb.from('companies').update({settings:st}).eq('id',S.company.id);if(!error){S.company.settings=st;applyMode()}gsPage()}
 function applyMode(){const m=setupMode(),api=m!=='manual';['poscard','fillcard'].forEach(id=>$(id)&&$(id).classList.toggle('hide',m==='manual'));
  if($('handbox')){$('handbox').open=!api;$('handsum').textContent=api?'Stores and departments by hand (optional, Fill in does this for you)':'Stores and departments'}
- if($('handhd'))$('handhd').textContent=api?'Check and adjust':'Set up by hand'}
+ if($('handhd'))$('handhd').textContent=api?'Check and adjust':'Manual (CSV uploads)'}
 $('gsmode').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b)setMode(b.dataset.mode)});
 $('gsdash').onclick=()=>go('dash');$('gsre').onclick=()=>gsPage();
 function mfaNudge(){const n=$('mfanudge');if(!n)return;n.classList.toggle('hide',!(S.role==='owner'&&!S.demo&&S.mfaOn===false))}
