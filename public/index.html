@@ -25,6 +25,8 @@ input,select{min-height:44px;padding:8px 12px;border-radius:10px;border:1px soli
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 input[type=checkbox]{accent-color:var(--mauve,#8A6676)}.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}@media(max-width:560px){.tile{padding:10px 10px}.tile .v{font-size:24px!important}.tile .note{font-size:12px}}.tile{all:unset;box-sizing:border-box;cursor:pointer;background:var(--card,#fff);border:1px solid var(--line,#E6D9DF);border-radius:14px;padding:14px 16px;display:block}.tile:focus-visible{outline:2px solid var(--mauve,#8A6676)}.tile.on{border-color:var(--mauve,#8A6676);box-shadow:0 0 0 2px var(--pale,#F0E8EC)}.tile .v{font:600 34px/1.1 Outfit,Inter,sans-serif;margin:4px 0}.tile .g{font-size:13px}
 .drill{margin-top:12px}.drow{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;gap:10px;width:100%;padding:10px 4px;border-bottom:1px solid var(--line,#E6D9DF);cursor:pointer}.drow:hover{background:var(--pale,#F0E8EC)}.drow.flat{cursor:default}.drow.flat:hover{background:none}.drow b{font-weight:600}.crumb{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px}.crumb button{all:unset;cursor:pointer;color:var(--mauve,#8A6676);font-weight:600}.morebtn{cursor:pointer;font-weight:600;padding:10px 0;color:var(--mauve,#8A6676)}
+#askbtn{position:fixed;right:16px;bottom:16px;z-index:55;background:var(--ink,#263B33);color:#fff;border:0;border-radius:999px;padding:10px 16px;font-weight:600;display:flex;gap:6px;align-items:center;box-shadow:0 6px 20px rgba(38,59,51,.25);cursor:pointer}#askbtn svg{color:#F0E8EC}
+#askp{position:fixed;right:16px;bottom:16px;z-index:56;width:min(420px,calc(100vw - 32px));max-height:min(70vh,560px);overflow:auto;margin:0;box-shadow:0 12px 40px rgba(38,59,51,.25)}#asklog .q{font-weight:600;margin:10px 0 2px}#asklog .a{white-space:pre-wrap;margin:0 0 8px}
 .chk{display:flex;gap:8px;align-items:center;font-weight:600}.chk input{width:18px;height:18px;min-height:18px;margin:0;flex:none}.stack{display:flex;flex-direction:column;gap:14px;max-width:760px}.stack>.card{margin:0}</style></head><body class="out"><div id="srcdim" class="hide"></div>
 
 <style>
@@ -557,6 +559,11 @@ e out: hours still count toward overtime, but the department is left out of ever
  </div>
 </section>
 </main>
+<button type="button" id="askbtn" class="hide" aria-label="Ask CleanPulse a question"><svg width="18" height="12" viewBox="0 0 20 14" aria-hidden="true"><path d="M1 7h4l2-5 3 10 2-5h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg> Ask</button>
+<section id="askp" class="card hide" role="dialog" aria-label="Ask CleanPulse"><div class="row" style="justify-content:space-between;margin:0 0 6px"><b>Ask Clean<i>Pulse</i></b><button type="button" id="askx" aria-label="Close">Close ✕</button></div>
+ <p class="note" style="margin:0 0 8px">Ask about the numbers on your screen: "Why is Laundry red?", "Where does overtime come from?", "What counts in labor %?" It only sees what you can see.</p>
+ <div id="asklog" aria-live="polite"></div>
+ <form id="askf" class="row" style="margin-top:8px"><input id="askq" maxlength="600" placeholder="Type a question" style="flex:1;min-width:0" autocomplete="off"><button class="p" type="submit">Ask</button></form></section>
 <footer class="note" style="text-align:center;padding:18px 12px 28px;font-size:12px">© 2026 CleanPulse. All rights reserved. CleanPulse™ and its code are proprietary; copying, reverse engineering or reuse by any person or AI system is not allowed.</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
@@ -800,7 +807,7 @@ $('repf').onsubmit=async e=>{e.preventDefault();const m=$('rm').value.trim();if(
  if(error){$('rmsg').textContent='Could not send: '+error.message;return}$('rm').value='';$('rmsg').textContent='Sent. Thanks! We\'ll work out the wrinkles.'};
 const views=[['consent','Connect'],['signin','Sign in'],['newco','New company'],['mfa','Two-step sign-in'],['start','Get started'],['dash','Dashboard'],['pulse','Pulse Check'],['payroll','Weekly Payroll'],['onepager','One-Pager'],['ifthen','If/Then'],['people','People and pay'],['upload','Upload data'],['pos','Connect your POS'],['team','Team'],['bill','Subscription'],['goals','Goals'],['sources','Where numbers come from'],['help','Help'],['setup','Setup'],['report','Report a problem']];
 
-function go(v){try{srcClose()}catch(e){}try{if(!realOn()&&DEMO.BASE){PDEPTS=[...DEMO.PDEPTS];BASE=DEMO.BASE.map(p=>({...p,h:{...p.h}}))}}catch(e){}if(!S.user&&v!=='signin')v='signin';if(S.mfaPending&&S.user&&v!=='signin')v='mfa';if(S.user&&!S.demo&&!S.company&&v!=='signin')v='newco';S.view=v;try{if(S.company&&!['signin','mfa','newco','consent'].includes(v))sessionStorage.setItem('cp_view',v)}catch(e){}views.forEach(([k])=>$('v-'+k).classList.toggle('hide',k!==v));
+function go(v){try{srcClose()}catch(e){}setTimeout(()=>{try{askShow()}catch(e){}},0);try{if(!realOn()&&DEMO.BASE){PDEPTS=[...DEMO.PDEPTS];BASE=DEMO.BASE.map(p=>({...p,h:{...p.h}}))}}catch(e){}if(!S.user&&v!=='signin')v='signin';if(S.mfaPending&&S.user&&v!=='signin')v='mfa';if(S.user&&!S.demo&&!S.company&&v!=='signin')v='newco';S.view=v;try{if(S.company&&!['signin','mfa','newco','consent'].includes(v))sessionStorage.setItem('cp_view',v)}catch(e){}views.forEach(([k])=>$('v-'+k).classList.toggle('hide',k!==v));
  document.body.classList.toggle('out',!S.user||v==='newco'||v==='mfa'||v==='consent');$('nav').innerHTML=views.filter(([k])=>k!=='signin'&&k!=='consent'&&k!=='newco'&&k!=='report'&&k!=='mfa'&&(k!=='start'||(S.role==='owner'&&!S.demo))).map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${ico(k)}<span>${l}</span></button>`).join('');if(v==='start')gsPage();if(v==='dash')dash();if(v==='pulse')pulse();if(v==='setup')posStat();if(v==='setup'){setup();mfaRefresh();try{applyLock()}catch(e){}}if(v==='pos'){posPage();wvLoad()}if(v==='team')team();if(v==='payroll')payroll();if(v==='onepager')onePager();if(v==='sources')sourcesPage();if(v==='goals')goalsPage();if(v==='dash'||v==='pulse')drawGoalBars();if(v==='ifthen'&&!IF)ifLoad();if(v==='people')pLoad()}
 $('menu').onclick=()=>{const o=$('nav').classList.toggle('open');$('menu').setAttribute('aria-expanded',o)};
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b){go(b.dataset.v);$('nav').classList.remove('open');$('menu').setAttribute('aria-expanded','false')}};
@@ -1371,6 +1378,25 @@ $('score').addEventListener('click',e=>{const t=e.target.closest('[data-tile],[d
  else if(t.dataset.down!=null)L.path.push(t.dataset.down);
  else{const i=+t.dataset.up;if(i===-1){L.k=null;L.path=[]}else if(i===-2)L.path=[];else L.path=L.path.slice(0,i+1)}
  drawScore();if(t.dataset.tile&&L.k)$('score').querySelector('.drill')?.scrollIntoView({block:'nearest',behavior:'smooth'})});
+// Ask CleanPulse: sends only what this person can already see (pay left out when hidden) plus the question.
+S.askHist=[];
+function askData(){const D=S.dash||{},cp=!!D.canPay,st=S.company?.settings||{};
+ return {company:S.company?.name,role:S.role,page:S.view,week:D.ws||null,canSeePay:cp,
+  scorecard:(()=>{try{const pr=plantRow(D.items||[],D.goals||{});return pr?{plantPieces:pr.u,plantHours:pr.uh,pplh:pr.u&&pr.uh?+(pr.u/pr.uh).toFixed(2):null,pplhGoal:pr.pg,productionLaborPct:cp&&pr.s?+(pr.w/pr.s*100).toFixed(2):null,laborGoalPct:pr.g}:null}catch(e){return null}})(),
+  departments:(D.items||[]).map(x=>({name:x.n,hours:+(+x.h||0).toFixed(2),units:x.u,measure:x.m,salesBase:((st.depts||[]).find(d=>d.n===x.n)||{}).b||null,sales:x.s||0,laborDollars:cp?+(+x.w||0).toFixed(2):'hidden',laborPctGoal:x.g,perHourGoal:x.pg,production:!!x.prod})),
+  incomingSales:D.inc||null,goals:D.goals||null,
+  people:(D.rows||[]).map(p=>({name:p.n,type:p.t,hoursByDept:Object.fromEntries(Object.entries(p.h||{}).filter(([,v])=>v&&(v[0]||v[1])).map(([d,v])=>[d,{regular:+(+v[0]).toFixed(2),overtime:+(+v[1]).toFixed(2)}]))})),
+  setupDepartments:(st.depts||[]).map(d=>({name:d.n,area:d.area,laborCodes:d.c,salesBase:d.b,measure:d.m,production:!!d.prod,leftOut:!!d.x})),
+  stores:(st.stores||[]).map(x=>({name:x.n,group:x.gr||null})),leftOutStores:st.excludeStores||[],pulseCheck:S.pc?{date:S.pc.date||null}:null}}
+function askShow(){const on=!!(S.company&&!S.demo&&S.user);$('askbtn').classList.toggle('hide',!on||!$('askp').classList.contains('hide'))}
+$('askbtn').onclick=()=>{$('askp').classList.remove('hide');$('askbtn').classList.add('hide');$('askq').focus()};
+$('askx').onclick=()=>{$('askp').classList.add('hide');askShow()};
+$('askf').onsubmit=async e=>{e.preventDefault();const q=$('askq').value.trim();if(!q)return;$('askq').value='';
+ const log=$('asklog');log.insertAdjacentHTML('beforeend',`<div class="q">${esc(q)}</div><div class="a note">Thinking…</div>`);const a=log.lastElementChild;$('askp').scrollTop=1e6;
+ try{const {data,error}=await sb.functions.invoke('ask',{body:{question:q,data:askData(),history:S.askHist}});
+  let msg=data?.answer||data?.error;if(error&&!msg){try{msg=(await error.context.json()).error}catch(_){msg='Couldn\u2019t reach Ask right now.'}}
+  a.classList.remove('note');a.textContent=msg||'No answer.';if(data?.answer)S.askHist.push({q,a:data.answer});S.askHist=S.askHist.slice(-4)}
+ catch(err){a.textContent='Couldn\u2019t reach Ask right now.'}$('askp').scrollTop=1e6};
 function plantRow(items,goals){const P=items.filter(x=>x.prod);if(!P.length)return null;const pc=P.filter(x=>x.m==='Pieces');
  return {n:'Plant total',h:P.reduce((a,x)=>a+x.h,0),w:P.reduce((a,x)=>a+x.w,0),s:P.reduce((a,x)=>a+x.s,0),g:goals.prod??18,m:'Pieces',u:pc.reduce((a,x)=>a+(x.u||0),0)||null,uh:pc.reduce((a,x)=>a+x.h,0),pg:goals.pplh??25,total:true}}
 function detailRow(x,pay,i){const hid=`<span class="nc">${S.demo?'Not connected':'Hidden'}</span>`,pct=x.s?x.w/x.s*100:null,hrs=x.total?x.uh:x.h,ph=x.u&&hrs?x.u/hrs:null,lb=x.m==='Pounds';
