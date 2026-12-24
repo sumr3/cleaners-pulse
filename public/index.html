@@ -1388,14 +1388,16 @@ function askData(){const D=S.dash||{},cp=!!D.canPay,st=S.company?.settings||{};
   people:(D.rows||[]).map(p=>({name:p.n,type:p.t,hoursByDept:Object.fromEntries(Object.entries(p.h||{}).filter(([,v])=>v&&(v[0]||v[1])).map(([d,v])=>[d,{regular:+(+v[0]).toFixed(2),overtime:+(+v[1]).toFixed(2)}]))})),
   setupDepartments:(st.depts||[]).map(d=>({name:d.n,area:d.area,laborCodes:d.c,salesBase:d.b,measure:d.m,production:!!d.prod,leftOut:!!d.x})),
   stores:(st.stores||[]).map(x=>({name:x.n,group:x.gr||null})),leftOutStores:st.excludeStores||[],pulseCheck:S.pc?{date:S.pc.date||null}:null}}
-function askShow(){const on=!!(S.company&&!S.demo&&S.user);$('askbtn').classList.toggle('hide',!on||!$('askp').classList.contains('hide'))}
+function askShow(){const on=!!(S.company&&!S.demo&&S.user&&(S.company.settings||{}).askOn);$('askbtn').classList.toggle('hide',!on||!$('askp').classList.contains('hide'))}
 $('askbtn').onclick=()=>{$('askp').classList.remove('hide');$('askbtn').classList.add('hide');$('askq').focus()};
+$('asklog').addEventListener('click',e=>{const b=e.target.closest('[data-wrong]');if(!b)return;const h=S.askHist[+b.dataset.wrong]||S.askHist[S.askHist.length-1]||{};
+ $('rep').click();$('rk').value='problem';$('rm').value=`Ask CleanPulse got this wrong.\n\nQuestion: ${h.q||''}\nAnswer: ${h.a||''}\n\nWhat's right: `;$('askp').classList.add('hide');askShow();setTimeout(()=>{$('rm').focus();$('rm').setSelectionRange($('rm').value.length,$('rm').value.length)},50)});
 $('askx').onclick=()=>{$('askp').classList.add('hide');askShow()};
 $('askf').onsubmit=async e=>{e.preventDefault();const q=$('askq').value.trim();if(!q)return;$('askq').value='';
  const log=$('asklog');log.insertAdjacentHTML('beforeend',`<div class="q">${esc(q)}</div><div class="a note">Thinking…</div>`);const a=log.lastElementChild;$('askp').scrollTop=1e6;
  try{const {data,error}=await sb.functions.invoke('ask',{body:{question:q,data:askData(),history:S.askHist}});
   let msg=data?.answer||data?.error;if(error&&!msg){try{msg=(await error.context.json()).error}catch(_){msg='Couldn\u2019t reach Ask right now.'}}
-  a.classList.remove('note');a.textContent=msg||'No answer.';if(data?.answer)S.askHist.push({q,a:data.answer});S.askHist=S.askHist.slice(-4)}
+  a.classList.remove('note');a.textContent=msg||'No answer.';if(data?.answer){S.askHist.push({q,a:data.answer});a.insertAdjacentHTML('afterend',`<div class="row" style="margin:-4px 0 8px"><button type="button" data-wrong="${S.askHist.length-1}" style="font-size:13px">This is wrong</button></div>`)}S.askHist=S.askHist.slice(-4)}
  catch(err){a.textContent='Couldn\u2019t reach Ask right now.'}$('askp').scrollTop=1e6};
 function plantRow(items,goals){const P=items.filter(x=>x.prod);if(!P.length)return null;const pc=P.filter(x=>x.m==='Pieces');
  return {n:'Plant total',h:P.reduce((a,x)=>a+x.h,0),w:P.reduce((a,x)=>a+x.w,0),s:P.reduce((a,x)=>a+x.s,0),g:goals.prod??18,m:'Pieces',u:pc.reduce((a,x)=>a+(x.u||0),0)||null,uh:pc.reduce((a,x)=>a+x.h,0),pg:goals.pplh??25,total:true}}

@@ -22,6 +22,7 @@ How CleanPulse figures things:
 - Departments marked "leave out" count toward a person's 40 hours but are left out of every total.
 - Goals start from the Golden Rules; owners can change them on the Goals page. Status is good when PPLH is at or above goal and labor % at or below goal.
 - Numbers come from the POS (hours, pieces, sales), the assembly system such as Wesvic (pieces by presser), and payroll (pay, salaries, PTO, bonuses).
+If the person says a number or rule is wrong: you can't change anything. Explain exactly where that number comes from, then say where to fix it: a wrong department, sales base or labor code goes in Setup; a goal goes on the Goals page; a wrong clock-in or sale is fixed in the POS and shows up on the next pull; pay is fixed in People and pay or payroll. Tell them to tap "This is wrong" under your answer to send it to the person who runs CleanPulse.
 If the answer isn't in the data, say what's missing and where it would come from. Never guess or invent numbers. Never give pay for people when the data doesn't include pay. Point to the CleanPulse page where they can check it (Dashboard, Pulse Check, Weekly Payroll, Goals, Setup, Where numbers come from).`;
 
 Deno.serve(async (req) => {
