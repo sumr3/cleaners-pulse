@@ -666,8 +666,14 @@ async function testCompany(admin, cid) {
     reports.push({ key: r.report_key, ok: c.ok, title: c.title || '', error: c.error || '' });
     if (c.ok) await admin.from('report_codes').update({ pos_title: c.title }).eq('company_id', cid).eq('report_key', r.report_key);
   }
-  await admin.from('pos_connections').update({ last_test: { at: new Date().toISOString(), ok: t.ok, error: t.error || '', stores: t.stores || [], defs } }).eq('company_id', cid);
-  return { ok: t.ok, error: t.error || '', subdomain: t.subdomain || '', stores: t.stores || [], reports, found: Object.fromEntries(Object.entries(found).map(([k, v]) => [k, v.title + (v.count > 1 ? ' (' + v.count + ' with this name; picked one)' : '')])) };
+  const warnings = [];
+  const pid = ((codes || []).find((c) => c.report_key === 'punches') || {}).report_id;
+  if (t.ok && pid) {
+    const { data: co } = await admin.from('companies').select('time_zone,week_starts_on').eq('id', cid).single();
+    if (!(await punchesFollowDates(conn, pid, (co && co.time_zone) || 'America/Chicago', (co && co.week_starts_on) ?? 1))) warnings.push(DATE_LOCK_MSG.replace(' Hours already saved were kept.', ''));
+  }
+  await admin.from('pos_connections').update({ last_test: { at: new Date().toISOString(), ok: t.ok, error: t.error || '', stores: t.stores || [], defs, warnings } }).eq('company_id', cid);
+  return { ok: t.ok, error: t.error || '', warnings, subdomain: t.subdomain || '', stores: t.stores || [], reports, found: Object.fromEntries(Object.entries(found).map(([k, v]) => [k, v.title + (v.count > 1 ? ' (' + v.count + ' with this name; picked one)' : '')])) };
 }
 
 async function pullCompany(admin, cid, weekStart, opts = {}) {
@@ -709,11 +715,14 @@ async function pullCompany(admin, cid, weekStart, opts = {}) {
       let grid, punches = [], raw = [];
       if (isPunchReport(rep)) {
         raw = punchesFlexible(rep, wk.start, wk.end);
+        // Rows came back, but none in the week asked for: the saved report has its own fixed date range.
+        if (rep.rows.length && !raw.length) throw new Error(DATE_LOCK_MSG);
         punches = splitPunches(raw, L);
         grid = splitOvertime(raw, L);
       } else {
         grid = hoursFromSummary(rep, wk.start, (p) => { const who = matchPerson(p, L); return (L.people[who] || {}).ignoreClockIns ? '' : who; }, (t) => deptOf(t, '', L));
       }
+      if (!grid.length) throw new Error('No hours came back for this week. Hours already saved were kept.');
       await replace('weekly_grid', grid.map((g) => ({ company_id: cid, week_start: wk.start, person: g.person, dept: g.dept, task: g.task, reg_hours: g.reg, ot_hours: g.ot, source: 'pos' })), { source: 'pos' });
       await replace('weekly_punches', punches.map((p) => ({ company_id: cid, week_start: wk.start, person: p.person, dept: p.dept, task: p.task, start_at: p.start, end_at: p.end || null, hours: p.hours, reg_hours: p.reg, ot_hours: p.ot })));
       const known = new Set((ppl || []).map((p) => p.name.toLowerCase()));
@@ -740,6 +749,7 @@ async function pullCompany(admin, cid, weekStart, opts = {}) {
     try {
       const rep = await fetchReport(conn, code[kind], s, e);
       const rows = salesFlexible(rep, wk.start, settings.routeLabel || 'Routes');
+      if (!rows.length) throw new Error('No sales came back for this week. Numbers already saved were kept.');
       await replace('weekly_sales', rows.map((r) => ({ company_id: cid, week_start: wk.start, kind, dept: r.dept, store: r.store, sales: r.sales, source: 'pos' })), { kind });
       result.done.push(`${kind} sales: ${rows.length} rows`); await log(kind, 'ok', `${rows.length} rows`);
     } catch (err) { result.errors.push(kind + ' sales: ' + err.message); await log(kind, 'error', err.message); }
@@ -749,6 +759,7 @@ async function pullCompany(admin, cid, weekStart, opts = {}) {
     try {
       const rep = await fetchReport(conn, code[kind], s, e);
       const o = countsFlexible(rep, wk.start);
+      if (!Object.keys(o).length) throw new Error('Nothing came back for this week. Numbers already saved were kept.');
       await replace('weekly_counts', Object.entries(o).map(([dept, value]) => ({ company_id: cid, week_start: wk.start, kind, dept, value, source: 'pos' })), { kind });
       result.done.push(`${kind}: ${Object.keys(o).length} departments`); await log(kind, 'ok', `${Object.keys(o).length} departments`);
     } catch (err) { result.errors.push(kind + ': ' + err.message); await log(kind, 'error', err.message); }
@@ -977,6 +988,47 @@ async function nightly(admin) {
   return { ran, failed };
 }
 
+const DATE_LOCK_MSG = 'Your time punches report only returns its own fixed dates (for example "last week"), so older weeks can\'t be pulled. In your POS, edit that report and change its date filter to the Date field (or remove it), then pull again. Hours already saved were kept.';
+
+// Setup check: does the time punches report follow the dates we ask for? Asks for one older week, 5 rows at most.
+async function punchesFollowDates(conn, reportId, tz, weekStartsOn) {
+  const wk = lastPayWeek(new Date(Date.now() - 28 * 864e5), weekStartsOn);
+  const q = 'query ($id: String!, $limit: Int, $s: DateTime, $e: DateTime) { business { getReport(id: $id, limit: $limit, startDate: $s, endDate: $e) { columns { name index } values } } }';
+  const r = await posRequest(conn, q, { id: reportId, limit: 5, s: isoInZone(wk.start, '00:00:00', tz), e: isoInZone(wk.end, '23:59:59', tz) });
+  try {
+    const rep = JSON.parse(r.body).data.business.getReport;
+    const rows = rep.values || [];
+    if (!rows.length) return true; // nothing worked that week: can't tell, don't warn
+    return punchesFlexible({ columns: rep.columns, rows }, wk.start, wk.end).length > 0;
+  } catch (_) { return true; }
+}
+
+// After a history pull: people who worked those weeks but have no pay rate or salary.
+async function missingRates(admin, cid, from, to) {
+  let g = [];
+  for (let i = 0; ; i += 1000) { const { data } = await admin.from('weekly_grid').select('person').eq('company_id', cid).gte('week_start', from).lte('week_start', to).range(i, i + 999); g = g.concat(data || []); if (!data || data.length < 1000) break; }
+  const { data: ppl } = await admin.from('people').select('name,rate,weekly_salary,pay_type').eq('company_id', cid);
+  const ok = new Set((ppl || []).filter((p) => Number(p.rate) > 0 || Number(p.weekly_salary) > 0).map((p) => p.name.toLowerCase()));
+  return [...new Set(g.map((r) => r.person))].filter((n) => n && !ok.has(n.toLowerCase())).sort();
+}
+
+// Older weeks, oldest first, as many as fit in about 100 seconds. The caller calls again with "next" until done.
+async function backfill(admin, cid, from, to, start) {
+  const ok = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x || '');
+  if (!ok(from) || !ok(to) || from > to) return { error: 'Pick a start and end week.' };
+  const t0 = Date.now(), done = [], errors = [];
+  let w = from;
+  while (w <= to && Date.now() - t0 < 100000) {
+    try { const r = await pullCompany(admin, cid, w, { nightly: true, official: true }); done.push(w); if (r.errors.length) errors.push(w + ': ' + r.errors.join('; ')); }
+    catch (err) { errors.push(w + ': ' + String((err && err.message) || err)); }
+    w = addDays(w, 7);
+  }
+  const next = w <= to ? w : null;
+  const out = { done, errors, next };
+  if (!next) { out.missingRates = await missingRates(admin, cid, start || from, to); if (out.missingRates.length) await admin.from('pull_log').insert({ company_id: cid, week_start: null, kind: 'people', status: 'warn', detail: 'No pay rate: ' + out.missingRates.join(', ') }); }
+  return out;
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   try {
@@ -989,6 +1041,10 @@ Deno.serve(async (req) => {
       const { data: ok } = await admin.rpc('cron_token_ok', { t: String(body.cron_token) });
       if (ok !== true) return reply({ error: 'Not allowed.' }, 401);
       if (body.job === 'wesvic') return reply(await wesvicRun(admin));
+      // Server-only, read-only: every saved report's title and settings (one POS call).
+      if (body.job === 'reports' && body.company_id) return reply(await listReports(await connect(admin, body.company_id)));
+      // Server-started history pull (same as the owner's Pull older weeks button).
+      if (body.job === 'backfill' && body.company_id) return reply(await backfill(admin, body.company_id, body.from, body.to, body.start));
       return reply(await nightly(admin));
     }
     const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
@@ -1006,19 +1062,7 @@ Deno.serve(async (req) => {
     if (body.action === 'test') return reply(await testCompany(admin, cid));
     if (body.action === 'pulse') return reply(await pullCompany(admin, cid, null, { pulse: true }));
     if (body.action === 'wesvic') return reply(await wesvicQueue(admin, cid));
-    if (body.action === 'backfill') {
-      // Older weeks, oldest first, as many as fit in about 100 seconds. The page calls again with "next" until done.
-      const ok = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x || '');
-      if (!ok(body.from) || !ok(body.to) || body.from > body.to) return reply({ error: 'Pick a start and end week.' }, 400);
-      const t0 = Date.now(), done = [], errors = [];
-      let w = body.from;
-      while (w <= body.to && Date.now() - t0 < 100000) {
-        try { const r = await pullCompany(admin, cid, w, { nightly: true, official: true }); done.push(w); if (r.errors.length) errors.push(w + ': ' + r.errors.join('; ')); }
-        catch (err) { errors.push(w + ': ' + String((err && err.message) || err)); }
-        w = addDays(w, 7);
-      }
-      return reply({ done, errors, next: w <= body.to ? w : null });
-    }
+    if (body.action === 'backfill') return reply(await backfill(admin, cid, body.from, body.to, body.start));
     if (body.week_start && !/^\d{4}-\d{2}-\d{2}$/.test(body.week_start)) return reply({ error: 'Bad week.' }, 400);
     return reply(await pullCompany(admin, cid, body.week_start));
   } catch (err) {

@@ -1,0 +1,5 @@
+Contact: mailto:security@getcleanpulse.com
+Expires: 2027-12-31T23:59:59Z
+Preferred-Languages: en
+Policy: https://getcleanpulse.com/security
+Canonical: https://getcleanpulse.com/.well-known/security.txt
