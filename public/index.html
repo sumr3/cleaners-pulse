@@ -223,8 +223,9 @@ table.edit input,table.edit select{min-height:34px;padding:4px 8px;font-size:14p
    <label for="em">Email</label><input id="em" type="email" placeholder="you@yourcleaners.com" autocomplete="username email">
    <label for="sipw">Password <span class="note" style="font-weight:400">(if you set one)</span></label><input id="sipw" type="password" autocomplete="current-password" placeholder="Leave blank to get an email link">
    <div class="row"><button class="p" type="submit" id="sibtn">Sign in</button><button type="button" id="silink">Email me a sign-in link</button></div>
-   <p class="note" id="simsg">New here, or no password yet? Use the email link. Once you're in, you can set a password in Setup so your browser can remember it.</p>
-   <div class="row" style="border-top:1px solid var(--line);padding-top:14px"><button type="button" id="demo">Take it for a spin (sample data)</button></div></form>
+   <p class="note" id="simsg">Invited? Tap the button in your invite email. Forgot your password? Use the email link.</p>
+   <div class="row" style="border-top:1px solid var(--line);padding-top:14px;flex-wrap:wrap;gap:8px"><button type="button" class="reqopen">Request access</button><button type="button" id="demo">Take it for a spin (sample data)</button></div></form>
+   <div class="reqbox card hide" style="margin-top:12px"></div>
  </div>
  </div>
  <div class="feat">
@@ -277,6 +278,7 @@ table.edit input,table.edit select{min-height:34px;padding:4px 8px;font-size:14p
  </form>
 </section>
 <section id="v-newco" class="hide">
+ <div id="ncinv" class="card hide" style="max-width:560px;margin-bottom:14px"><h3>CleanPulse is invite-only right now</h3><p class="note">If someone at your company uses CleanPulse, ask them to invite you from their Team page. To set up your own business, request access and we’ll get back to you.</p><div class="row"><button type="button" class="reqopen p">Request access</button><button type="button" id="ncout">Sign out</button></div><div class="reqbox card hide" style="margin-top:12px"></div></div>
  <h2>Set up your company</h2><p>You're signed in. Name your company to get started. You'll be its owner.</p>
  <form class="card" id="newco" style="max-width:520px"><label for="nco">Company name</label><input id="nco" required placeholder="Your company name">
   <label for="ntz">Time zone</label><select id="ntz"><option value="America/Chicago">Central</option><option value="America/New_York">Eastern</option><option value="America/Denver">Mountain</option><option value="America/Los_Angeles">Pacific</option></select>
@@ -845,7 +847,7 @@ $('repf').onsubmit=async e=>{e.preventDefault();const m=$('rm').value.trim();if(
  if(error){$('rmsg').textContent='Could not send: '+error.message;return}$('rm').value='';$('rmsg').textContent='Sent. Thanks! We\'ll work out the wrinkles.'};
 const views=[['consent','Connect'],['signin','Sign in'],['newco','New company'],['mfa','Two-step sign-in'],['setpw','Create your password'],['start','Get started'],['dash','Dashboard'],['pulse','Pulse Check'],['payroll','Weekly Payroll'],['onepager','One-Pager'],['ifthen','If/Then'],['people','People and pay'],['upload','Upload data'],['pos','Connect your POS'],['team','Team'],['bill','Subscription'],['goals','Goals'],['sources','Where numbers come from'],['help','Help'],['setup','Setup'],['report','Report a problem']];
 
-function go(v){try{srcClose()}catch(e){}setTimeout(()=>{try{askShow()}catch(e){}},0);try{if(!realOn()&&DEMO.BASE){PDEPTS=[...DEMO.PDEPTS];BASE=DEMO.BASE.map(p=>({...p,h:{...p.h}}))}}catch(e){}if(!S.user&&v!=='signin')v='signin';if(S.mfaPending&&S.user&&v!=='signin')v='mfa';if(S.user&&!S.demo&&!S.company&&v!=='signin')v='newco';S.view=v;try{if(S.company&&!['signin','mfa','newco','consent'].includes(v))sessionStorage.setItem('cp_view',v)}catch(e){}views.forEach(([k])=>$('v-'+k).classList.toggle('hide',k!==v));
+function go(v){try{srcClose()}catch(e){}setTimeout(()=>{try{askShow()}catch(e){}},0);try{if(!realOn()&&DEMO.BASE){PDEPTS=[...DEMO.PDEPTS];BASE=DEMO.BASE.map(p=>({...p,h:{...p.h}}))}}catch(e){}if(!S.user&&v!=='signin')v='signin';if(S.mfaPending&&S.user&&v!=='signin')v='mfa';if(S.user&&!S.demo&&!S.company&&v!=='signin'&&v!=='setpw')v='newco';S.view=v;try{if(S.company&&!['signin','mfa','newco','consent'].includes(v))sessionStorage.setItem('cp_view',v)}catch(e){}views.forEach(([k])=>$('v-'+k).classList.toggle('hide',k!==v));
  document.body.classList.toggle('out',!S.user||v==='newco'||v==='mfa'||v==='setpw'||v==='consent');$('nav').innerHTML=views.filter(([k])=>k!=='signin'&&k!=='consent'&&k!=='newco'&&k!=='report'&&k!=='mfa'&&k!=='setpw'&&(k!=='start'||(S.role==='owner'&&!S.demo))).map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${ico(k)}<span>${l}</span></button>`).join('');if(v==='start')gsPage();if(v==='dash')dash();if(v==='pulse')pulse();if(v==='setup'){posStat();fold('pwcard',!S.demo&&!!S.user,'Optional. Your phone or browser can remember it.','Change password')}if(v==='setup'){setup();mfaRefresh();try{applyLock()}catch(e){}}if(v==='pos'){posPage();wvLoad()}if(v==='team')team();if(v==='payroll')payroll();if(v==='onepager')onePager();if(v==='sources')sourcesPage();if(v==='goals')goalsPage();if(v==='dash'||v==='pulse')drawGoalBars();if(v==='ifthen'&&!IF)ifLoad();if(v==='people')pLoad()}
 $('menu').onclick=()=>{const o=$('nav').classList.toggle('open');$('menu').setAttribute('aria-expanded',o)};
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b){go(b.dataset.v);$('nav').classList.remove('open');$('menu').setAttribute('aria-expanded','false')}};
@@ -909,9 +911,22 @@ $('signin').onsubmit=async e=>{e.preventDefault();const em=$('em').value.trim(),
  $('sipw').value='';$('simsg').textContent='Signed in.'};
 $('demo').onclick=()=>{demoRestore();S.demo=true;S.user='demo';S.company=null;$('who').textContent='Demo';$('whoco').textContent='Sample Cleaners · Owner (sample data)';go('dash');pulse();};
 $('out').onclick=async()=>{S.landed=false;if(sb&&!S.demo)await sb.auth.signOut();S.user=null;S.demo=false;S.company=null;S.mfaPending=false;demoRestore();S.pc=null;topbar();go('signin')};
+/* Request access (invite-only for now). Sends name, business and contact to the CleanPulse owner. */
+function reqForm(box){const em=S.user||'';box.innerHTML=`<h3 style="margin-top:0">Request access</h3><p class="note" style="margin:0 0 8px">Tell us a little about your business and we\u2019ll reach out.</p>
+ <label>Your name<input data-k="name" autocomplete="name"></label><label>Business name<input data-k="business" autocomplete="organization"></label>
+ <label>Email<input data-k="email" type="email" autocomplete="email" value="${esc(em)}"></label><label>Phone (optional)<input data-k="phone" type="tel" autocomplete="tel"></label>
+ <label>How many stores? (optional)<input data-k="stores" inputmode="numeric"></label><label>Point-of-sale system (optional)<input data-k="pos" placeholder="for example SMRT, SPOT, Curbside"></label>
+ <label>Anything else? (optional)<textarea data-k="note" rows="3" style="width:100%"></textarea></label>
+ <div class="row"><button type="button" class="p reqsend">Send request</button><span class="note reqmsg" role="status"></span></div>`;
+ box.querySelector('.reqsend').onclick=async()=>{const v=k=>(box.querySelector(`[data-k="${k}"]`).value||'').trim(),m=box.querySelector('.reqmsg');
+  if(!v('name')||!v('business')){m.textContent='Please fill in your name and business.';return}if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))){m.textContent='Please enter a valid email.';return}
+  if(!sb){m.textContent='Can\u2019t send right now. Please try again later.';return}m.textContent='Sending…';
+  const {data,error}=await sb.rpc('request_access',{p_name:v('name'),p_business:v('business'),p_email:v('email'),p_phone:v('phone')||null,p_stores:v('stores')||null,p_pos:v('pos')||null,p_note:v('note')||null});
+  if(error){m.textContent=error.message.replace(/^.*?: /,'');return}box.innerHTML=`<h3 style="margin-top:0">Thanks!</h3><p class="note">${data==='already'?'We already have your request from today.':'Your request is in. We\u2019ll be in touch at '+esc(v('email'))+'.'}</p>`}}
+document.addEventListener('click',e=>{const b=e.target.closest('.reqopen');if(!b)return;const box=document.querySelector('#v-'+(S.view||'signin')+' .reqbox');if(!box)return;if(box.classList.contains('hide')){reqForm(box);box.classList.remove('hide');box.scrollIntoView({behavior:'smooth',block:'start'})}else box.classList.add('hide')});
 $('newco').onsubmit=async e=>{e.preventDefault();const n=$('nco').value.trim();if(!n){$('ncmsg').textContent='Enter a company name.';return}
  $('ncmsg').textContent='Creating…';const {data:cid,error}=await sb.rpc('create_company',{company_name:n,tz:$('ntz').value});
- if(error){$('ncmsg').textContent='Could not create: '+error.message;return}
+ if(error){if(/INVITE_ONLY/.test(error.message)){$('ncmsg').textContent='';$('ncinv').classList.remove('hide');$('ncinv').scrollIntoView({behavior:'smooth'});return}$('ncmsg').textContent='Could not create: '+error.message;return}
  if(cid){await sb.from('companies').update({settings:CP_DEFAULTS}).eq('id',cid);try{localStorage.setItem('cp_company',cid)}catch(e){}}
  const {data:{session}}=await sb.auth.getSession();afterAuth(session)};
 async function loadPos(){if(!sb||!S.company||S.role!=='owner')return;
@@ -1197,7 +1212,7 @@ $('mfago').onclick=async()=>{const code=$('mfacode').value.trim();if(!/^\d{6}$/.
  const {error}=await sb.auth.mfa.challengeAndVerify({factorId:f.id,code});if(error){$('mfamsg').textContent='That code didn\u2019t match. Try the newest code.';return}
  $('mfacode').value='';$('mfamsg').textContent='';S.mfaPending=false;const {data:ss}=await sb.auth.getSession();afterAuth(ss.session)};
 $('mfacode').onkeydown=e=>{if(e.key==='Enter')$('mfago').click()};
-$('mfaout').onclick=()=>$('out').click();
+$('mfaout').onclick=()=>$('out').click();$('ncout').onclick=()=>$('out').click();
 $('mfago2').onclick=()=>go('setup');
 
 /* The Golden Rules: proven starting defaults every new company gets (owners change anything in Setup). */
