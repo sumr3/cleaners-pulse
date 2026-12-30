@@ -265,6 +265,17 @@ table.edit input,table.edit select{min-height:34px;padding:4px 8px;font-size:14p
   <p class="note" id="mfamsg" role="status"></p>
  </div>
 </section>
+<section id="v-setpw" class="hide">
+ <form class="card" id="setpwf" style="max-width:440px;margin:40px auto" autocomplete="on">
+  <h2>Create your password</h2>
+  <p class="note">One last step. Pick a password so you can sign in with your email and password from now on. Your phone or browser can save it for you.</p>
+  <input id="spuser" type="email" autocomplete="username" style="display:none" aria-hidden="true" tabindex="-1">
+  <label for="sp1">Password (at least 10 characters)</label><input id="sp1" type="password" autocomplete="new-password">
+  <label for="sp2">Type it again</label><input id="sp2" type="password" autocomplete="new-password">
+  <div class="row"><button class="p" type="submit" id="spgo">Save and continue</button></div>
+  <p class="note" id="spmsg" role="status" aria-live="polite"></p>
+ </form>
+</section>
 <section id="v-newco" class="hide">
  <h2>Set up your company</h2><p>You're signed in. Name your company to get started. You'll be its owner.</p>
  <form class="card" id="newco" style="max-width:520px"><label for="nco">Company name</label><input id="nco" required placeholder="Your company name">
@@ -832,10 +843,10 @@ $('repf').onsubmit=async e=>{e.preventDefault();const m=$('rm').value.trim();if(
  const pg=(views.find(x=>x[0]===lastView)||[0,''])[1];const wk=$('dw')?.selectedOptions[0]?.text||'';
  $('rmsg').textContent='Sending…';const {error}=await sb.from('feedback').insert({company_id:S.company?.id||null,kind:$('rk').value,page:pg,pay_week:wk,message:m});
  if(error){$('rmsg').textContent='Could not send: '+error.message;return}$('rm').value='';$('rmsg').textContent='Sent. Thanks! We\'ll work out the wrinkles.'};
-const views=[['consent','Connect'],['signin','Sign in'],['newco','New company'],['mfa','Two-step sign-in'],['start','Get started'],['dash','Dashboard'],['pulse','Pulse Check'],['payroll','Weekly Payroll'],['onepager','One-Pager'],['ifthen','If/Then'],['people','People and pay'],['upload','Upload data'],['pos','Connect your POS'],['team','Team'],['bill','Subscription'],['goals','Goals'],['sources','Where numbers come from'],['help','Help'],['setup','Setup'],['report','Report a problem']];
+const views=[['consent','Connect'],['signin','Sign in'],['newco','New company'],['mfa','Two-step sign-in'],['setpw','Create your password'],['start','Get started'],['dash','Dashboard'],['pulse','Pulse Check'],['payroll','Weekly Payroll'],['onepager','One-Pager'],['ifthen','If/Then'],['people','People and pay'],['upload','Upload data'],['pos','Connect your POS'],['team','Team'],['bill','Subscription'],['goals','Goals'],['sources','Where numbers come from'],['help','Help'],['setup','Setup'],['report','Report a problem']];
 
 function go(v){try{srcClose()}catch(e){}setTimeout(()=>{try{askShow()}catch(e){}},0);try{if(!realOn()&&DEMO.BASE){PDEPTS=[...DEMO.PDEPTS];BASE=DEMO.BASE.map(p=>({...p,h:{...p.h}}))}}catch(e){}if(!S.user&&v!=='signin')v='signin';if(S.mfaPending&&S.user&&v!=='signin')v='mfa';if(S.user&&!S.demo&&!S.company&&v!=='signin')v='newco';S.view=v;try{if(S.company&&!['signin','mfa','newco','consent'].includes(v))sessionStorage.setItem('cp_view',v)}catch(e){}views.forEach(([k])=>$('v-'+k).classList.toggle('hide',k!==v));
- document.body.classList.toggle('out',!S.user||v==='newco'||v==='mfa'||v==='consent');$('nav').innerHTML=views.filter(([k])=>k!=='signin'&&k!=='consent'&&k!=='newco'&&k!=='report'&&k!=='mfa'&&(k!=='start'||(S.role==='owner'&&!S.demo))).map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${ico(k)}<span>${l}</span></button>`).join('');if(v==='start')gsPage();if(v==='dash')dash();if(v==='pulse')pulse();if(v==='setup'){posStat();fold('pwcard',!S.demo&&!!S.user,'Optional. Your phone or browser can remember it.','Change password')}if(v==='setup'){setup();mfaRefresh();try{applyLock()}catch(e){}}if(v==='pos'){posPage();wvLoad()}if(v==='team')team();if(v==='payroll')payroll();if(v==='onepager')onePager();if(v==='sources')sourcesPage();if(v==='goals')goalsPage();if(v==='dash'||v==='pulse')drawGoalBars();if(v==='ifthen'&&!IF)ifLoad();if(v==='people')pLoad()}
+ document.body.classList.toggle('out',!S.user||v==='newco'||v==='mfa'||v==='setpw'||v==='consent');$('nav').innerHTML=views.filter(([k])=>k!=='signin'&&k!=='consent'&&k!=='newco'&&k!=='report'&&k!=='mfa'&&k!=='setpw'&&(k!=='start'||(S.role==='owner'&&!S.demo))).map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${ico(k)}<span>${l}</span></button>`).join('');if(v==='start')gsPage();if(v==='dash')dash();if(v==='pulse')pulse();if(v==='setup'){posStat();fold('pwcard',!S.demo&&!!S.user,'Optional. Your phone or browser can remember it.','Change password')}if(v==='setup'){setup();mfaRefresh();try{applyLock()}catch(e){}}if(v==='pos'){posPage();wvLoad()}if(v==='team')team();if(v==='payroll')payroll();if(v==='onepager')onePager();if(v==='sources')sourcesPage();if(v==='goals')goalsPage();if(v==='dash'||v==='pulse')drawGoalBars();if(v==='ifthen'&&!IF)ifLoad();if(v==='people')pLoad()}
 $('menu').onclick=()=>{const o=$('nav').classList.toggle('open');$('menu').setAttribute('aria-expanded',o)};
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b){go(b.dataset.v);$('nav').classList.remove('open');$('menu').setAttribute('aria-expanded','false')}};
 const SB_URL='https://pdghkataxjrrufqoofcz.supabase.co',SB_KEY='sb_publishable_7wy6HRKe-beIFaG53KT04g_wAOVHHHE';
@@ -862,6 +873,8 @@ async function afterAuth(session){
  try{const {data:al}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();S.mfaPending=!!(al&&al.nextLevel==='aal2'&&al.currentLevel!=='aal2');S.mfaOn=!!(al&&al.nextLevel==='aal2')}catch(e){S.mfaPending=false}
  if(S.mfaPending){go('mfa');setTimeout(()=>$('mfacode').focus(),50);return}
  if(CONSENT_ID)return consentFlow();
+ let pwOk=!!(session.user.user_metadata||{}).pw_set;if(!pwOk){try{const {data:fu}=await sb.auth.getUser();pwOk=!!(fu?.user?.user_metadata||{}).pw_set}catch(e){pwOk=true}}
+ if(!pwOk&&!S.pwSkip){S.pwSession=session;$('spuser').value=S.user;go('setpw');setTimeout(()=>$('sp1').focus(),50);return}
  const {data:all,error}=await sb.from('memberships').select('role,departments,can_see_pay,companies(id,name,time_zone,week_starts_on,settings,pull_schedule,pulse_through)');
  let pick=null;try{pick=localStorage.getItem('cp_company')}catch(e){}const data=all?[...all].sort((a,b)=>(b.companies?.id===pick)-(a.companies?.id===pick)):all;S.memberships=all||[];
  if(error){$('simsg').textContent='Signed in, but your company could not load: '+error.message;return}
@@ -878,10 +891,16 @@ async function sendLink(){const em=$('em').value.trim();if(!em){$('simsg').textC
  $('simsg').textContent='Sending…';let back=location.origin;try{back=sessionStorage.getItem('cp_consent')||back}catch(e){}const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:back}});
  $('simsg').textContent=error?'Could not send the link: '+error.message:'Check your email for the sign-in link. You can close this tab.'}
 $('silink').onclick=sendLink;
+$('setpwf').onsubmit=async e=>{e.preventDefault();const a=$('sp1').value,b=$('sp2').value,m=$('spmsg');
+ if(a.length<10){m.textContent='Use at least 10 characters.';return}if(a!==b){m.textContent='The two passwords don\u2019t match.';return}
+ m.textContent='Checking…';if(await pwned(a)){m.textContent='That password has shown up in a data breach somewhere else. Please pick a different one.';return}
+ m.textContent='Saving…';$('spgo').disabled=true;const {data,error}=await sb.auth.updateUser({password:a,data:{pw_set:true}});$('spgo').disabled=false;
+ if(error){m.textContent='Could not save: '+error.message;return}m.textContent='Saved.';setTimeout(()=>{$('sp1').value='';$('sp2').value=''},1500);
+ const {data:ss}=await sb.auth.getSession();afterAuth(ss.session||S.pwSession)};
 $('pwcard').onsubmit=async e=>{e.preventDefault();$('pwmsg').scrollIntoView({block:'center',behavior:'smooth'});$('pwmsg').textContent='Checking…';$('pwuser').value=S.user||'';const a=$('pw1').value,b=$('pw2').value;if(S.demo||!sb||!S.user){$('pwmsg').textContent='Sign in first. The demo has no account.';return}
  if(a.length<10){$('pwmsg').textContent='Use at least 10 characters.';return}if(a!==b){$('pwmsg').textContent='The two passwords don\u2019t match.';return}
  if(await pwned(a)){$('pwmsg').textContent='That password has shown up in a data breach somewhere else. Please pick a different one.';return}
- $('pwmsg').textContent='Saving…';$('pwuser').value=S.user||'';const {error}=await sb.auth.updateUser({password:a});setTimeout(()=>{$('pw1').value='';$('pw2').value=''},1500);
+ $('pwmsg').textContent='Saving…';$('pwuser').value=S.user||'';const {error}=await sb.auth.updateUser({password:a,data:{pw_set:true}});setTimeout(()=>{$('pw1').value='';$('pw2').value=''},1500);
  $('pwmsg').textContent=error?'Could not save: '+error.message:'Saved. Your browser may offer to remember it. Next time, sign in with your email and this password.'};
 $('signin').onsubmit=async e=>{e.preventDefault();const em=$('em').value.trim(),pw=$('sipw').value;if(!em){$('simsg').textContent='Enter your email.';return}
  if(!pw)return sendLink();if(!sb){$('simsg').textContent='Sign-in is unavailable right now. Try the demo.';return}

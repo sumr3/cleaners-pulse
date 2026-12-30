@@ -10,7 +10,8 @@ This is the complete how-to for CleanPulse (https://getcleanpulse.com), a labor 
 
 - Go to **getcleanpulse.com**.
 - Type your email. If you have a password, type it and tap **Sign in**.
-- No password yet, or forgot it? Leave the password box **empty** and tap **Email me a sign-in link**. Open the email and tap the link. You're in.
+- First time in? Open the invite email and tap **Open CleanPulse**. It asks you to **Create your password**; type it twice, tap **Save and continue**, and let your phone save it.
+- Forgot your password? Leave the password box **empty** and tap **Email me a sign-in link**, then change it in **Setup → Password**.
 - **Set a password** so your phone or browser remembers it: **Menu → Setup → Password → Change password**, type it twice (at least 10 characters), tap **Save password**, and wait until it says **Saved**. When your phone offers to save or update the password, say yes.
 - If sign-in says "email and password don't match," your phone may be filling in an old password. Clear the box and type the new one yourself, or use the email link.
 - **Two-step sign-in** (strongly recommended for owners, since owners see pay): **Menu → Setup → Two-step sign-in → Turn on two-step sign-in**. Scan the QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password), type the 6-digit code, tap **Confirm code**. After that, you enter a code from your phone each time you sign in.
