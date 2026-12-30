@@ -198,7 +198,7 @@ table.edit input,table.edit select{min-height:34px;padding:4px 8px;font-size:14p
 @media (max-width:760px){.tbstat .tst,.vit .lb{display:none}.tbstat{flex-wrap:nowrap;gap:4px}.vit{white-space:nowrap;flex-shrink:0;padding:2px 8px;min-height:28px}}
 .mauve{color:#8A6676;font-weight:500}
 .secl{margin:6px 0 0;padding-left:0;list-style:none;display:grid;gap:12px 28px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.secl li{line-height:1.45}.secl b{color:#8A6676}
-.hide{display:none!important}
+.hide{display:none!important}.card.folded>:not(h3):not(.foldrow){display:none!important}.foldrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:2px 0 0}.foldrow .ok{font-weight:600}
 @media(min-width:900px){.hero{grid-template-columns:1.1fr .9fr}}
 </style>
 <header><div class="top"><span class="brand"><span class="mark" aria-hidden="true"><svg width="20" height="14" viewBox="0 0 20 14"><path d="M1 7h4l2-5 3 10 2-5h7" fill="none" stroke="#e6d9df" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="bt"><span class="nm">Clean<i class="pz">Pulse</i></span></span></span><button type="button" id="menu" aria-expanded="false" aria-controls="nav">Menu</button></div>
@@ -830,7 +830,7 @@ $('repf').onsubmit=async e=>{e.preventDefault();const m=$('rm').value.trim();if(
 const views=[['consent','Connect'],['signin','Sign in'],['newco','New company'],['mfa','Two-step sign-in'],['start','Get started'],['dash','Dashboard'],['pulse','Pulse Check'],['payroll','Weekly Payroll'],['onepager','One-Pager'],['ifthen','If/Then'],['people','People and pay'],['upload','Upload data'],['pos','Connect your POS'],['team','Team'],['bill','Subscription'],['goals','Goals'],['sources','Where numbers come from'],['help','Help'],['setup','Setup'],['report','Report a problem']];
 
 function go(v){try{srcClose()}catch(e){}setTimeout(()=>{try{askShow()}catch(e){}},0);try{if(!realOn()&&DEMO.BASE){PDEPTS=[...DEMO.PDEPTS];BASE=DEMO.BASE.map(p=>({...p,h:{...p.h}}))}}catch(e){}if(!S.user&&v!=='signin')v='signin';if(S.mfaPending&&S.user&&v!=='signin')v='mfa';if(S.user&&!S.demo&&!S.company&&v!=='signin')v='newco';S.view=v;try{if(S.company&&!['signin','mfa','newco','consent'].includes(v))sessionStorage.setItem('cp_view',v)}catch(e){}views.forEach(([k])=>$('v-'+k).classList.toggle('hide',k!==v));
- document.body.classList.toggle('out',!S.user||v==='newco'||v==='mfa'||v==='consent');$('nav').innerHTML=views.filter(([k])=>k!=='signin'&&k!=='consent'&&k!=='newco'&&k!=='report'&&k!=='mfa'&&(k!=='start'||(S.role==='owner'&&!S.demo))).map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${ico(k)}<span>${l}</span></button>`).join('');if(v==='start')gsPage();if(v==='dash')dash();if(v==='pulse')pulse();if(v==='setup')posStat();if(v==='setup'){setup();mfaRefresh();try{applyLock()}catch(e){}}if(v==='pos'){posPage();wvLoad()}if(v==='team')team();if(v==='payroll')payroll();if(v==='onepager')onePager();if(v==='sources')sourcesPage();if(v==='goals')goalsPage();if(v==='dash'||v==='pulse')drawGoalBars();if(v==='ifthen'&&!IF)ifLoad();if(v==='people')pLoad()}
+ document.body.classList.toggle('out',!S.user||v==='newco'||v==='mfa'||v==='consent');$('nav').innerHTML=views.filter(([k])=>k!=='signin'&&k!=='consent'&&k!=='newco'&&k!=='report'&&k!=='mfa'&&(k!=='start'||(S.role==='owner'&&!S.demo))).map(([k,l])=>`<button type="button" data-v="${k}" aria-current="${k===v}">${ico(k)}<span>${l}</span></button>`).join('');if(v==='start')gsPage();if(v==='dash')dash();if(v==='pulse')pulse();if(v==='setup'){posStat();fold('pwcard',!S.demo&&!!S.user,'Optional. Your phone or browser can remember it.','Change password')}if(v==='setup'){setup();mfaRefresh();try{applyLock()}catch(e){}}if(v==='pos'){posPage();wvLoad()}if(v==='team')team();if(v==='payroll')payroll();if(v==='onepager')onePager();if(v==='sources')sourcesPage();if(v==='goals')goalsPage();if(v==='dash'||v==='pulse')drawGoalBars();if(v==='ifthen'&&!IF)ifLoad();if(v==='people')pLoad()}
 $('menu').onclick=()=>{const o=$('nav').classList.toggle('open');$('menu').setAttribute('aria-expanded',o)};
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b){go(b.dataset.v);$('nav').classList.remove('open');$('menu').setAttribute('aria-expanded','false')}};
 const SB_URL='https://pdghkataxjrrufqoofcz.supabase.co',SB_KEY='sb_publishable_7wy6HRKe-beIFaG53KT04g_wAOVHHHE';
@@ -936,9 +936,14 @@ $('ncback').onclick=()=>{$('ncback').classList.add('hide');go('setup')};
 
 /* Fill in Setup from what the POS pulls brought in: store names, labor codes and sales categories not yet in a department. */
 $('gopos').onclick=()=>go('pos');
+/* Finished setup cards fold down to one line: a check mark, what's done, and a Change button. */
+function fold(id,done,msg,btn){const c=$(id);if(!c)return;let r=c.querySelector('.foldrow');if(!done){c.classList.remove('folded');if(r)r.remove();return}
+ if(!r){r=document.createElement('div');r.className='foldrow';c.querySelector('h3').after(r)}
+ r.innerHTML=`<span class="ok">\u2713 Done</span><span class="note">${msg}</span><button type="button">${btn||'Change'}</button>`;
+ if(!c.dataset.open)c.classList.add('folded');r.querySelector('button').onclick=()=>{const f=c.classList.toggle('folded');c.dataset.open=f?'':'1';r.querySelector('button').textContent=f?(btn||'Change'):'Hide'}}
 async function posStat(){const el=$('posstat');if(!el)return;if(S.demo||!sb||!S.company){el.textContent='Sign in to your company to connect your POS.';return}
  try{const [{data:pc},{data:rc}]=await Promise.all([sb.from('pos_connections').select('key_saved_at,last_test').eq('company_id',S.company.id).maybeSingle(),sb.from('report_codes').select('report_key').eq('company_id',S.company.id)]);
-  const n=(rc||[]).length;el.innerHTML=!pc||!pc.key_saved_at?'<span class="bad">Not connected yet.</span>':`<span class="good">Connected</span> · key saved ${new Date(pc.key_saved_at).toLocaleDateString()} · ${n} report${n===1?'':'s'} connected${pc.last_test&&pc.last_test.ok?'':' · run Test connection'}`;$('gopos').textContent=pc&&pc.key_saved_at?'Review POS connection':'Open Connect your POS'}catch(e){el.textContent=''}}
+  const n=(rc||[]).length;el.innerHTML=!pc||!pc.key_saved_at?'<span class="bad">Not connected yet.</span>':`<span class="good">Connected</span> · key saved ${new Date(pc.key_saved_at).toLocaleDateString()} · ${n} report${n===1?'':'s'} connected${pc.last_test&&pc.last_test.ok?'':' · run Test connection'}`;$('gopos').textContent=pc&&pc.key_saved_at?'Review POS connection':'Open Connect your POS';const ok=!!(pc&&pc.key_saved_at&&n>0);fold('poscard',ok,`Connected · ${n} reports`);fold('fillcard',ok,'Run it again only if your POS adds a new store or labor code.','Open')}catch(e){el.textContent=''}}
 $('fillgo').onclick=async()=>{if(S.demo||!sb||!S.company){$('fillmsg').textContent='Sign in to your company first. In the demo nothing is saved.';return}
  $('fillmsg').textContent='Looking at your pulls…';const c=S.company.id;
  const [g,sa]=await Promise.all([sb.from('weekly_grid').select('task,dept').eq('company_id',c).limit(5000),sb.from('weekly_sales').select('kind,dept,store').eq('company_id',c).limit(5000)]);
@@ -1112,7 +1117,7 @@ function wheelLand(label){return new Promise(res=>{const w=$('wheel'),sv=$('wsvg
 let mfaNewId=null;
 async function mfaRefresh(){if(S.demo||!sb||!S.user){$('mfastate').textContent='Demo: sign in with your email to turn this on.';$('mfaon').classList.add('hide');return}
  const {data,error}=await sb.auth.mfa.listFactors();if(error){$('mfastate').textContent='Could not check: '+error.message;return}
- const on=(data.totp||[]).some(f=>f.status==='verified');S.mfaOn=on;
+ const on=(data.totp||[]).some(f=>f.status==='verified');S.mfaOn=on;fold('mfacard',on,'On for this account.');
  $('mfastate').innerHTML=on?'<b class="ok">On.</b> You\u2019ll enter a code each time you sign in.':'<b class="bad">Off.</b> Anyone who gets into your email could open your payroll.';
  $('mfaon').classList.toggle('hide',on);$('mfaoff').classList.toggle('hide',!on);$('mfaconfirm').classList.add('hide');$('mfaenroll').classList.add('hide');mfaNudge()}
 
