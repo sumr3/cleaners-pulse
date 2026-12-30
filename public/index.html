@@ -656,7 +656,7 @@ async function teamLoad(){$('tm').innerHTML='<tr><td colspan="6" class="note">Lo
 function teamDraw(){const dt=v=>v?new Date(v).toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
  $('tm').innerHTML=(S.members||[]).map((m,i)=>`<tr><td>${esc(m.email)}${m.me?' <span class="tag" style="font-size:11px">You</span>':''}</td><td>${esc(RL[m.role]||m.role)}</td><td>${m.role==='owner'?'All':(m.departments||[]).map(esc).join(', ')}</td><td>${m.role==='owner'||m.can_see_pay?'<span class="ok">Yes</span>':'<span class="nc">Hidden</span>'}</td><td class="note">${m.last_sign_in_at?'Last in '+dt(m.last_sign_in_at):'Invite sent'+(m.invited_at?' '+dt(m.invited_at):'')}</td><td style="white-space:nowrap"><button type="button" data-ted="${i}">Edit</button> ${m.me?'':`<button type="button" data-trm="${i}">Remove access</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="note">Just you so far.</td></tr>'}
 function teamForm(m){S.teamEdit=m?m.user_id:null;$('ie').value=m?m.email:'';$('ie').readOnly=!!m;$('ir').value=m?m.role:'manager';$('ip').checked=!!(m&&m.can_see_pay);
- $('idp').querySelectorAll('input').forEach(x=>{x.checked=!!(m&&(m.departments||[]).includes(x.value))});
+ delete $('ip').dataset.was;$('idp').querySelectorAll('input').forEach(x=>{delete x.dataset.was;x.checked=!!(m&&(m.departments||[]).includes(x.value))});
  $('ir').onchange&&$('ir').onchange();$('isend').textContent=m?'Save changes':'Send invite';$('icancel').classList.toggle('hide',!m);$('inv').querySelector('h3').textContent=m?'Change what '+m.email+' can see':'Invite a manager';$('imsg').textContent=''}
 $('icancel').onclick=()=>teamForm(null);
 $('tm').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
