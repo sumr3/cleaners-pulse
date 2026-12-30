@@ -473,10 +473,9 @@ function deptOf(task, laborCode, settings) {
   const m = settings.taskToDept || {};
   const k = String(task || '').trim().toLowerCase();
   const l = String(laborCode || '').trim().toLowerCase();
-  for (const [key, dept] of Object.entries(m)) {
-    const kk = key.toLowerCase();
-    if (kk === k || (l && kk === l)) return dept;
-  }
+  // The task they clocked into wins; the employee's POS department is only a fallback.
+  for (const [key, dept] of Object.entries(m)) if (key.toLowerCase() === k) return dept;
+  if (l) for (const [key, dept] of Object.entries(m)) if (key.toLowerCase() === l) return dept;
   return 'Unmapped';
 }
 

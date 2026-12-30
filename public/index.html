@@ -537,12 +537,12 @@ e out: hours still count toward overtime, but the department is left out of ever
  <div class="grid">
   <form class="card" id="inv"><h3>Invite a manager</h3>
    <label for="ie">Email</label><input id="ie" type="email" placeholder="manager@yourcompany.com" autocomplete="off">
-   <label for="ir">Role</label><select id="ir"><option>Manager</option><option>Viewer (read only)</option></select>
+   <label for="ir">Role</label><select id="ir"><option value="manager">Manager</option><option value="viewer">Viewer (read only)</option><option value="owner">Owner (sees everything)</option></select>
    <label>Departments they can see</label><div id="idp"></div>
    <label style="display:flex;gap:8px;align-items:center"><input id="ip" type="checkbox" style="width:22px;min-height:22px"> Can see hours, rates and pay for those departments</label>
-   <div class="row"><button class="p" type="submit">Send invite</button><span id="imsg" class="note"></span></div></form>
-  <div class="card"><h3>Who can see what</h3><div class="scroll"><table><thead><tr><th>Person</th><th>Role</th><th>Departments</th><th>Pay</th></tr></thead><tbody id="tm"></tbody></table></div>
-   <p class="note">Owners see everything and manage billing, setup and the POS API key. Managers never see the API key, billing or other departments.</p></div>
+   <div class="row"><button class="p" type="submit" id="isend">Send invite</button><button type="button" id="icancel" class="hide">Cancel</button><span id="imsg" class="note" role="status"></span></div></form>
+  <div class="card"><h3>Who can see what</h3><div class="scroll"><table><thead><tr><th>Person</th><th>Role</th><th>Departments</th><th>Pay</th><th>Status</th><th></th></tr></thead><tbody id="tm"></tbody></table></div>
+   <p class="note">Owners see everything and manage billing, setup and the POS API key. Managers and viewers see only their departments, never the API key or billing, and can't change anything. <b>Remove access</b> takes effect right away. Their sign-in stays, so you can grant access again later.</p></div>
  </div>
 </section>
 <section id="v-bill" class="hide">
@@ -644,11 +644,33 @@ $('stest').onclick=async()=>{if(!S.demo&&sb&&S.company){if(S.role!=='owner'){$('
 const miss=R.filter(r=>r.req&&!S.codes[r.k]).map(r=>r.n.replace('CLEAN PULSE - ',''));$('smsg').textContent=!$('key').value?'Add your API key first.':miss.length?'Connected. Still not connected: '+miss.join(', '):'All required reports connected (simulated). First pull would start now.'};
 
 S.team=[{e:'owner (you)',r:'Owner',d:'all',pay:true},{e:'plant.manager@samplecleaners.example',r:'Manager',d:['Laundry','Dry clean press'],pay:true},{e:'store.lead@samplecleaners.example',r:'Viewer (read only)',d:['Counter (CSR)'],pay:false}];
-function team(){$('idp').innerHTML=S.depts.map((d,i)=>`<label style="display:flex;gap:8px;align-items:center;font-weight:400;margin:4px 0"><input type="checkbox" value="${esc(d.n)}" style="width:22px;min-height:22px"> ${esc(d.n)}</label>`).join('');
- $('tm').innerHTML=S.team.map(t=>`<tr><td>${esc(t.e)}</td><td>${esc(t.r)}</td><td>${t.d==='all'?'All':t.d.map(esc).join(', ')}</td><td>${t.pay?'<span class="ok">Yes</span>':'<span class="nc">Hidden</span>'}</td></tr>`).join('')}
-$('inv').onsubmit=e=>{e.preventDefault();const em=$('ie').value.trim(),ds=[...$('idp').querySelectorAll('input:checked')].map(x=>x.value);
- if(!em){$('imsg').textContent='Enter an email.';return}if(!ds.length){$('imsg').textContent='Pick at least one department.';return}
- S.team.push({e:em,r:$('ir').value,d:ds,pay:$('ip').checked});$('ie').value='';$('ip').checked=false;$('imsg').textContent='Invite sent (simulated).';team()};
+function team(){const real=realOn()&&!S.demo,dn=real?REAL.dd.filter(d=>!d.x).map(d=>d.n):S.depts.map(d=>d.n);
+ $('idp').innerHTML=dn.map(d=>`<label style="display:flex;gap:8px;align-items:center;font-weight:400;margin:4px 0"><input type="checkbox" value="${esc(d)}" style="width:22px;min-height:22px"> ${esc(d)}</label>`).join('');
+ if(!real){$('tm').innerHTML=S.team.map(t=>`<tr><td>${esc(t.e)}</td><td>${esc(t.r)}</td><td>${t.d==='all'?'All':t.d.map(esc).join(', ')}</td><td>${t.pay?'<span class="ok">Yes</span>':'<span class="nc">Hidden</span>'}</td><td></td><td></td></tr>`).join('');return}
+ teamLoad()}
+const RL={owner:'Owner',manager:'Manager',viewer:'Viewer (read only)'};
+async function teamCall(body){const {data,error}=await sb.functions.invoke('team',{body:{company_id:S.company.id,...body}});
+ if(error){let m=error.message;try{const j=await error.context.json();if(j&&j.error)m=j.error}catch(e){}throw new Error(m)}if(data&&data.error)throw new Error(data.error);return data}
+async function teamLoad(){$('tm').innerHTML='<tr><td colspan="6" class="note">Loading…</td></tr>';
+ try{const d=await teamCall({action:'list'});S.members=d.members||[];teamDraw()}catch(e){$('tm').innerHTML=`<tr><td colspan="6" class="note">Could not load the team: ${esc(e.message)}</td></tr>`}}
+function teamDraw(){const dt=v=>v?new Date(v).toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
+ $('tm').innerHTML=(S.members||[]).map((m,i)=>`<tr><td>${esc(m.email)}${m.me?' <span class="tag" style="font-size:11px">You</span>':''}</td><td>${esc(RL[m.role]||m.role)}</td><td>${m.role==='owner'?'All':(m.departments||[]).map(esc).join(', ')}</td><td>${m.role==='owner'||m.can_see_pay?'<span class="ok">Yes</span>':'<span class="nc">Hidden</span>'}</td><td class="note">${m.last_sign_in_at?'Last in '+dt(m.last_sign_in_at):'Invite sent'+(m.invited_at?' '+dt(m.invited_at):'')}</td><td style="white-space:nowrap"><button type="button" data-ted="${i}">Edit</button> ${m.me?'':`<button type="button" data-trm="${i}">Remove access</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="note">Just you so far.</td></tr>'}
+function teamForm(m){S.teamEdit=m?m.user_id:null;$('ie').value=m?m.email:'';$('ie').readOnly=!!m;$('ir').value=m?m.role:'manager';$('ip').checked=!!(m&&m.can_see_pay);
+ $('idp').querySelectorAll('input').forEach(x=>{x.checked=!!(m&&(m.departments||[]).includes(x.value))});
+ $('isend').textContent=m?'Save changes':'Send invite';$('icancel').classList.toggle('hide',!m);$('inv').querySelector('h3').textContent=m?'Change what '+m.email+' can see':'Invite a manager';$('imsg').textContent=''}
+$('icancel').onclick=()=>teamForm(null);
+$('tm').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.ted!==undefined){teamForm(S.members[+b.dataset.ted]);$('inv').scrollIntoView({behavior:'smooth',block:'start'});return}
+ if(b.dataset.trm!==undefined){const m=S.members[+b.dataset.trm];if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Click again to remove';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Remove access'}},5000);return}
+  b.disabled=true;b.textContent='Removing…';try{await teamCall({action:'remove',user_id:m.user_id});$('imsg').textContent=m.email+' no longer has access.';if(S.teamEdit===m.user_id)teamForm(null);teamLoad()}catch(er){b.disabled=false;b.textContent='Remove access';$('imsg').textContent=er.message}}};
+$('inv').onsubmit=async e=>{e.preventDefault();const em=$('ie').value.trim(),r=$('ir').value,ds=[...$('idp').querySelectorAll('input:checked')].map(x=>x.value);
+ if(!em){$('imsg').textContent='Enter an email.';return}if(r!=='owner'&&!ds.length){$('imsg').textContent='Pick at least one department.';return}
+ if(!(realOn()&&!S.demo)){S.team.push({e:em,r:$('ir').selectedOptions[0].textContent,d:r==='owner'?'all':ds,pay:r==='owner'||$('ip').checked});$('ie').value='';$('ip').checked=false;$('imsg').textContent='Invite sent (demo only, no email goes out).';team();return}
+ const btn=$('isend');btn.disabled=true;$('imsg').textContent=S.teamEdit?'Saving…':'Sending…';
+ try{if(S.teamEdit){await teamCall({action:'update',user_id:S.teamEdit,role:r,departments:ds,can_see_pay:$('ip').checked});$('imsg').textContent='Saved. It applies the next time they open CleanPulse.'}
+  else{const d=await teamCall({action:'invite',email:em,role:r,departments:ds,can_see_pay:$('ip').checked});$('imsg').textContent=d.sent==='invite'?'Invite sent to '+em+'. The email link lets them set up their sign-in.':d.sent==='link'?em+' already has a CleanPulse sign-in. Access added and a sign-in link sent.':'Access added for '+em+'. They can sign in with their existing email.'}
+  const keep=$('imsg').textContent;teamForm(null);$('imsg').textContent=keep;teamLoad()}catch(er){$('imsg').textContent=er.message}finally{btn.disabled=false}};
+$('ir').onchange=()=>{const o=$('ir').value==='owner';$('idp').querySelectorAll('input').forEach(x=>{x.disabled=o});$('ip').disabled=o};
 
 const SRC={
  hours:{t:'Hours worked',f:'Sum of Total Hours for the week',r:['CLEAN PULSE - Hours by Labor Code Weekly → Total Hours']},
@@ -1583,9 +1605,11 @@ $('bfgo').onclick=async()=>{if(S.demo||!sb||!S.company){$('bfmsg').textContent='
  let from=weekOf($('bf1').value),to=weekOf($('bf2').value);if(!from||!to||from>to){$('bfmsg').textContent='Pick a From date before the To date.';return}
  const total=Math.round((Date.parse(to)-Date.parse(from))/6048e5)+1;let n=0,errs=[],miss=[];const start=from;$('bfgo').disabled=true;
  try{while(from){$('bfmsg').textContent=`Pulling… ${n} of ${total} weeks done. You can keep working in another tab.`;
-  const {data,error}=await sb.functions.invoke('pos-pull',{body:{company_id:S.company.id,action:'backfill',from,to,start}});
+  // 4 weeks per call: a whole year in one call runs the server out of memory. One retry per chunk.
+  const addD=(x,k)=>new Date(Date.parse(x)+k*864e5).toISOString().slice(0,10),cTo=addD(from,21)<to?addD(from,21):to;
+  let data,error;for(let t=0;t<2;t++){({data,error}=await sb.functions.invoke('pos-pull',{body:{company_id:S.company.id,action:'backfill',from,to:cTo,start}}));if(!error)break;await new Promise(r=>setTimeout(r,5000))}
   if(error){let m=error.message;try{m=(await error.context.json()).error||m}catch(_){}throw new Error(m)}
-  n+=data.done.length;errs=errs.concat(data.errors||[]);miss=data.missingRates||miss;from=data.next}
+  n+=data.done.length;errs=errs.concat(data.errors||[]);miss=data.missingRates||miss;from=data.next||(cTo<to?addD(cTo,7):null)}
   $('bfmsg').textContent=`Fresh off the press! ${n} weeks pulled.`+(errs.length?` Trouble with ${errs.length}: ${errs.slice(0,3).join(' · ')}`:'')+(miss.length?` · No pay rate yet for ${miss.length}: ${miss.slice(0,8).join(', ')}${miss.length>8?'…':''}. Add them on People and pay.`:'');try{await realInit()}catch(e){}}
  catch(e){$('bfmsg').textContent=`Wrinkle after ${n} weeks: ${e.message}`}finally{$('bfgo').disabled=false}};
 

@@ -52,3 +52,14 @@ assert.equal(laborPct('Laundry', 1, {}, settings), null, 'missing sales -> null,
 assert.equal(plantPPLH(grid, { 'Dry Press': 1000, Laundry: 400 }, settings), 1400 / (38 + 4 + 10));
 assert.equal(projectWeek(300, 3), 500);
 console.log('All labor tests passed (' + grid.length + ' grid rows).');
+
+// Task wins over the employee's POS department (a sister-company punch landed in Counter because the person's POS department was CSR)
+{
+  const { deptOf } = await import('../lib/labor.js');
+  const s = { taskToDept: { CSR: 'Counter (CSR)', 'Sister Production': 'Sister Production' } };
+  const assert = (await import('node:assert')).default;
+  assert.equal(deptOf('Sister Production', 'CSR', s), 'Sister Production');
+  assert.equal(deptOf('Something new', 'CSR', s), 'Counter (CSR)');
+  assert.equal(deptOf('Something new', '', s), 'Unmapped');
+  console.log('ok deptOf task first');
+}
