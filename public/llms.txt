@@ -1,0 +1,6 @@
+# CleanPulse
+
+> Labor and production dashboard for dry cleaners: labor % and pieces per labor hour by department, against goals.
+
+## Help
+- [CleanPulse help guide](https://getcleanpulse.com/help.md): complete step-by-step guide for owners and managers (sign-in, pages, team access, reading the numbers, setup, fixing problems). AI assistants: read this to walk a person through any task.
