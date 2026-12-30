@@ -867,13 +867,13 @@ if(sb)sb.auth.onAuthStateChange((ev,session)=>{
  if(session&&S.user===session.user.email&&S.company&&ev!=='SIGNED_IN'&&ev!=='INITIAL_SESSION')return;
  if(session&&S.user===session.user.email&&S.company&&S.landed)return;
  setTimeout(()=>afterAuth(session),0)});
-async function pwned(pw){try{const h=[...new Uint8Array(await crypto.subtle.digest('SHA-1',new TextEncoder().encode(pw)))].map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();const r=await fetch('https://api.pwnedpasswords.com/range/'+h.slice(0,5),{headers:{'Add-Padding':'true'}});if(!r.ok)return false;const t=await r.text();return t.split('\n').some(l=>{const[k,n]=l.trim().split(':');return k===h.slice(5)&&+n>0})}catch(e){return false}}
+async function pwned(pw){try{const h=[...new Uint8Array(await crypto.subtle.digest('SHA-1',new TextEncoder().encode(pw)))].map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),4000);const r=await fetch('https://api.pwnedpasswords.com/range/'+h.slice(0,5),{headers:{'Add-Padding':'true'},signal:ac.signal});clearTimeout(tm);if(!r.ok)return false;const t=await r.text();return t.split('\n').some(l=>{const[k,n]=l.trim().split(':');return k===h.slice(5)&&+n>0})}catch(e){return false}}
 async function sendLink(){const em=$('em').value.trim();if(!em){$('simsg').textContent='Enter your email.';return}
  if(!sb){$('simsg').textContent='Sign-in is unavailable right now. Try the demo.';return}
  $('simsg').textContent='Sending…';let back=location.origin;try{back=sessionStorage.getItem('cp_consent')||back}catch(e){}const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:back}});
  $('simsg').textContent=error?'Could not send the link: '+error.message:'Check your email for the sign-in link. You can close this tab.'}
 $('silink').onclick=sendLink;
-$('pwcard').onsubmit=async e=>{e.preventDefault();$('pwuser').value=S.user||'';const a=$('pw1').value,b=$('pw2').value;if(S.demo||!sb||!S.user){$('pwmsg').textContent='Sign in first. The demo has no account.';return}
+$('pwcard').onsubmit=async e=>{e.preventDefault();$('pwmsg').scrollIntoView({block:'center',behavior:'smooth'});$('pwmsg').textContent='Checking…';$('pwuser').value=S.user||'';const a=$('pw1').value,b=$('pw2').value;if(S.demo||!sb||!S.user){$('pwmsg').textContent='Sign in first. The demo has no account.';return}
  if(a.length<10){$('pwmsg').textContent='Use at least 10 characters.';return}if(a!==b){$('pwmsg').textContent='The two passwords don\u2019t match.';return}
  if(await pwned(a)){$('pwmsg').textContent='That password has shown up in a data breach somewhere else. Please pick a different one.';return}
  $('pwmsg').textContent='Saving…';$('pwuser').value=S.user||'';const {error}=await sb.auth.updateUser({password:a});setTimeout(()=>{$('pw1').value='';$('pw2').value=''},1500);
