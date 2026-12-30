@@ -537,7 +537,7 @@ e out: hours still count toward overtime, but the department is left out of ever
  <div class="grid">
   <form class="card" id="inv"><h3>Invite a manager</h3>
    <label for="ie">Email</label><input id="ie" type="email" placeholder="manager@yourcompany.com" autocomplete="off">
-   <label for="ir">Role</label><select id="ir"><option value="manager">Manager</option><option value="viewer">Viewer (read only)</option><option value="owner">Owner (sees everything)</option></select>
+   <label for="ir">Role</label><select id="ir"><option value="p:production">Production manager</option><option value="p:csr">CSR manager</option><option value="p:route">Route manager</option><option value="manager">Manager (pick departments)</option><option value="viewer">Viewer (read only)</option><option value="owner">Owner (sees everything)</option></select><p class="note" style="margin:4px 0 0">The manager types check their usual departments for you. Add or take away any box.</p>
    <label>Departments they can see</label><div id="idp"></div>
    <label style="display:flex;gap:8px;align-items:center"><input id="ip" type="checkbox" style="width:22px;min-height:22px"> Can see hours, rates and pay for those departments</label>
    <div class="row"><button class="p" type="submit" id="isend">Send invite</button><button type="button" id="icancel" class="hide">Cancel</button><span id="imsg" class="note" role="status"></span></div></form>
@@ -646,7 +646,7 @@ const miss=R.filter(r=>r.req&&!S.codes[r.k]).map(r=>r.n.replace('CLEAN PULSE - '
 S.team=[{e:'owner (you)',r:'Owner',d:'all',pay:true},{e:'plant.manager@samplecleaners.example',r:'Manager',d:['Laundry','Dry clean press'],pay:true},{e:'store.lead@samplecleaners.example',r:'Viewer (read only)',d:['Counter (CSR)'],pay:false}];
 function team(){const real=realOn()&&!S.demo,dn=real?REAL.dd.filter(d=>!d.x).map(d=>d.n):S.depts.map(d=>d.n);
  $('idp').innerHTML=dn.map(d=>`<label style="display:flex;gap:8px;align-items:center;font-weight:400;margin:4px 0"><input type="checkbox" value="${esc(d)}" style="width:22px;min-height:22px"> ${esc(d)}</label>`).join('');
- if(!real){$('tm').innerHTML=S.team.map(t=>`<tr><td>${esc(t.e)}</td><td>${esc(t.r)}</td><td>${t.d==='all'?'All':t.d.map(esc).join(', ')}</td><td>${t.pay?'<span class="ok">Yes</span>':'<span class="nc">Hidden</span>'}</td><td></td><td></td></tr>`).join('');return}
+ if(!S.teamEdit){try{$('ir').onchange()}catch(e){}}if(!real){$('tm').innerHTML=S.team.map(t=>`<tr><td>${esc(t.e)}</td><td>${esc(t.r)}</td><td>${t.d==='all'?'All':t.d.map(esc).join(', ')}</td><td>${t.pay?'<span class="ok">Yes</span>':'<span class="nc">Hidden</span>'}</td><td></td><td></td></tr>`).join('');return}
  teamLoad()}
 const RL={owner:'Owner',manager:'Manager',viewer:'Viewer (read only)'};
 async function teamCall(body){const {data,error}=await sb.functions.invoke('team',{body:{company_id:S.company.id,...body}});
@@ -655,7 +655,7 @@ async function teamLoad(){$('tm').innerHTML='<tr><td colspan="6" class="note">Lo
  try{const d=await teamCall({action:'list'});S.members=d.members||[];teamDraw()}catch(e){$('tm').innerHTML=`<tr><td colspan="6" class="note">Could not load the team: ${esc(e.message)}</td></tr>`}}
 function teamDraw(){const dt=v=>v?new Date(v).toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
  $('tm').innerHTML=(S.members||[]).map((m,i)=>`<tr><td>${esc(m.email)}${m.me?' <span class="tag" style="font-size:11px">You</span>':''}</td><td>${esc(RL[m.role]||m.role)}</td><td>${m.role==='owner'?'All':(m.departments||[]).map(esc).join(', ')}</td><td>${m.role==='owner'||m.can_see_pay?'<span class="ok">Yes</span>':'<span class="nc">Hidden</span>'}</td><td class="note">${m.last_sign_in_at?'Last in '+dt(m.last_sign_in_at):'Invite sent'+(m.invited_at?' '+dt(m.invited_at):'')}</td><td style="white-space:nowrap"><button type="button" data-ted="${i}">Edit</button> ${m.me?'':`<button type="button" data-trm="${i}">Remove access</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="note">Just you so far.</td></tr>'}
-function teamForm(m){S.teamEdit=m?m.user_id:null;$('ie').value=m?m.email:'';$('ie').readOnly=!!m;$('ir').value=m?m.role:'manager';$('ip').checked=!!(m&&m.can_see_pay);
+function teamForm(m){S.teamEdit=m?m.user_id:null;$('ie').value=m?m.email:'';$('ie').readOnly=!!m;$('ir').value=m?m.role:'p:production';$('ip').checked=!!(m&&m.can_see_pay);
  delete $('ip').dataset.was;$('idp').querySelectorAll('input').forEach(x=>{delete x.dataset.was;x.checked=!!(m&&(m.departments||[]).includes(x.value))});
  $('ir').onchange&&$('ir').onchange();$('isend').textContent=m?'Save changes':'Send invite';$('icancel').classList.toggle('hide',!m);$('inv').querySelector('h3').textContent=m?'Change what '+m.email+' can see':'Invite a manager';$('imsg').textContent=''}
 $('icancel').onclick=()=>teamForm(null);
@@ -663,14 +663,19 @@ $('tm').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.ted!==undefined){teamForm(S.members[+b.dataset.ted]);$('inv').scrollIntoView({behavior:'smooth',block:'start'});return}
  if(b.dataset.trm!==undefined){const m=S.members[+b.dataset.trm];if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Click again to remove';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Remove access'}},5000);return}
   b.disabled=true;b.textContent='Removing…';try{await teamCall({action:'remove',user_id:m.user_id});$('imsg').textContent=m.email+' no longer has access.';if(S.teamEdit===m.user_id)teamForm(null);teamLoad()}catch(er){b.disabled=false;b.textContent='Remove access';$('imsg').textContent=er.message}}};
-$('inv').onsubmit=async e=>{e.preventDefault();const em=$('ie').value.trim(),r=$('ir').value,ds=[...$('idp').querySelectorAll('input:checked')].map(x=>x.value);
+$('inv').onsubmit=async e=>{e.preventDefault();const em=$('ie').value.trim(),r=$('ir').value.startsWith('p:')?'manager':$('ir').value,ds=[...$('idp').querySelectorAll('input:checked')].map(x=>x.value);
  if(!em){$('imsg').textContent='Enter an email.';return}if(r!=='owner'&&!ds.length){$('imsg').textContent='Pick at least one department.';return}
  if(!(realOn()&&!S.demo)){S.team.push({e:em,r:$('ir').selectedOptions[0].textContent,d:r==='owner'?'all':ds,pay:r==='owner'||$('ip').checked});$('ie').value='';$('ip').checked=false;$('imsg').textContent='Invite sent (demo only, no email goes out).';team();return}
  const btn=$('isend');btn.disabled=true;$('imsg').textContent=S.teamEdit?'Saving…':'Sending…';
  try{if(S.teamEdit){await teamCall({action:'update',user_id:S.teamEdit,role:r,departments:ds,can_see_pay:$('ip').checked});$('imsg').textContent='Saved. It applies the next time they open CleanPulse.'}
   else{const d=await teamCall({action:'invite',email:em,role:r,departments:ds,can_see_pay:$('ip').checked});$('imsg').textContent=d.sent==='invite'?'Invite sent to '+em+'. The email link lets them set up their sign-in.':d.sent==='link'?em+' already has a CleanPulse sign-in. Access added and a sign-in link sent.':'Access added for '+em+'. They can sign in with their existing email.'}
   const keep=$('imsg').textContent;teamForm(null);$('imsg').textContent=keep;teamLoad()}catch(er){$('imsg').textContent=er.message}finally{btn.disabled=false}};
-$('ir').onchange=()=>{const o=$('ir').value==='owner';$('idp').querySelectorAll('input').forEach(x=>{if(o){x.dataset.was=x.checked?'1':'';x.checked=true}else if(x.dataset.was!==undefined){x.checked=x.dataset.was==='1';delete x.dataset.was}x.disabled=o});if(o){$('ip').dataset.was=$('ip').checked?'1':'';$('ip').checked=true}else if($('ip').dataset.was!==undefined){$('ip').checked=$('ip').dataset.was==='1';delete $('ip').dataset.was}$('ip').disabled=o};
+function presetDepts(k){const dd=(realOn()&&!S.demo)?REAL.dd.filter(d=>!d.x):S.depts.map(d=>({n:d.n,b:d.b}));const st=(S.company&&S.company.settings)||{},pd=st.productionDepts||[];
+ const isRoute=d=>/route|shuttle|driver|deliver/i.test(d.n),isCsr=d=>!isRoute(d)&&(/incoming: stores/i.test(d.b||'')||/counter|csr|retail|front|tagg|detail/i.test(d.n));
+ if(k==='production')return dd.filter(d=>(pd.length?pd.includes(d.n):/laundry|press|household|wash|fold|clean|support|spot|assembl/i.test(d.n))||/plant manage/i.test(d.n)).map(d=>d.n);
+ if(k==='route')return dd.filter(isRoute).map(d=>d.n);if(k==='csr')return dd.filter(isCsr).map(d=>d.n);return null}
+$('ir').onchange=()=>{const v=$('ir').value;if(v.startsWith('p:')){const want=presetDepts(v.slice(2))||[];$('idp').querySelectorAll('input').forEach(x=>{delete x.dataset.was;x.checked=want.includes(x.value);x.disabled=false});if($('ip').dataset.was!==undefined){$('ip').checked=$('ip').dataset.was==='1';delete $('ip').dataset.was}$('ip').disabled=false;return}
+ const o=v==='owner';$('idp').querySelectorAll('input').forEach(x=>{if(o){x.dataset.was=x.checked?'1':'';x.checked=true}else if(x.dataset.was!==undefined){x.checked=x.dataset.was==='1';delete x.dataset.was}x.disabled=o});if(o){$('ip').dataset.was=$('ip').checked?'1':'';$('ip').checked=true}else if($('ip').dataset.was!==undefined){$('ip').checked=$('ip').dataset.was==='1';delete $('ip').dataset.was}$('ip').disabled=o};
 
 const SRC={
  hours:{t:'Hours worked',f:'Sum of Total Hours for the week',r:['CLEAN PULSE - Hours by Labor Code Weekly → Total Hours']},
