@@ -56,7 +56,23 @@ Deno.serve(async (req) => {
     return reply({ members: out });
   }
 
-  if (action === 'invite') {
+  if (action === 'resend') {
+    // Only for someone who has never signed in: start their invite over so they get a fresh invite email.
+    const uid0 = String(body.user_id || '');
+    const { data: m0 } = await admin.from('memberships').select('role,departments,can_see_pay').eq('company_id', cid).eq('user_id', uid0).maybeSingle();
+    if (!m0) return reply({ error: 'That person isn\u2019t on this team.' }, 404);
+    const { data: au0 } = await admin.auth.admin.getUserById(uid0);
+    const x0 = au0?.user;
+    if (!x0?.email) return reply({ error: 'Could not find that person.' }, 404);
+    if (x0.last_sign_in_at) return reply({ error: 'They\u2019ve already signed in. They can use Email me a sign-in link on the sign-in page.' }, 400);
+    const { count: other } = await admin.from('memberships').select('user_id', { count: 'exact', head: true }).eq('user_id', uid0).neq('company_id', cid);
+    if (other) return reply({ error: 'They belong to another company too, so they can\u2019t be re-invited from here. They can use Email me a sign-in link.' }, 400);
+    const { error: de } = await admin.auth.admin.deleteUser(uid0);
+    if (de) return reply({ error: 'Could not resend: ' + de.message }, 500);
+    body = { ...body, action: 'invite', email: x0.email, role: m0.role, departments: m0.departments || [], can_see_pay: m0.can_see_pay };
+  }
+
+  if (body.action === 'invite' || action === 'invite') {
     const email = String(body.email || '').trim().toLowerCase();
     const r = String(body.role || 'manager').toLowerCase();
     if (!emailOk(email)) return reply({ error: 'Enter a valid email.' }, 400);
