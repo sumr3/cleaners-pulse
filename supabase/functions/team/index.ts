@@ -66,7 +66,9 @@ Deno.serve(async (req) => {
 
     let userId = '';
     let sent = 'invite';
-    const inv = await admin.auth.admin.inviteUserByEmail(email, { redirectTo: SITE });
+    const { data: co } = await admin.from('companies').select('name').eq('id', cid).maybeSingle();
+    const inviter = String(u.user.user_metadata?.full_name || u.user.email || '');
+    const inv = await admin.auth.admin.inviteUserByEmail(email, { redirectTo: SITE, data: { company: co?.name || '', invited_by: inviter, role: r } });
     if (inv.data?.user?.id) userId = inv.data.user.id;
     else {
       // Already has a CleanPulse sign-in (maybe at another company): find them and email a sign-in link instead.
