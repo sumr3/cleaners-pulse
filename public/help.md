@@ -105,3 +105,11 @@ You can't remove or demote the last owner.
 ## 8. Privacy
 
 Your data is locked to your company by database rules. Managers only see their departments, and pay is hidden unless an owner turns it on. The POS key is stored encrypted and can't be viewed. CleanPulse only reads your POS; it never changes anything there. It never stores Social Security numbers, bank accounts, addresses, birthdays or tax forms.
+
+## 9. Put CleanPulse on your phone's home screen
+
+**iPhone (Safari or Chrome):** open getcleanpulse.com, tap the **Share** button, then **Add to Home Screen**, then **Add**. Open CleanPulse from the new icon and sign in once with your email and password. After that it stays signed in and opens to your dashboard, like an app. (The home-screen icon keeps its own sign-in, separate from the browser, so that first sign-in is needed even if you're signed in in the browser.)
+
+**Android (Chrome):** open getcleanpulse.com, tap the **⋮** menu, then **Add to Home screen** (or **Install app**).
+
+You stay signed in unless you tap **Sign out**.
