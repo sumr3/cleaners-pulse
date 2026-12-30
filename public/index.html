@@ -657,7 +657,7 @@ function teamDraw(){const dt=v=>v?new Date(v).toLocaleDateString('en-US',{month:
  $('tm').innerHTML=(S.members||[]).map((m,i)=>`<tr><td>${esc(m.email)}${m.me?' <span class="tag" style="font-size:11px">You</span>':''}</td><td>${esc(RL[m.role]||m.role)}</td><td>${m.role==='owner'?'All':(m.departments||[]).map(esc).join(', ')}</td><td>${m.role==='owner'||m.can_see_pay?'<span class="ok">Yes</span>':'<span class="nc">Hidden</span>'}</td><td class="note">${m.last_sign_in_at?'Last in '+dt(m.last_sign_in_at):'Invite sent'+(m.invited_at?' '+dt(m.invited_at):'')}</td><td style="white-space:nowrap"><button type="button" data-ted="${i}">Edit</button> ${m.me?'':`<button type="button" data-trm="${i}">Remove access</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="note">Just you so far.</td></tr>'}
 function teamForm(m){S.teamEdit=m?m.user_id:null;$('ie').value=m?m.email:'';$('ie').readOnly=!!m;$('ir').value=m?m.role:'manager';$('ip').checked=!!(m&&m.can_see_pay);
  $('idp').querySelectorAll('input').forEach(x=>{x.checked=!!(m&&(m.departments||[]).includes(x.value))});
- $('isend').textContent=m?'Save changes':'Send invite';$('icancel').classList.toggle('hide',!m);$('inv').querySelector('h3').textContent=m?'Change what '+m.email+' can see':'Invite a manager';$('imsg').textContent=''}
+ $('ir').onchange&&$('ir').onchange();$('isend').textContent=m?'Save changes':'Send invite';$('icancel').classList.toggle('hide',!m);$('inv').querySelector('h3').textContent=m?'Change what '+m.email+' can see':'Invite a manager';$('imsg').textContent=''}
 $('icancel').onclick=()=>teamForm(null);
 $('tm').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.ted!==undefined){teamForm(S.members[+b.dataset.ted]);$('inv').scrollIntoView({behavior:'smooth',block:'start'});return}
@@ -670,7 +670,7 @@ $('inv').onsubmit=async e=>{e.preventDefault();const em=$('ie').value.trim(),r=$
  try{if(S.teamEdit){await teamCall({action:'update',user_id:S.teamEdit,role:r,departments:ds,can_see_pay:$('ip').checked});$('imsg').textContent='Saved. It applies the next time they open CleanPulse.'}
   else{const d=await teamCall({action:'invite',email:em,role:r,departments:ds,can_see_pay:$('ip').checked});$('imsg').textContent=d.sent==='invite'?'Invite sent to '+em+'. The email link lets them set up their sign-in.':d.sent==='link'?em+' already has a CleanPulse sign-in. Access added and a sign-in link sent.':'Access added for '+em+'. They can sign in with their existing email.'}
   const keep=$('imsg').textContent;teamForm(null);$('imsg').textContent=keep;teamLoad()}catch(er){$('imsg').textContent=er.message}finally{btn.disabled=false}};
-$('ir').onchange=()=>{const o=$('ir').value==='owner';$('idp').querySelectorAll('input').forEach(x=>{x.disabled=o});$('ip').disabled=o};
+$('ir').onchange=()=>{const o=$('ir').value==='owner';$('idp').querySelectorAll('input').forEach(x=>{if(o){x.dataset.was=x.checked?'1':'';x.checked=true}else if(x.dataset.was!==undefined){x.checked=x.dataset.was==='1';delete x.dataset.was}x.disabled=o});if(o){$('ip').dataset.was=$('ip').checked?'1':'';$('ip').checked=true}else if($('ip').dataset.was!==undefined){$('ip').checked=$('ip').dataset.was==='1';delete $('ip').dataset.was}$('ip').disabled=o};
 
 const SRC={
  hours:{t:'Hours worked',f:'Sum of Total Hours for the week',r:['CLEAN PULSE - Hours by Labor Code Weekly → Total Hours']},
