@@ -90,7 +90,13 @@ You can't remove or demote the last owner.
 - **Maintenance or other staff who shouldn't count against pieces per hour**: check **Leave out of pieces/hr**.
 - **Days off**: **People and pay → Days off**, pick the date, person, hours and type.
 - **A labor code shows up with no department**: **Setup**, add it to the right department, **Save setup**.
-- **Change a goal**: **Goals**.
+- **Change a goal** (owners only):
+  1. Open the **Menu** and tap **Goals**.
+  2. **Plant-wide** card: the production labor % goal, the counter (CSR) labor % goal, and the plant's **Pieces per labor hour goal**.
+  3. **Each department** card: each department's labor % goal and per labor hour goal (for example Laundry). Leave a box blank for no goal.
+  4. **Each store's counter** card: a store's counter labor % goal. Blank uses the plant-wide counter goal.
+  5. Tap **Save goals** at the bottom. The dashboard uses the new goals right away, for every week.
+  - Don't tap **Back to the Golden Rules** unless you want to undo your own goals. It puts them back to the starting defaults.
 - **Fill in history**: **Connect your POS → Pull older weeks**, pick From and To, tap **Pull these weeks**. Long ranges pull four weeks at a time; you can keep working in another tab.
 - **Fresh numbers now**: **Connect your POS → Pull now**.
 
